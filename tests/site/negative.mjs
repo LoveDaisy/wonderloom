@@ -112,7 +112,7 @@ try {
   await mustReject(projectPage, /(<section id="related-works"[\s\S]*?<a\b[^>]*data-work-id=")[^"]+/, /direct relationships differ from data/, '$1project:wrong');
   await mustReject(projectPage, /(<section class="physics-ladder"[\s\S]*?<h3>[\s\S]*?<\/span>)[\s\S]*?<\/h3>/, /physics ladder order differs from content/, '$1Wrong layer</h3>');
   await mustReject(projectPage, /(<a class="project-launch" href=")[^"]+/, /stale demo wrapper link/, `$1/projects/${demoProject.id}/demo/`);
-  await mustReject('dist/index.html', /(<a href="https:\/\/lovedaisy.github.io\/[^/]+\/)\?from=wonderloom/, /direct demo launch differs from content/, '$1?from=other');
+  await mustReject('dist/index.html', /(<a href="https:\/\/[^"]+)\?from=wonderloom/, /direct demo launch differs from content/, '$1?from=other');
 
   // A missing hero and optional experiment list are valid; ladder remains intact.
   const sourcePath = local(`src/content/projects/${demoProject.id}.md`);
