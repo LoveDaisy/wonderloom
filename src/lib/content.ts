@@ -3,7 +3,7 @@ import { home } from '../data/home';
 import { relations, readingPaths, topics, type WorkId } from '../data/content-network';
 import { contentSources, sourceById, withChapterSources, type SourceRecord } from '../data/content-sources';
 import { sourceEvidence } from '../data/source-evidence';
-import { compareChapters } from '../data/article-identities.js';
+import { compareChapters } from '../data/article-identities.ts';
 
 export type WorkKind = '文章' | '系列' | '项目';
 export type CatalogueWork = { id: WorkId; kind: WorkKind; title: string; summary: string; href: string; topics: string[] };
@@ -66,7 +66,13 @@ function validateNetwork(worksById: Map<WorkId, CatalogueWork>) {
 
 export function relatedRelations(workId: WorkId) { return relations.filter((relation) => relation.from === workId || relation.to === workId); }
 
-export async function getCatalogue() {
+let cataloguePromise: Promise<Awaited<ReturnType<typeof buildCatalogue>>> | undefined;
+
+export function getCatalogue() {
+  return cataloguePromise ??= buildCatalogue();
+}
+
+async function buildCatalogue() {
   const [series, projects, articles, authorArticles] = await Promise.all([getCollection('series'), getCollection('projects'), getCollection('articles'), getCollection('authorArticles')]);
   validateSources();
   // Halo chapter sources derive at runtime from the author manuscripts
@@ -84,7 +90,6 @@ export async function getCatalogue() {
       if (entry.id !== 'ice-halos') throw new Error(`Series ${entry.id}: unknown author feed`);
       if (!authorArticles.length) throw new Error('Ice halos: author feed is empty');
     } else for (const chapter of entry.data.chapters) requireSource(chapter.sourceId, entry.id);
-    for (const ref of entry.data.relatedProjects) requireEntry(projectsById, ref.id, entry.id);
   }
   for (const entry of projects) for (const ref of entry.data.relatedSeries) requireEntry(seriesById, ref.id, entry.id);
   if (new Set(articles.map(entry => entry.data.sourceId)).size !== articles.length) throw new Error('Articles: duplicate source ID');
@@ -100,11 +105,8 @@ export async function getCatalogue() {
   validateNetwork(worksById);
   return {
     series, projects, articles, authorArticles, works, worksById, seriesById, projectsById, articlesById, authorArticlesById,
-    specimens: home.specimens.map((item) => ({ ...item, entry: requireEntry(seriesById, item.id, 'Home specimens') })),
-    featured: home.featured.map((id) => requireEntry(seriesById, id, 'Home featured')),
     reading: home.reading.map((id) => requireEntry(seriesById, id, 'Home reading')),
     homePaths: home.paths.map(id => requireEntry(new Map(readingPaths.map(path => [path.id, path])), id, 'Home paths')),
-    featuredProjects: home.projects.map((id) => requireEntry(projectsById, id, 'Home projects')),
   };
 }
 

@@ -44,7 +44,7 @@ Wonderloom 不按发布日期把所有内容排成一条队列。文章、程序
 
 ## 项目区增补（2026-11-16）
 
-项目索引按 Lumice → Lumice Integral → Cerulea → Umbrelume 呈现。新增两项分别介绍天空颜色与月食颜色模拟，使用本人公开生产图，资源区目前仅链接各自的 GitHub 仓库，不含在线 demo。
+项目索引按 Lumice → Lumice Integral → Cerulea → Umbrelume 呈现，顺序维护在 `src/data/projects.ts`。新增两项分别介绍天空颜色与月食颜色模拟，使用本人公开生产图；资源区链接各自的 GitHub 仓库与在线演示。演示由各自项目独立发布，本站仅以 `/projects/cerulea/demo/` 和 `/projects/umbrelume/demo/` 包裹页嵌入，不托管或复制演示代码与数据。Lumice bench 仍只作为性能看板。
 
 两个新项目以正文链接说明与色彩科学主题、光谱渲染导读的联系；`relatedSeries` 为空，不制造新的文章系列，也不自动加入现有主题成员、阅读路径或关系图。上面的“这一轮的实际切片”保留为 2026-10-19 的历史策展记录。
 

@@ -1,9 +1,8 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { getCatalogue, projectUrl } from '../../lib/content';
+import { projectOrder } from '../../data/projects';
 const { projects } = await getCatalogue();
-// Editorial order, not a ranking; future projects stay visible in stable tail order.
-const projectOrder = new Map(['lumice', 'lumice-integral', 'cerulea', 'umbrelume'].map((id, index) => [id, index]));
 const orderedProjects = [...projects].sort((a, b) =>
   (projectOrder.get(a.id) ?? projectOrder.size) - (projectOrder.get(b.id) ?? projectOrder.size)
   || a.id.localeCompare(b.id, 'en'));

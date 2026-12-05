@@ -12,8 +12,8 @@
 
 - Lumice：公开仓库 <https://github.com/LoveDaisy/Lumice> README；来源版本 `661f6814adafc3ae410096f9f67ed0cbcfe37403`。下载入口指向 Releases 列表，不固定一个容易过期的最新版本。`https://lovedaisy.github.io/Lumice/bench/` 是性能看板，不是在线模拟器。
 - Lumice Integral：公开仓库 <https://github.com/LoveDaisy/Lumice-Integral> README 与本地只读 `docs/overview_zh.md` 核验。它是与 Lumice 相互对照的研究/参考代码；不把阶段性研究状态或未来整合说成已经提供的产品能力。
-- Cerulea：公开仓库 <https://github.com/LoveDaisy/Cerulea>，固定公开提交 `ffe0132e343b02e37512851d2711f508c6c3e5e1` 的 `README.md`、`figures/README.md`（2026-11-16 核查 PUBLIC）。本站介绍由该版说明编写，运行入口为 `uv run python -m skycolor.cli render` / `chart`；现象展示不构成精度认证，暮光绝对亮度等仍有已知偏差。本站不提供或链接 demo。
-- Umbrelume：公开仓库 <https://github.com/LoveDaisy/Umbrelume>，固定公开提交 `ca318806bf8df03edf16c57a76708d740e907e8f` 的 `README.zh.md`、`figures/mainline/README.md` 与 `metadata.json`（2026-11-16 核查 PUBLIC）。运行入口为 `uv run lunar-eclipse simulate`；中性月面屏不代表真实月壤或已获观测验证的完整颜色。本站不提供或链接 demo。
+- Cerulea：公开仓库 <https://github.com/LoveDaisy/Cerulea>，固定公开提交 `ffe0132e343b02e37512851d2711f508c6c3e5e1` 的 `README.md`、`figures/README.md`（2026-11-16 核查 PUBLIC）。本站介绍由该版说明编写，运行入口为 `uv run python -m skycolor.cli render` / `chart`；现象展示不构成精度认证，暮光绝对亮度等仍有已知偏差。本站通过 `/projects/cerulea/demo/` 嵌入独立发布的 <https://lovedaisy.github.io/Cerulea/>，仅提供包裹页与固定返回链接，不复制演示代码或数据；浏览器演示载入预计算天空总场并重建画面，不代替离线 Python 求解流程。
+- Umbrelume：公开仓库 <https://github.com/LoveDaisy/Umbrelume>，固定公开提交 `ca318806bf8df03edf16c57a76708d740e907e8f` 的 `README.zh.md`、`figures/mainline/README.md` 与 `metadata.json`（2026-11-16 核查 PUBLIC）。运行入口为 `uv run lunar-eclipse simulate`；中性月面屏不代表真实月壤或已获观测验证的完整颜色。本站通过 `/projects/umbrelume/demo/` 嵌入独立发布的 <https://lovedaisy.github.io/Umbrelume/>，仅提供包裹页与固定返回链接，不复制演示代码或数据；浏览器演示即时计算并响应参数交互，不代替离线 Python 生产结果流程。
 - 现代冰晕研究漫谈：`Writing-Lab/现代冰晕研究漫谈/README.md`，版本 `b7784b8c96c742ee4f49f2277fe424bfda213ae4`。首版列出 0—9 与 8.1 番外的已发表文章，不列未发表提纲。
 - 重新发明农历：`Writing-Lab/日月运行与历法/`，版本 `5c1a5d0c1e15189dc4e5c17a45e568d22392ba4e`，公开快照确认五篇文章。
 - 寻找高山：<https://zhuanlan.zhihu.com/p/666675246>，首版只列已发表第一篇。不提供未确认公开的源码入口，不展示第二篇为已发表文章。
@@ -23,7 +23,6 @@
 
 | 网站文件 | 原始相对位置 | 生成依据 / 说明 |
 |---|---|---|
-| `src/assets/halo-render.jpg` | `Ice Halo Simulation/doc/figs/sim05E_50M.jpg` | 项目 README 使用的 Lumice 模拟渲染，章佳杰原创 |
 | `src/assets/celestial-sphere.png` | `Writing-Lab/日月运行与历法/img/celestial_sphere_01.png` | 同目录 `plot_celestial_sphere.nb`，第五篇正文引用的原创示意图 |
 | `src/assets/mountain-view.png` | `Writing-Lab/Interesting Applications of DEM/imgs/view-height-map.png` | `codes/matlab/main_plot_Namjagbarwa_range_map.m` 生成；基础数据 SRTM 90 m；文章第一篇引用 |
 | `src/assets/pyramid-halos.png` | `Writing-Lab/现代冰晕研究漫谈/09-pyramid/img/panorama_triptych.png` | 同章 `code/fig_panorama_triptych.py`，Lumice 渲染与作者排版 |

@@ -27,7 +27,7 @@ const continuations = relatedRelations(work.id).filter((relation) => !chapterWor
     </header>
     <section class="loom-split loom-series-overview" id="series-overview" aria-labelledby="series-overview-title">
       <div class="loom-section-heading"><h2 id="series-overview-title">这一组问题</h2></div>
-      <div><WorkContext workId={work.id} /><div class="loom-prose"><Content />{entry.data.media !== 'halo' && <ResearchFigure id={entry.data.media} />}{entry.id === 'ice-halos' && <ResearchFigure id="pyramids" />}</div></div>
+      <div><WorkContext workId={work.id} /><div class="loom-prose"><Content /><ResearchFigure id={entry.data.media} /></div></div>
     </section>
     <section class="loom-split loom-series-chapters" id="chapters" aria-labelledby="chapters-title">
       <div class="loom-section-heading"><h2 id="chapters-title">顺着问题往下读</h2><p>{entry.data.readingNote}</p></div>

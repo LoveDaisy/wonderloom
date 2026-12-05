@@ -1,4 +1,3 @@
-import halo from '../assets/halo-render.jpg';
 import celestial from '../assets/celestial-sphere.png';
 import mountains from '../assets/mountain-view.png';
 import pyramids from '../assets/pyramid-halos.png';
@@ -9,12 +8,6 @@ import ceruleaSky from '../assets/cerulea-sky.png';
 import umbrelumeEclipse from '../assets/umbrelume-eclipse.png';
 
 export const media = {
-  halo: {
-    image: halo,
-    alt: 'Lumice 生成的冰晕模拟图，多条明亮光弧与彩色光环交织在全天投影中。',
-    caption: '冰晶里的光，经过一次计算，成为天空中的弧。',
-    credit: 'Lumice 模拟渲染 · 章佳杰',
-  },
   celestial: {
     image: celestial,
     alt: '天球模型：当地地平面、天赤道与北天极；北天极高度对应当地纬度。',

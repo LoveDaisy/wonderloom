@@ -41,18 +41,19 @@ npm run preview
 
 - 首页：以具体问题进入内容，而非按日期自动排列；可进入两条人工阅读路径。
 - 探索：冰晕、光谱渲染、色彩科学三主题，以及可直接点击的关系图和等价关系列表。
-- 项目：Lumice（本地软件）与 Lumice Integral（研究代码）的介绍、源码和明确的关联。
-- 文章：现代冰晕研究漫谈的 11 篇 published 作者稿（其中第 0、6 篇保留本站导读）、以及其他系列和单篇导读。
+- 项目：Lumice（本地软件）、Lumice Integral、Cerulea 与 Umbrelume（研究代码）的介绍、源码和明确的关联；后两项提供在线演示的站内嵌入入口。
+- 文章：现代冰晕研究漫谈的 published 作者稿（随公开写作仓更新，其中第 0、6 篇保留本站导读）、以及其他系列和单篇导读。
 - 关于：作者与 Wonderloom 名字的来历。
 - 自定义 404 页面。
 
-冰晕作者稿从公开 Writing-Lab 的 `directors-cut + published` 文稿机械生成；知乎仅保留为历史发表版本。未发表稿、第三方照片和未确认公开的源码不会自动进入网站。尚无真实可玩的小实验，因此没有空的实验室页面。
+冰晕作者稿从公开 Writing-Lab 的 `directors-cut + published` 文稿机械生成；知乎仅保留为历史发表版本。未发表稿、第三方照片和未确认公开的源码不会自动进入网站。Cerulea 与 Umbrelume 的在线演示分别发布在各自项目的独立 GitHub Pages 站点，本站只提供 iframe 包裹页，不复制演示代码或数据；Lumice bench 仍是性能看板，不是在线模拟器。本站没有独立的实验室页面。
 
 ## 内容与样式分离
 
 | 要改什么 | 改哪里 |
 |---|---|
-| 项目介绍 | `src/content/projects/*.md` |
+| 项目介绍、题图与演示配置 | `src/content/projects/*.md` |
+| 项目索引顺序 | `src/data/projects.ts` |
 | 系列导读、章节顺序与原文链接 | `src/content/series/*.md` |
 | 首页精选与出现顺序 | `src/data/home.ts` |
 | 网站身份和导航 | `src/data/site.ts` |
