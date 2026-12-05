@@ -7,6 +7,7 @@ import matter from 'gray-matter';
 import { readingPaths } from '../../src/data/content-network.ts';
 import { compareChapters } from '../../src/data/article-identities.ts';
 import { isProjectLinkTarget } from '../../src/data/project-link.ts';
+import { demoUrl } from '../../src/lib/demo.ts';
 
 // All mutations live in a disposable copy, never in production dist or source.
 const project = new URL('../../', import.meta.url);
@@ -72,50 +73,54 @@ try {
   if (withToc) await mustReject(`dist/writing/articles/${withToc.id}/index.html`, /<nav class="article-toc article-toc-desktop"[\s\S]*?<\/nav>/, /article TOC missing/);
   if (author.resources.length) await mustReject(authorPage, /<a href="\/writing-lab-assets\/original\/[^"]+">[\s\S]*?<\/a>/, /original-image link missing/);
 
-  // One representative of the shared project/demo template, not duplicated
-  // project-specific prose or image-byte mutation inventories.
+  // One representative of the shared project/exhibit template.
   const projectFiles = await readdir(local('src/content/projects'));
   const projectEntries = await Promise.all(projectFiles.map(async file => ({ id: file.replace(/\.md$/, ''), data: matter(await readFile(local(`src/content/projects/${file}`), 'utf8')).data })));
   const demoProject = projectEntries.find(entry => entry.data.demo);
   const projectPage = `dist/projects/${demoProject.id}/index.html`;
-  const demoPage = `dist/projects/${demoProject.id}/demo/index.html`;
   const withMedia = projectEntries.find(entry => entry.data.media);
   if (withMedia) {
     const mediaPage = `dist/projects/${withMedia.id}/index.html`;
     await mustReject(mediaPage, /<figure class="research-figure[^>]*>[\s\S]*?<\/figure>/, /figures differ from content/);
-    const wrongAsset = '/favicon.svg'; // An existing asset, not a missing-file counterexample.
+    const wrongAsset = '/favicon.svg'; // Existing asset: not a missing-file counterexample.
     await mustReject(mediaPage, /(<figure class="research-figure[\s\S]*?<img\b[^>]*src=")[^"]+/, /displayed figure differs from declared media/, `$1${wrongAsset}`);
     await mustReject(mediaPage, /(<a class="figure-image" href=")[^"]+/, /original figure differs from declared media/, `$1${wrongAsset}`);
   }
   await mustReject(projectPage, /(<aside class="loom-project-resources"[\s\S]*?href=")[^"]+/, /project resources differ from content/, '$1https://example.invalid/repository');
-  await mustReject(demoPage, /<iframe\b[^>]*><\/iframe>/, /expected exactly one iframe/);
-  await mustReject(demoPage, /(<iframe\b[^>]*src=")[^"]+/, /iframe source differs from content/, '$1https://example.invalid/demo/');
-  await mustReject(demoPage, /(<iframe\b[^>]*?) title="[^"]+"/, /iframe needs an accessible name/, '$1');
-  if (demoProject.data.demo.allowFullscreen ?? true) {
-    await mustReject(demoPage, / allow="fullscreen"/, /fullscreen permission differs from content/);
-  } else {
-    await mustReject(demoPage, /<iframe\b/, /fullscreen permission differs from content/, '<iframe allow="fullscreen"');
-  }
-  // Optional media and explicit fullscreen opt-out are valid data changes.
+  await mustReject(projectPage, /<nav class="project-actions"[\s\S]*?<\/nav>/, /primary direct demo\/source actions differ from content/);
+  await mustReject(projectPage, /(<a class="project-launch" href="[^"]+)\?from=wonderloom/, /primary direct demo\/source actions differ from content/, '$1?from=other');
+  await mustReject(projectPage, /(<section class="project-experiments"[\s\S]*?<a href=")[^"]+/, /experiment deep links differ from content/, '$1https://example.invalid/?from=wonderloom');
+  await mustReject(projectPage, /(<section class="project-experiments"[\s\S]*?<li>)[\s\S]*?<\/li>/, /experiment deep links differ from content/, '$1</li>');
+  await mustReject(projectPage, /(<section class="project-experiments"[\s\S]*?<a\b[^>]*>)[\s\S]*?<\/a>/, /experiment questions differ from content/, '$1Different question</a>');
+  await mustReject(projectPage, /<nav class="work-context"[\s\S]*?<\/nav>/, /work context differs from network/);
+  await mustReject(projectPage, /(<section id="related-works"[\s\S]*?<a\b[^>]*data-work-id=")[^"]+/, /direct relationships differ from data/, '$1project:wrong');
+  await mustReject(projectPage, /(<section class="physics-ladder"[\s\S]*?<h3>[\s\S]*?<\/span>)[\s\S]*?<\/h3>/, /physics ladder order differs from content/, '$1Wrong layer</h3>');
+  await mustReject(projectPage, /(<a class="project-launch" href=")[^"]+/, /stale demo wrapper link/, `$1/projects/${demoProject.id}/demo/`);
+  await mustReject('dist/index.html', /(<a href="https:\/\/lovedaisy.github.io\/[^/]+\/)\?from=wonderloom/, /direct demo launch differs from content/, '$1?from=other');
+
+  // A missing hero and optional experiment list are valid; ladder remains intact.
   const sourcePath = local(`src/content/projects/${demoProject.id}.md`);
   const sourceText = await readFile(sourcePath, 'utf8');
   const projectText = await readFile(local(projectPage), 'utf8');
-  const demoText = await readFile(local(demoPage), 'utf8');
   try {
     const parsed = matter(sourceText);
     delete parsed.data.media;
-    parsed.data.demo.allowFullscreen = false;
+    delete parsed.data.demo.experiments;
     await writeFile(sourcePath, matter.stringify(parsed.content, parsed.data));
-    await writeFile(local(projectPage), projectText.replace(/<figure class="research-figure[^>]*>[\s\S]*?<\/figure>/, ''));
-    await writeFile(local(demoPage), demoText.replace(/ allow="fullscreen"/, ''));
+    await writeFile(local(projectPage), projectText.replace(/<figure class="research-figure[^>]*>[\s\S]*?<\/figure>/, '').replace(/<section class="project-experiments"[\s\S]*?<\/section>/, ''));
     const optional = check();
-    assert.equal(optional.status, 0, `valid optional media/fullscreen changes rejected: ${optional.stderr}`);
+    assert.equal(optional.status, 0, `valid optional media/experiment changes rejected: ${optional.stderr}`);
   } finally {
     await writeFile(sourcePath, sourceText);
     await writeFile(local(projectPage), projectText);
-    await writeFile(local(demoPage), demoText);
   }
-  await mustReject(demoPage, /(<a[^>]*href=")\/projects\/[^/]+\/("[^>]*>← 返回项目)/, /fixed project return links required/, '$1/projects/$2');
+  const retiredDemo = local(`dist/projects/${demoProject.id}/demo`);
+  await mkdir(retiredDemo, { recursive: true });
+  await cp(local(projectPage), join(retiredDemo, 'index.html'));
+  try { assert.match(check().stderr, /retired demo artifact remains/); rejected++; }
+  finally { await rm(retiredDemo, { recursive: true }); }
+  assert.equal(demoUrl('https://example.com/demo/'), 'https://example.com/demo/?from=wonderloom');
+  assert.equal(demoUrl('https://example.com/demo/?view=sky#controls', 'du=0&from=other&name=a%26b'), 'https://example.com/demo/?view=sky&from=wonderloom&du=0&name=a%26b#controls');
   await mustReject('dist/writing/ice-halos/index.html', /(<p class="loom-chapter-count">)\d+/, /chapter count differs from source/, '$199999');
   await mustReject('dist/writing/ice-halos/index.html', /第 \d+\.\d+ 篇 · 番外/, /chapter\/supplement labels differ from source/, 'Missing supplement label');
 

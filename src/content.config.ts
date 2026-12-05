@@ -34,9 +34,13 @@ const projects = defineCollection({
     summary: z.string(),
     media: mediaId.optional(),
     relatedSeries: z.array(reference('series')).default([]),
-    demo: z.object({ url: publicUrl, allowFullscreen: z.boolean().default(true) }).optional(),
-    // Project links alone accept restricted site-relative paths (demo wrapper
-    // routes); every other URL field keeps the HTTPS-only publicUrl rule.
+    demo: z.object({
+      url: publicUrl,
+      label: z.string().min(1).optional(),
+      experiments: z.array(z.object({ question: z.string().min(1), hint: z.string().optional(), params: z.string().min(1) })).optional(),
+    }).optional(),
+    ladder: z.array(z.object({ title: z.string().min(1), text: z.string().min(1), media: mediaId })).optional(),
+    // Project resources may also point to a restricted site-relative path.
     links: z.array(z.object({ label: z.string(), url: z.string().refine(isProjectLinkTarget, 'Project links must use an HTTPS source or a restricted site-relative path') })).min(1),
   }),
 });

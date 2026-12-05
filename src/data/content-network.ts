@@ -11,13 +11,13 @@ export const topics: Topic[] = [
   },
   {
     id: 'spectral-rendering', title: '光谱渲染',
-    description: '把光谱、视觉与显示连接为一条可计算的链，也回到冰晕图像里的颜色。',
-    workIds: ['article:drawing-light', 'article:color-space-basics', 'article:color-space-conversion', 'article:spectral-rendering', 'article:white-balance', 'project:lumice'],
+    description: '把光谱、视觉与显示连接为一条可计算的链，重建冰晕、天空与地影里的颜色。',
+    workIds: ['article:drawing-light', 'article:color-space-basics', 'article:color-space-conversion', 'article:spectral-rendering', 'article:white-balance', 'project:lumice', 'project:cerulea', 'project:umbrelume'],
   },
   {
     id: 'color-science', title: '色彩科学',
     description: '从人眼如何把光谱投影为颜色，走到色彩空间、相机与白平衡的具体问题。',
-    workIds: ['article:color-space-basics', 'article:color-space-conversion', 'article:spectral-rendering', 'article:white-balance', 'article:camera-colour'],
+    workIds: ['article:color-space-basics', 'article:color-space-conversion', 'article:spectral-rendering', 'article:white-balance', 'article:camera-colour', 'project:cerulea', 'project:umbrelume'],
   },
 ];
 
@@ -30,13 +30,20 @@ export const readingPaths: ReadingPath[] = [
   },
   {
     id: 'spectrum-to-colour', title: '从光谱到颜色',
-    description: '从色觉的线性模型出发，走向表示、转换、光谱渲染，以及相机和白平衡的分支。',
-    introduction: '前三篇是主线；最后两篇是把这条线带回实际观看与拍摄的两个入口。',
-    steps: ['article:color-space-basics', 'article:color-space-conversion', 'article:spectral-rendering', 'article:white-balance', 'article:camera-colour'],
+    description: '从色觉、颜色表示与光谱渲染出发，动手重建天空和地影，再回到白平衡与相机。',
+    introduction: '先读颜色的计算工具，也可以直接进入天空与月食的实验。',
+    steps: ['article:color-space-basics', 'article:color-space-conversion', 'article:spectral-rendering', 'project:cerulea', 'project:umbrelume', 'article:white-balance', 'article:camera-colour'],
   },
 ];
 
 export const relations: Relation[] = [
+  { from: 'project:cerulea', to: 'article:spectral-rendering', explanation: '天空模型先求各方向的光谱，再经色匹配函数与显示映射成为画面；这篇文章解释后半条链。' },
+  { from: 'project:cerulea', to: 'article:white-balance', explanation: '比较臭氧或气溶胶的颜色效应时，需要分清大气改变了光谱，还是观看端改变了白点与曝光。' },
+  { from: 'project:cerulea', to: 'project:lumice', explanation: '同是重建天空里的光：Lumice 追踪冰晶中的折射与反射，Cerulea 计算分子和气溶胶中的散射与吸收。' },
+  { from: 'project:umbrelume', to: 'article:spectral-rendering', explanation: '地影中的每个位置都有透射光谱；从光谱积分到屏幕颜色，仍需同一套色匹配与显示工具。' },
+  { from: 'project:umbrelume', to: 'article:white-balance', explanation: '月食有多红既涉及大气透射，也涉及曝光与观看条件；中性月面屏把月壤因素暂时剥离。' },
+  { from: 'project:umbrelume', to: 'project:lumice', explanation: '冰晕与月食都从光的传播重建现象，但前者依靠冰晶几何，后者关注地球大气的折射、消光与地影。' },
+  { from: 'project:cerulea', to: 'project:umbrelume', explanation: '两处都能把臭氧与气溶胶单独开关：一个看散射到眼前的天光，一个看穿过大气到达地影的光。' },
   { from: 'article:drawing-light', to: 'project:lumice', explanation: '从冰晕模拟的缘起，回到可以实际运行的光线追踪器。' },
   { from: 'article:drawing-light', to: 'article:spectral-rendering', explanation: '两篇都把光的物理描述转成可计算、可观看的图像。' },
   { from: 'article:halo-introduction', to: 'series:ice-halos', explanation: '第 0 篇说明系列的问题意识，是进入整组文章的入口。' },
