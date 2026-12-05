@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { chapterToRouteId, chapterToSourceId, compareChapters } from '../../src/data/article-identities.js';
+import { chapterToRouteId, chapterToSourceId, compareChapters } from '../../src/data/article-identities.ts';
 import { normalizeMathFences, rewriteLinks, stripPublicationScaffolding, parseMarkdown } from '../../scripts/lib/writing-lab/convert.mjs';
 import { visit } from 'unist-util-visit';
 
@@ -32,7 +32,7 @@ import { createHash } from 'node:crypto';
 import { syncWritingLab, validateAssetBytes } from '../../scripts/sync-writing-lab.mjs';
 import { withChapterSources } from '../../src/data/content-sources.ts';
 import { parseMainRef, isCurrent, freshnessGate } from '../../scripts/check-deployment.mjs';
-import { seriesAliases } from '../../src/data/article-identities.js';
+import { seriesAliases } from '../../src/data/article-identities.ts';
 
 test('math, tables, code and unrelated prose retain exact bytes', () => {
   const body = '\n矩阵 $\\begin{pmatrix}a & b\\\\c & d\\end{pmatrix}$，$x_i \\times y_j$。\n\n$$\nA_{ij}=\\frac{1}{2}\n$$\n\n| A | B |\n|---|---|\n| 1 | 2 |\n\n`[[known]]`\n\n~~~md\n[[known]]\n~~~\n';

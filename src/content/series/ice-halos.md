@@ -3,10 +3,8 @@ title: 现代冰晕研究漫谈
 question: 天空中的光环，能否从一颗冰晶开始理解？
 summary: 从光线穿过冰晶的路径，走向对称性、三维旋转与数值模拟。看似繁复的天空图案，逐渐显出背后的结构。
 topic: 光影与几何
-media: halo
+media: pyramids
 readingNote: 第 0 篇是现象与问题的起点。后续逐步进入光路、计算与数学结构，可以按章节顺序深入。
-relatedProjects:
-  - lumice
 chapters: []
 authorFeed: true
 ---

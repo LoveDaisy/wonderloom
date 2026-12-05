@@ -3,7 +3,6 @@ title: Lumice Integral
 subtitle: 用确定性积分，重新观看一条冰晕光路。
 kind: 研究代码
 summary: 一份研究与参考代码：固定一个天空方向和光路，在晶体姿态的集合上计算其物理贡献，作为与蒙特卡洛模拟相互对照的另一种方法。
-media: halo
 relatedSeries:
   - ice-halos
 links:

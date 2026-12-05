@@ -1,4 +1,4 @@
-import { chapterToSourceId } from './article-identities.js';
+import { chapterToSourceId } from './article-identities.ts';
 
 export type SourceRecord = {
   id: string;

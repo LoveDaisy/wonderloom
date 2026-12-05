@@ -1,5 +1,4 @@
 /* 正式站点的唯一样式入口。 */
-@import 'katex/dist/katex.min.css';
 @import './tokens.css';
 @import './site-base.css';
 @import './site-article.css';

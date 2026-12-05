@@ -24,7 +24,7 @@ img { display: block; max-width: 100%; height: auto; }
 .frame-mark-tr { top: -7px; right: -7px; }
 .frame-mark-bl { bottom: -7px; left: -7px; }
 .frame-mark-br { bottom: -7px; right: -7px; }
-.site-shell, .research-shell { width: 100%; max-width: var(--page-width); margin-inline: auto; }
+.site-shell { width: 100%; max-width: var(--page-width); margin-inline: auto; }
 
 .site-header { position: relative; z-index: 20; display: flex; align-items: baseline; justify-content: space-between; gap: 24px; min-height: var(--site-header-height); padding: 22px 0 18px; border-bottom: 1px solid var(--line); }
 .site-brand { display: flex; align-items: baseline; gap: 14px; color: var(--ink); font: 400 var(--type-brand)/var(--leading-brand) var(--serif); text-decoration: none; }
@@ -39,8 +39,8 @@ img { display: block; max-width: 100%; height: auto; }
 .footer-identity { display: grid; gap: 2px; }
 .footer-name { color: var(--ink); font: 400 var(--type-brand)/var(--leading-mark) var(--serif); text-decoration: none; }
 .footer-links { display: flex; flex-wrap: wrap; justify-content: end; gap: 18px; }
-.text-link, .demo-action { display: inline-block; color: var(--link); font: 400 var(--type-ui)/var(--leading-ui) var(--sans); text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 3px; }
-.text-link:hover, .demo-action:hover { color: var(--accent); border-bottom-color: var(--accent); }
+.demo-action { display: inline-block; color: var(--link); font: 400 var(--type-ui)/var(--leading-ui) var(--sans); text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 3px; }
+.demo-action:hover { color: var(--accent); border-bottom-color: var(--accent); }
 
 /* Demo wrapper page (opt-in minimal layout): slim top bar in normal flow,
    iframe grows to fill the remaining dynamic viewport height. */

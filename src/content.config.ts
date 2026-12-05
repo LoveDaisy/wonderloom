@@ -18,7 +18,6 @@ const series = defineCollection({
     topic: z.string(),
     media: mediaId,
     readingNote: z.string(),
-    relatedProjects: z.array(reference('projects')).default([]),
     chapters: z.array(z.object({ label: z.string(), sourceId })).default([]),
     authorFeed: z.boolean().default(false),
   }).superRefine((value, context) => {
@@ -33,8 +32,9 @@ const projects = defineCollection({
     subtitle: z.string(),
     kind: z.enum(['本地软件', '研究代码']).default('本地软件'),
     summary: z.string(),
-    media: mediaId,
+    media: mediaId.optional(),
     relatedSeries: z.array(reference('series')).default([]),
+    demo: z.object({ url: publicUrl, allowFullscreen: z.boolean().default(true) }).optional(),
     // Project links alone accept restricted site-relative paths (demo wrapper
     // routes); every other URL field keeps the HTTPS-only publicUrl rule.
     links: z.array(z.object({ label: z.string(), url: z.string().refine(isProjectLinkTarget, 'Project links must use an HTTPS source or a restricted site-relative path') })).min(1),

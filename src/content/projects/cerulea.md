@@ -5,6 +5,8 @@ kind: 研究代码
 summary: 从太阳位置、空气成分和观看方向出发，计算天空的光谱，再把散射与吸收留下的差异变成可见颜色。
 media: ceruleaSky
 relatedSeries: []
+demo:
+  url: https://lovedaisy.github.io/Cerulea/
 links:
   - label: 查看 GitHub 源码
     url: https://github.com/LoveDaisy/Cerulea

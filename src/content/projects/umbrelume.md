@@ -5,6 +5,8 @@ kind: 研究代码
 summary: 追踪阳光穿过地球大气时的折射与消光，计算月球距离处的光谱照度，观察地影中颜色与亮度的变化。
 media: umbrelumeEclipse
 relatedSeries: []
+demo:
+  url: https://lovedaisy.github.io/Umbrelume/
 links:
   - label: 查看 GitHub 源码
     url: https://github.com/LoveDaisy/Umbrelume

@@ -1,0 +1,33 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { getCatalogue, projectUrl } from '../../../lib/content';
+
+export async function getStaticPaths() {
+  const { projects } = await getCatalogue();
+  return projects.filter((entry) => entry.data.demo).map((entry) => ({ params: { id: entry.id }, props: { entry } }));
+}
+interface Props { entry: CollectionEntry<'projects'>; }
+const { entry } = Astro.props;
+// Demos are published by their own repositories. This site only embeds them;
+// returning to the project must not depend on browser history or JavaScript.
+const demo = entry.data.demo!;
+const title = `${entry.data.title} 在线演示`;
+---
+<BaseLayout
+  title={`${title} · Wonderloom`}
+  description={`${entry.data.title} 在线演示的站内包裹页：演示发布于 ${entry.data.title} 项目独立域名，此处仅嵌入，顶部可一键返回项目页。`}
+  minimal
+>
+  <div class="demo-shell">
+    <header class="demo-topbar">
+      <h1>{title}</h1>
+      <p class="demo-note">发布于 {entry.data.title} 项目独立域名，本站仅嵌入</p>
+      <nav class="demo-nav" aria-label="演示页操作">
+        <a class="demo-action" href={demo.url}>独立打开 ↗</a>
+        <a class="demo-action" href={projectUrl(entry)}>← 返回项目</a>
+      </nav>
+    </header>
+    <iframe class="demo-frame" src={demo.url} allow={demo.allowFullscreen ? 'fullscreen' : undefined} title={title}></iframe>
+  </div>
+</BaseLayout>

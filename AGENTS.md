@@ -22,7 +22,7 @@ Node 精确版本见 `.nvmrc`。不更改全局默认版本。依赖版本与 lo
 - `src/data/content-sources.ts`：人工条目（写作仓之外的公开文章）标题与 URL 的唯一权威；导读和系列章节只保存 `sourceId`。作者稿章节（halo-N）的 title/url 权威是写作仓 frontmatter，运行时由 `src/lib/content.ts` 从 `authorArticles` 派生，不做人工登记。`source-evidence.ts` 是人工条目的独立核验映射。
 - `src/data/content-network.ts`：主题、阅读路径和人工关系；不得从共享标签自动推导关系。
 - `src/data/media.ts`：图片元数据，来源记录在 `docs/content-sources.md`。
-- `src/lib/content.ts`：引用解析和路由的唯一实现；缺少引用直接失败。作者稿的稳定路由规则在 `src/data/article-identities.js`。
+- `src/lib/content.ts`：引用解析和路由的唯一实现；缺少引用直接失败。作者稿的稳定路由规则在 `src/data/article-identities.ts`。
 - `docs/design/stitch-loom.md`：正式页面唯一视觉规范「绕线与经纬」，页面以纸、墨、字及阅读节奏为主体，只有真实顺序或人工关系才使用线与节点。改页面前先读原则与记号词汇表；作者已验收当前正式视觉，后续改动仍须重新看实际页面。
 - `docs/design/notebook-language.md`：旧视觉方案的历史记录；其中正文宽度、行高、全文/来源边界、图像完整性与窄屏可读等**阅读与内容规则**继续有效。`src/styles/tokens.css` 是正式材料与字阶的实现值；正文不包含样式类名。
 

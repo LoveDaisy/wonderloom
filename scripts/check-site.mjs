@@ -1,53 +1,93 @@
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
 import { readdir, readFile, stat } from 'node:fs/promises';
-import { dirname, join, relative, resolve } from 'node:path';
+import { dirname, join, parse, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import matter from 'gray-matter';
 import ts from 'typescript';
+import { readingPaths, relations, topics } from '../src/data/content-network.ts';
+import { home } from '../src/data/home.ts';
+import { projectOrder } from '../src/data/projects.ts';
+import { writingGroups } from '../src/data/writing.ts';
+import { sourceById, withChapterSources } from '../src/data/content-sources.ts';
+import { compareChapters } from '../src/data/article-identities.ts';
 
-// Astro emits quoted HTML attributes. Check the generated site, not just source routes.
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '../dist');
+// Read the independent build output against its source declarations. Editorial
+// text, catalogue membership and image bytes are not frozen engineering contracts.
+const project = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const root = join(project, 'dist');
 async function walk(dir) {
   const entries = await readdir(dir, { withFileTypes: true });
   return (await Promise.all(entries.map((entry) => entry.isDirectory()
     ? walk(join(dir, entry.name)) : join(dir, entry.name)))).flat();
 }
+async function collection(name) {
+  const directory = join(project, 'src/content', name);
+  return Promise.all((await readdir(directory)).filter(file => file.endsWith('.md')).sort().map(async file => ({
+    id: file.slice(0, -3), data: matter(await readFile(join(directory, file), 'utf8')).data,
+  })));
+}
+const [projects, series, guides, manifest] = await Promise.all([
+  collection('projects'), collection('series'), collection('articles'),
+  readFile(join(project, 'src/generated/writing-lab/manifest.json'), 'utf8').then(JSON.parse),
+]);
+const authors = manifest.articles;
+// Image modules need Astro's asset loader, so inspect their declarations rather
+// than executing or transpiling media.ts. No image names or byte digests are pinned.
+const mediaSource = ts.createSourceFile('media.ts', await readFile(join(project, 'src/data/media.ts'), 'utf8'), ts.ScriptTarget.Latest, true);
+const imageImports = new Map(mediaSource.statements.filter(ts.isImportDeclaration).map(node => [node.importClause?.name?.text, node.moduleSpecifier.text]));
+const mediaDeclaration = mediaSource.statements.filter(ts.isVariableStatement).flatMap(node => [...node.declarationList.declarations]).find(node => node.name.getText(mediaSource) === 'media');
+const mediaObject = ts.isAsExpression(mediaDeclaration.initializer) ? mediaDeclaration.initializer.expression : mediaDeclaration.initializer;
+assert(ts.isObjectLiteralExpression(mediaObject), 'media: expected a declared media object');
+const mediaAssets = new Map(mediaObject.properties.map(property => {
+  const image = property.initializer.properties.find(field => field.name.getText(mediaSource) === 'image');
+  const asset = imageImports.get(image.initializer.getText(mediaSource));
+  assert(asset, `media: missing image import for ${property.name.getText(mediaSource)}`);
+  return [property.name.getText(mediaSource), parse(asset)];
+}));
+function assertFigures(html, expected, context) {
+  const figures = [...html.matchAll(/<figure class="research-figure figure-([^"]+)"[\s\S]*?<\/figure>/g)];
+  assert.deepEqual(figures.map(([, id]) => id), expected, `${context}: figures differ from content`);
+  for (const [figure, id] of figures) {
+    const asset = mediaAssets.get(id);
+    assert(asset, `${context}: unknown media ${id}`);
+    const original = decode(figure.match(/<a class="figure-image" href="([^"]+)"/)?.[1] ?? '');
+    const displayed = decode(figure.match(/<img\b[^>]*\bsrc="([^"]+)"/)?.[1] ?? '');
+    assert(original.startsWith(`/_astro/${asset.name}.`) && original.endsWith(asset.ext), `${context}: original figure differs from declared media`);
+    assert(displayed.startsWith(`/_astro/${asset.name}.`), `${context}: displayed figure differs from declared media`);
+    assert(htmlText(figure.match(/<figcaption>([\s\S]*?)<\/figcaption>/)?.[1] ?? ''), `${context}: figure caption missing`);
+  }
+}
+const authorsById = new Map(authors.map(article => [article.id, article]));
+const sources = withChapterSources([...sourceById.values()], authors);
+const workUrl = (id) => {
+  const [kind, slug] = id.split(':');
+  assert(['article', 'series', 'project'].includes(kind) && slug, `invalid work ID ${id}`);
+  return kind === 'article' ? `/writing/articles/${slug}/` : kind === 'series' ? `/writing/${slug}/` : `/projects/${slug}/`;
+};
+const htmlCache = new Map();
+async function page(route) {
+  const file = join(root, route.endsWith('/') ? `${route}index.html` : route);
+  assert((await stat(file).catch(() => null))?.isFile(), `missing content route ${route}`);
+  if (!htmlCache.has(file)) htmlCache.set(file, await readFile(file, 'utf8'));
+  return htmlCache.get(file);
+}
+const decode = (value) => value.replaceAll('&amp;', '&').replaceAll('&#38;', '&').replaceAll('&quot;', '"').replaceAll('&#39;', "'");
+const links = (html) => [...html.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)].map(([, href]) => decode(href));
+const section = (html, id) => html.match(new RegExp(`<section\\b[^>]*\\bid="${id}"[\\s\\S]*?<\\/section>`))?.[0] ?? '';
+const htmlText = (html) => decode(html.replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim();
 const files = await walk(root);
 const pages = files.filter((file) => file.endsWith('.html'));
 assert(pages.length > 0, 'Build the site first');
-const retiredPages = [
-  'directions/index.html',
-  'directions/fieldnotes/index.html',
-  'directions/observatory/index.html',
-  'directions/loom/index.html',
-  'directions/loom-story/index.html',
-  'directions/research/index.html',
-  'directions/research/notebook/language/index.html',
-  'directions/research/notebook/home/index.html',
-  'directions/research/notebook/writing/index.html',
-  'directions/research/notebook/explore/index.html',
-  'directions/research/atlas/home/index.html',
-  'directions/research/atlas/writing/index.html',
-  'directions/research/atlas/explore/index.html',
-];
-for (const page of retiredPages) {
-  assert(!pages.some((file) => relative(root, file) === page), `retired route remains: ${page}`);
-}
-for (const file of files) {
-  assert(!relative(root, file).startsWith('directions/'), `retired artifact remains: ${relative(root, file)}`);
-}
 const productionOrigin = 'https://wonderloom.space';
-const networkSource = await readFile(resolve(dirname(fileURLToPath(import.meta.url)), '../src/data/content-network.ts'), 'utf8');
-const networkModule = ts.transpileModule(networkSource, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
-const { readingPaths, topics } = await import(`data:text/javascript;base64,${Buffer.from(networkModule).toString('base64')}`);
 let checked = 0;
+for (const file of files) assert(!relative(root, file).startsWith('directions/'), `retired artifact remains: ${relative(root, file)}`);
 for (const file of pages) {
   const html = await readFile(file, 'utf8');
+  htmlCache.set(file, html);
   const name = relative(root, file);
   assert.equal((html.match(/<h1(?:\s|>)/g) ?? []).length, 1, `${name}: expected exactly one h1`);
   assert(!html.includes('/Users/') && !html.includes('![['), `${name}: local path or wiki image leak`);
   assert(/<html[^>]*lang="zh-CN"/.test(html), `${name}: missing language`);
-  const isNotFound = name === '404.html';
   assert(/<body\b[^>]*class="[^"]*\bsite\b[^"]*"/.test(html) && /<main id="main"/.test(html), `${name}: production page must use the shared site layout`);
   assert(!/href="\/directions\//.test(html), `${name}: production navigation must not enter a retired route`);
   assert(!/class="[^"]*(?:work-card-grid|detail-grid|project-detail-grid|guide-layout|relation-map-canvas)/.test(html), `${name}: legacy layout remains`);
@@ -55,7 +95,7 @@ for (const file of pages) {
   const expectedCanonical = new URL(route, productionOrigin).href;
   const canonical = html.match(/<link rel="canonical" href="([^"]+)"/);
   const ogUrl = html.match(/<meta property="og:url" content="([^"]+)"/);
-  if (isNotFound) {
+  if (name === '404.html') {
     assert.match(html, /<meta name="robots" content="noindex, nofollow"/, `${name}: must be noindex`);
     assert.equal(canonical, null, `${name}: noindex page must not have a canonical URL`);
     assert.equal(ogUrl, null, `${name}: noindex page must not have og:url`);
@@ -65,11 +105,13 @@ for (const file of pages) {
     assert(!/<meta\b[^>]*name="robots"[^>]*content="[^"]*noindex/.test(html), `${name}: public page must be indexable`);
   }
   for (const image of html.matchAll(/<img\b[^>]*>/g)) {
-    assert(/\balt="[^"]+"/.test(image[0]), `${name}: image needs alt text`);
-    assert(/\bwidth="/.test(image[0]) && /\bheight="/.test(image[0]), `${name}: image needs dimensions`);
+    assert(/\balt="[^"]*\S[^"]*"/.test(image[0]), `${name}: image needs alt text`);
+    assert(/\bwidth="[1-9]\d*"/.test(image[0]) && /\bheight="[1-9]\d*"/.test(image[0]), `${name}: image needs dimensions`);
   }
-  for (const match of html.matchAll(/\b(?:href|src)="([^"]*)"/g)) {
-    const href = match[1].replaceAll('&amp;', '&');
+  // srcset candidates are assets too, not merely the fallback src.
+  const targets = [...html.matchAll(/\b(?:href|src)="([^"]*)"/g)].map(([, value]) => decode(value));
+  for (const [, srcset] of html.matchAll(/\bsrcset="([^"]*)"/g)) targets.push(...decode(srcset).split(',').map(candidate => candidate.trim().split(/\s+/)[0]));
+  for (const href of targets) {
     assert(href && href !== '#', `${name}: empty or placeholder link`);
     const url = new URL(href, `https://local.invalid${route}`);
     if (url.origin !== 'https://local.invalid' && url.origin !== productionOrigin) continue;
@@ -77,229 +119,151 @@ for (const file of pages) {
     const destination = join(root, path.endsWith('/') ? `${path}index.html` : path);
     assert((await stat(destination).catch(() => null))?.isFile(), `${name}: missing target ${path}`);
     if (url.hash && destination.endsWith('.html')) {
-      const target = await readFile(destination, 'utf8');
+      const target = await page(path);
       assert(target.includes(`id="${decodeURIComponent(url.hash.slice(1))}"`), `${name}: missing anchor ${url.hash}`);
     }
     checked++;
   }
 }
-const expectedContentPages = [
-  'explore/index.html',
-  'explore/topics/ice-halos/index.html',
-  'explore/topics/spectral-rendering/index.html',
-  'explore/topics/color-science/index.html',
-  'explore/paths/understand-halos/index.html',
-  'explore/paths/spectrum-to-colour/index.html',
-  'writing/articles/drawing-light/index.html',
-  'writing/articles/halo-introduction/index.html',
-  'writing/articles/halo-direct-integration/index.html',
-  'writing/articles/halo-1/index.html',
-  'writing/articles/halo-8-1/index.html',
-  'writing/articles/color-space-basics/index.html',
-  'writing/articles/color-space-conversion/index.html',
-  'writing/articles/spectral-rendering/index.html',
-  'writing/articles/white-balance/index.html',
-  'writing/articles/camera-colour/index.html',
-  'projects/lumice-integral/index.html',
-  'projects/cerulea/index.html',
-  'projects/cerulea/demo/index.html',
-  'projects/umbrelume/index.html',
-  'projects/umbrelume/demo/index.html',
-];
-for (const page of expectedContentPages) {
-  assert((await stat(join(root, page)).catch(() => null))?.isFile(), `missing content route ${page}`);
+for (const route of ['/', '/about/', '/404.html', '/writing/', '/projects/', '/explore/']) await page(route);
+const headingLinks = (html) => [...html.matchAll(/<h3><a href="([^"]+)"/g)].map(([, href]) => decode(href));
+for (const topic of topics) {
+  const html = await page(`/explore/topics/${topic.id}/`);
+  assert.deepEqual(headingLinks(section(html, 'topic-works')), topic.workIds.map(workUrl), `${topic.id}: topic membership differs from data`);
 }
-const home = await readFile(join(root, 'index.html'), 'utf8');
-assert.match(home, /id="home-title"/, 'home: personal opening missing');
-assert.match(home, /一条光的线索/, 'home: light-led reading path missing');
-assert.match(home, /冰晶让光绕出一条弧/, 'home: ice-crystal step missing');
-assert.match(home, /让光路成为可以重看的图像/, 'home: Lumice step missing');
-assert.match(home, /从光谱走到屏幕上的颜色/, 'home: spectral step missing');
-assert.match(home, /颜色在两条不同的路上继续/, 'home: colour branches missing');
-assert.match(home, /相机颜色校正处理相机响应与人眼结果的差异；白平衡处理照明条件下/, 'home: camera correction and white balance must remain distinct');
-assert.match(home, /href="\/writing\/articles\/camera-colour\/"/, 'home: camera-colour route missing');
-assert.match(home, /href="\/writing\/articles\/white-balance\/"/, 'home: white-balance route missing');
-assert(!home.includes('2 亿光线') && !home.includes('220秒'), 'home: historical benchmark leaked into a generic homepage claim');
-const explore = await readFile(join(root, 'explore/index.html'), 'utf8');
-assert.equal(readingPaths.length, 2, 'explore: expected two curated reading paths');
-assert.equal(topics.length, 3, 'explore: expected three curated topics');
-// 2026-10-28 accepted 11-work inventory; review editorial changes independently of the rendering model.
-const acceptedExploreWorks = [
-  'article:drawing-light', 'article:halo-introduction', 'series:ice-halos',
-  'project:lumice', 'article:halo-direct-integration', 'project:lumice-integral',
-  'article:color-space-basics', 'article:color-space-conversion', 'article:spectral-rendering',
-  'article:white-balance', 'article:camera-colour',
-].sort();
-// Topic membership is the curated 11-work inventory; path steps are a separate ordered projection.
-const expectedWorks = [...new Set(topics.flatMap((topic) => topic.workIds))].sort();
-assert.deepEqual(expectedWorks, acceptedExploreWorks, 'explore: curated work identities changed');
+for (const path of readingPaths) {
+  const html = await page(`/explore/paths/${path.id}/`);
+  assert.deepEqual(headingLinks(section(html, 'path-steps')), path.steps.map(workUrl), `${path.id}: path order differs from data`);
+}
+
+const homepage = await page('/');
+const stations = [...homepage.matchAll(/<li class="cy-station">([\s\S]*?)<\/li>/g)];
+assert.equal(stations.length, home.lightPath.length, 'home: light path station coverage changed');
+for (const [index, step] of home.lightPath.entries()) {
+  for (const id of [step.workId, step.companionWorkId].filter(Boolean)) {
+    assert(links(stations[index][1]).includes(workUrl(id)), `home: station ${step.id} missing ${id}`);
+  }
+}
+const explore = await page('/explore/');
 const workColumns = [...explore.matchAll(/<ol class="cx-column[^"]*">([\s\S]*?)<\/ol>/g)];
 assert.equal(workColumns.length, readingPaths.length, 'explore: each reading path needs a visible column');
-const workLinks = workColumns
-  .flatMap(([, list]) => [...list.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*data-work="([^"]+)"/g)].map(([, href, id]) => ({ href, id })));
-for (const [index, [, column]] of workColumns.entries()) {
-  assert.deepEqual([...column.matchAll(/<a\b[^>]*data-work="([^"]+)"/g)].map(([, id]) => id), readingPaths[index].steps, `explore: ${readingPaths[index].id} stations changed`);
-}
-assert.deepEqual(workLinks.map(({ id }) => id).sort(), expectedWorks, 'explore: reachable work links must cover the curated topic catalogue');
-for (const { href, id } of workLinks) {
-  const [kind, slug] = id.split(':');
-  const expected = kind === 'article' ? `/writing/articles/${slug}/` : kind === 'series' ? `/writing/${slug}/` : `/projects/${slug}/`;
-  assert.equal(href, expected, `explore: ${id} must link to its formal route`);
+for (const [index, path] of readingPaths.entries()) {
+  const workLinks = [...workColumns[index][1].matchAll(/<a\b[^>]*href="([^"]+)"[^>]*data-work="([^"]+)"/g)];
+  assert.deepEqual(workLinks.map(([, , id]) => id), path.steps, `explore: ${path.id} stations changed`);
+  for (const [, href, id] of workLinks) assert.equal(decode(href), workUrl(id), `explore: ${id} must link to its formal route`);
 }
 const pathLinks = [...explore.matchAll(/<header class="cx-path[^"]*">([\s\S]*?)<\/header>/g)]
   .flatMap(([, header]) => [...header.matchAll(/<h2><a href="([^"]+)"/g)].map(([, href]) => href)).sort();
 assert.deepEqual(pathLinks, readingPaths.map(({ id }) => `/explore/paths/${id}/`).sort(), 'explore: visible reading path links changed');
-const topicSection = explore.match(/<section class="cx-topics\b[^"]*"[\s\S]*?<\/section>/)?.[0] ?? '';
-const topicLinks = [...topicSection.matchAll(/<a href="([^"]+)"/g)].map(([, href]) => href).sort();
-assert.deepEqual(topicLinks, topics.map(({ id }) => `/explore/topics/${id}/`).sort(), 'explore: visible topic links changed');
-const guide = await readFile(join(root, 'writing/articles/color-space-basics/index.html'), 'utf8');
-assert.match(guide, /<section class="loom-reading-guide" id="article-guide"/, 'article guide: former fragment target missing');
-// Editorial project inventory is independent of collection ordering and topic membership.
-const projectIds = ['lumice', 'lumice-integral', 'cerulea', 'umbrelume'];
-const projectIndex = await readFile(join(root, 'projects/index.html'), 'utf8');
+assert.deepEqual(links(explore.match(/<section class="cx-topics\b[^>]*>[\s\S]*?<\/section>/)?.[0] ?? '').sort(),
+  topics.map(({ id }) => `/explore/topics/${id}/`).sort(), 'explore: visible topic links changed');
+
+const projectIndex = await page('/projects/');
 const projectRows = [...projectIndex.matchAll(/<article class="loom-project-row" id="project-([^"]+)"[\s\S]*?<\/article>/g)];
-assert.deepEqual(projectRows.slice(0, projectIds.length).map(([, id]) => id), projectIds, 'projects: visible project identities/order changed');
-assert.equal(new Set(projectRows.map(([, id]) => id)).size, projectRows.length, 'projects: duplicate project row');
-for (const id of projectIds) {
+const orderedProjects = [...projects].sort((a, b) => (projectOrder.get(a.id) ?? projectOrder.size) - (projectOrder.get(b.id) ?? projectOrder.size) || a.id.localeCompare(b.id, 'en'));
+assert.deepEqual(projectRows.map(([, id]) => id), orderedProjects.map(({ id }) => id), 'projects: visible project identities/order changed');
+for (const entry of projects) {
+  const { id, data } = entry;
+  const html = await page(workUrl(`project:${id}`));
   const row = projectRows.find(([, rowId]) => rowId === id)?.[0] ?? '';
-  assert(row.includes(`href="/projects/${id}/"`), `projects: ${id} detail entry missing`);
-  const project = await readFile(join(root, `projects/${id}/index.html`), 'utf8');
-  for (const anchor of ['project-overview', 'project-resources']) {
-    assert(project.includes(`id="${anchor}"`), `${id}: former fragment target ${anchor} missing`);
+  assert(links(row).includes(workUrl(`project:${id}`)), `${id}: project detail entry missing`);
+  assert.equal(htmlText(html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/)?.[1] ?? ''), data.title, `${id}: project heading missing`);
+  for (const anchor of ['project-overview', 'project-resources']) assert(html.includes(`id="${anchor}"`), `${id}: former fragment target ${anchor} missing`);
+  const resources = html.match(/<aside class="loom-project-resources"[\s\S]*?<\/aside>/)?.[0] ?? '';
+  const expectedResources = [...data.links.map(link => link.url), ...(data.relatedSeries ?? []).map(ref => `/writing/${typeof ref === 'string' ? ref : ref.id}/`)];
+  assert.deepEqual(links(resources), expectedResources, `${id}: project resources differ from content`);
+  assertFigures(html, data.media ? [data.media] : [], `${id}: project`);
+  if (!data.demo) continue;
+  const wrapperRoute = `/projects/${id}/demo/`;
+  assert(data.links.some(link => link.url === wrapperRoute), `${id}: demo wrapper entry missing`);
+  const demo = await page(wrapperRoute);
+  const frames = [...demo.matchAll(/<iframe\b[^>]*>/g)];
+  assert.equal(frames.length, 1, 'demo: expected exactly one iframe');
+  assert.equal(decode(frames[0][0].match(/\bsrc="([^"]+)"/)?.[1] ?? ''), data.demo.url, 'demo: iframe source differs from content');
+  assert(/\btitle="[^"]*\S[^"]*"/.test(frames[0][0]), 'demo: iframe needs an accessible name');
+  assert.equal(/\ballow="fullscreen"/.test(frames[0][0]), data.demo.allowFullscreen ?? true, 'demo: fullscreen permission differs from content');
+  const navigation = demo.match(/<nav\b[^>]*aria-label="[^"]+"[\s\S]*?<\/nav>/)?.[0] ?? '';
+  assert.deepEqual(links(navigation), [data.demo.url, workUrl(`project:${id}`)], 'demo: direct source and fixed project return links required');
+}
+
+const writing = await page('/writing/');
+for (const [index, group] of writingGroups.entries()) {
+  assert.deepEqual(headingLinks(section(writing, `writing-group-${index}`)), group.ids.map(workUrl), `${group.title}: writing group differs from data`);
+}
+function chaptersFor(entry) {
+  if (entry.data.authorFeed) return [...authors].sort((a, b) => compareChapters(a.chapter, b.chapter)).map(article => ({ label: article.chapter, href: workUrl(`article:${article.id}`) }));
+  return entry.data.chapters.map(chapter => {
+    const guide = guides.find(guide => guide.data.sourceId === chapter.sourceId);
+    const source = sources.get(chapter.sourceId);
+    assert(source, `${entry.id}: missing chapter source ${chapter.sourceId}`);
+    return { label: chapter.label, href: guide ? workUrl(`article:${guide.id}`) : source.url };
+  });
+}
+function assertRelations(html, workId, excluded = new Set()) {
+  const related = section(html, 'related-works');
+  const expected = relations.filter(relation => (relation.from === workId || relation.to === workId) && !excluded.has(relation.from) && !excluded.has(relation.to))
+    .map(relation => relation.from === workId ? relation.to : relation.from);
+  const actual = [...related.matchAll(/<a\b[^>]*data-work-id="([^"]+)"/g)].map(([, id]) => id);
+  assert.deepEqual(actual, expected, `${workId}: direct relationships differ from data`);
+  for (const id of expected) assert(links(related).includes(workUrl(id)), `${workId}: direct relationship route missing ${id}`);
+}
+for (const entry of series) {
+  const html = await page(workUrl(`series:${entry.id}`));
+  const chapters = chaptersFor(entry);
+  assertFigures(html, [entry.data.media], `${entry.id}: series`);
+  const directory = section(html, 'chapters');
+  assert(directory.includes('id="chapters-title"'), `${entry.id}: chapter heading missing`);
+  assert.equal(htmlText(directory.match(/<p class="loom-chapter-count">([\s\S]*?)<\/p>/)?.[1] ?? ''), `${chapters.length} 篇文章`, `${entry.id}: chapter count differs from source`);
+  const list = directory.match(/<ol class="loom-thread-list">([\s\S]*?)<\/ol>/)?.[1] ?? '';
+  assert.deepEqual(links(list), chapters.map(chapter => chapter.href), `${entry.id}: chapter coverage/order differs from source`);
+  const labels = [...list.matchAll(/<span class="loom-thread-number">([\s\S]*?)<\/span>/g)].map(([, label]) => htmlText(label));
+  assert.deepEqual(labels, chapters.map(({ label }) => `第 ${label} 篇${label.includes('.') ? ' · 番外' : ''}`), `${entry.id}: chapter/supplement labels differ from source`);
+  for (const [index, id] of home.reading.entries()) {
+    if (id !== entry.id) continue;
+    const rows = [...writing.matchAll(/<article class="loom-series-row">[\s\S]*?<\/article>/g)];
+    assert(links(rows[index]?.[0] ?? '').includes(workUrl(`series:${id}`)), `${id}: writing index series entry missing`);
+    assert((rows[index]?.[0] ?? '').includes(`已写 ${chapters.length} 篇`), `${id}: writing index count differs from source`);
   }
-}
-const newProjectExpectations = [
-  {
-    id: 'cerulea', title: 'Cerulea', media: 'ceruleaSky', asset: 'cerulea-sky',
-    sha256: 'd967e14e97397435b4098adfd784b6a6992612376ff62dce807fe34f82b63160',
-    caption: /太阳折射前高度 3°[\s\S]*AOD550=0\.05[\s\S]*0\.03 \/ ACES/,
-    resources: ['https://github.com/LoveDaisy/Cerulea', '/projects/cerulea/demo/'],
-    resourcesError: 'cerulea: project resources must contain exactly its GitHub repository and demo entry',
-    proseNotes: ['发布在 Cerulea 仓库的独立域名', '只做嵌入', '预计算', '不需要安装 Python'],
-  },
-  {
-    id: 'umbrelume', title: 'Umbrelume', media: 'umbrelumeEclipse', asset: 'umbrelume-eclipse',
-    sha256: '64f33271fece2fa90cc32886ab51c39b2d0d09a9cc98aefa8e7c138ec63e1954',
-    caption: /双层文献先验[\s\S]*中性月面屏[\s\S]*全局 \+12 EV[\s\S]*Bradford[\s\S]*D65/,
-    resources: ['https://github.com/LoveDaisy/Umbrelume', '/projects/umbrelume/demo/'],
-    resourcesError: 'umbrelume: project resources must contain exactly its GitHub repository and demo entry',
-    proseNotes: ['发布在 Umbrelume 仓库的独立域名', '只做嵌入', '不复制演示的代码与数据'],
-  },
-];
-for (const expected of newProjectExpectations) {
-  const { id, title, media, asset, sha256, caption, resources, resourcesError, proseNotes } = expected;
-  const project = await readFile(join(root, `projects/${id}/index.html`), 'utf8');
-  assert(project.includes(`<h1>${title}</h1>`), `${id}: project heading missing`);
-  const resourcesAside = project.match(/<aside class="loom-project-resources"[\s\S]*?<\/aside>/)?.[0] ?? '';
-  assert.deepEqual([...resourcesAside.matchAll(/href="([^"]+)"/g)].map(([, href]) => href), resources, resourcesError);
-  const figure = project.match(new RegExp(`<figure class="research-figure figure-${media}"[\\s\\S]*?<\\/figure>`))?.[0] ?? '';
-  assert.match(figure, /<img\b/, `${id}: production figure missing`);
-  const original = figure.match(/<a class="figure-image" href="([^"]+)"/)?.[1] ?? '';
-  assert(original.startsWith(`/_astro/${asset}.`) && original.endsWith('.png'), `${id}: original image identity changed`);
-  assert.match(figure, new RegExp(`<img[^>]+src="/_astro/${asset}\\.`), `${id}: displayed image identity changed`);
-  assert.equal(createHash('sha256').update(await readFile(join(root, original))).digest('hex'), sha256, `${id}: published original image bytes changed`);
-  const figcaption = figure.match(/<figcaption>[\s\S]*?<\/figcaption>/)?.[0] ?? '';
-  assert.match(figcaption, caption, `${id}: production figure parameter context missing`);
-  assert(figcaption.includes(`${title} 公开生产图`), `${id}: production figure credit missing`);
-  const prose = project.match(/<div class="loom-prose">[\s\S]*?<\/div>/)?.[0] ?? '';
-  for (const href of ['/explore/topics/color-science/', '/writing/articles/spectral-rendering/']) {
-    assert(prose.includes(`href="${href}"`), `${id}: prose reading connection missing ${href}`);
+  if (home.featured.includes(entry.id)) {
+    const row = [...homepage.matchAll(/<article class="cy-question">[\s\S]*?<\/article>/g)].find(([html]) => links(html).includes(workUrl(`series:${entry.id}`)))?.[0] ?? '';
+    assert(row.includes(`已写 ${chapters.length} 篇`), `${entry.id}: home count differs from source`);
   }
-  for (const note of proseNotes) {
-    assert(prose.includes(note), `${id}: prose hosting note missing (${note})`);
+  const chapterIds = new Set(chapters.filter(({ href }) => href.startsWith('/writing/articles/')).map(({ href }) => `article:${href.split('/').at(-2)}`));
+  assertRelations(html, `series:${entry.id}`, chapterIds);
+}
+for (const id of new Set([...guides.map(guide => guide.id), ...authors.map(author => author.id)])) {
+  const html = await page(workUrl(`article:${id}`));
+  const author = authorsById.get(id);
+  const guide = guides.find(guide => guide.id === id);
+  if (guide) assert(section(html, 'article-guide'), `${id}: article guide missing`);
+  const external = section(html, 'article-source');
+  if (author) {
+    assert(html.includes('id="article-full"'), `${id}: local full text missing`);
+    const prose = html.match(/<article class="article-prose">[\s\S]*?<\/article>/)?.[0] ?? '';
+    const headings = [...prose.matchAll(/<h([1-6])\b[^>]*\bid="([^"]+)"/g)];
+    if (headings.length) {
+      const expectedToc = headings.filter(([, depth]) => Number(depth) <= 3).map(([, , slug]) => `#${decode(slug)}`);
+      const desktop = html.match(/<nav class="article-toc article-toc-desktop"[\s\S]*?<\/nav>/)?.[0];
+      const mobile = html.match(/<details class="article-toc article-toc-mobile"[\s\S]*?<\/details>/)?.[0];
+      assert(desktop && mobile, `${id}: article TOC missing`);
+      for (const toc of [desktop, mobile]) assert.deepEqual(links(toc), expectedToc, `${id}: article TOC differs from headings`);
+    }
+    for (const resource of author.resources) assert(links(prose).includes(resource.original), `${id}: manuscript original-image link missing`);
+    assert(!prose.includes('附：成稿前提纲存档'), `${id}: conversion scaffolding leaked`);
+    assert(!external && !html.includes('完整文章仍发布在知乎'), `${id}: full text must not claim external-only publication`);
+    const sourceLine = html.match(/<p class="article-source-line">[\s\S]*?<\/p>/)?.[0] ?? '';
+    assert.deepEqual(links(sourceLine), [author.historicalUrl, author.sourceUrl].filter(Boolean), `${id}: author source boundary differs from manifest`);
+    assert(links(html).includes('/writing/ice-halos/#chapters'), `${id}: return-to-series link missing`);
+    if (!guide) {
+      assert(!/<header class="loom-reading-opening">[\s\S]*?<h1>[\s\S]*?<\/h1><p>/.test(html), `${id}: automatic summary precedes manuscript`);
+      const description = decode(html.match(/<meta name="description" content="([^"]*)"/)?.[1] ?? '');
+      assert.equal((description.match(/现代冰晕研究漫谈/g) ?? []).length, 1, `${id}: metadata must not repeat the series title`);
+    }
+  } else {
+    assert(!html.includes('id="article-full"'), `${id}: external guide must not claim local full text`);
+    assert(external.includes('本站提供编辑导读；完整文章仍发布在知乎。'), `${id}: external source boundary missing`);
+    assert.deepEqual(links(external), [sources.get(guide.data.sourceId)?.url], `${id}: external source link differs from content`);
   }
+  assertRelations(html, `article:${id}`);
 }
-// Demo wrappers: structural pins only. Whether the embedded site actually
-// renders is proven separately in a real browser, not here.
-for (const { id, label } of [
-  { id: 'umbrelume', label: 'Umbrelume' },
-  { id: 'cerulea', label: 'Cerulea' },
-]) {
-  const demoWrapper = await readFile(join(root, `projects/${id}/demo/index.html`), 'utf8');
-  const demoFrames = [...demoWrapper.matchAll(/<iframe\b[^>]*>/g)];
-  assert.equal(demoFrames.length, 1, 'demo: expected exactly one iframe');
-  assert(demoFrames[0][0].includes(`src="https://lovedaisy.github.io/${label}/"`), `demo: iframe must load the published ${label} demo`);
-  assert(/<iframe\b[^>]*\stitle="[^"]+"/.test(demoFrames[0][0]), 'demo: iframe needs an accessible name');
-  assert.match(demoWrapper, new RegExp(`<a [^>]*href="/projects/${id}/"[^>]*>[^<]*返回项目</a>`), `demo: return link must target the ${label} project page`);
-  assert(demoWrapper.includes(`href="https://lovedaisy.github.io/${label}/"`), `demo: direct external ${label} demo link missing`);
-}
-console.log('Cerulea/Umbrelume demo wrappers pinned: single iframe, published source, fixed return target.');
-const lumiceProject = await readFile(join(root, 'projects/lumice/index.html'), 'utf8');
-const integralProject = await readFile(join(root, 'projects/lumice-integral/index.html'), 'utf8');
-assert.match(lumiceProject, /<figure class="research-figure figure-crystalPath"/, 'lumice: accepted crystal-path figure missing');
-assert(lumiceProject.includes('href="https://lovedaisy.github.io/Lumice/bench/"'), 'lumice: performance dashboard link missing');
-assert(!integralProject.includes('<figure'), 'lumice-integral: must not reintroduce the shared halo figure');
-console.log('Project inventory, resource boundaries and published figure identities passed.');
-assert.match(guide, /本站提供编辑导读；完整文章仍发布在知乎。/, 'article guide: source boundary missing');
-assert.match(guide, /href="https:\/\/zhuanlan\.zhihu\.com\/p\/24214731"[^>]*>前往知乎阅读全文<\/a>/, 'article guide: original source link missing');
-assert.equal((guide.match(/本站提供编辑导读；完整文章仍发布在知乎。/g) ?? []).length, 1, 'article guide: external reading notice must appear once');
-
-const haloIntroduction = await readFile(join(root, 'writing/articles/halo-introduction/index.html'), 'utf8');
-const haloDirectIntegration = await readFile(join(root, 'writing/articles/halo-direct-integration/index.html'), 'utf8');
-for (const [name, html] of [['halo introduction', haloIntroduction], ['halo direct integration', haloDirectIntegration]]) {
-  assert(!html.includes('完整文章仍发布在知乎'), `${name}: published full text must not claim to be only on Zhihu`);
-  assert.match(html, /id="article-full"/, `${name}: local full text missing`);
-  assert.match(html, /知乎发表版本/, `${name}: historical publication context missing`);
-  assert.match(html, /<a href="[^"]+">查看作者源稿<\/a>/, `${name}: current source link missing`);
-  assert(!html.includes('作者稿全文'), `${name}: redundant author-manuscript label leaked`);
-  assert.match(html, /href="\/writing\/ice-halos\/#chapters">返回《现代冰晕研究漫谈》目录<\/a>/, `${name}: return-to-series link missing`);
-}
-
-const authorOnly = await readFile(join(root, 'writing/articles/halo-2/index.html'), 'utf8');
-assert.match(authorOnly, /<meta name="description" content="《现代冰晕研究漫谈》第 2 篇：计算机遍历、搜索、优化。阅读全文。">/, 'author-only article: neutral metadata description missing');
-assert(!authorOnly.includes('[[风起青萍之末'), 'author-only article: generated summary leaked into metadata');
-assert(!authorOnly.match(/<header class="loom-reading-opening">[\s\S]*?<h1>[\s\S]*?<\/h1><p>/), 'author-only article: visible automatic summary must not precede the manuscript');
-console.log(`Checked ${pages.length} pages and ${checked} local links/assets; headings, images and source boundaries passed.`);
-
-// The author feed owns every published halo chapter. Other series retain their
-// historical external-source boundary.
-const chapterSources = {
-  calendar: ['16466051322', '17112174047', '17647963472', '20913174233', '22831021105'],
-  mountains: ['666675246'],
-};
-for (const [seriesId, sources] of Object.entries(chapterSources)) {
-  const html = await readFile(join(root, `writing/${seriesId}/index.html`), 'utf8');
-  const list = html.match(/<ol class="loom-thread-list">([\s\S]*?)<\/ol>/)?.[1] ?? '';
-  const targets = [...list.matchAll(/<a href="([^"]+)"/g)].map(match => match[1]);
-  assert.equal(targets.length, sources.length, `${seriesId}: chapter coverage changed`);
-  for (let index = 0; index < sources.length; index++) {
-    const id = sources[index];
-    assert.equal(targets[index], `https://zhuanlan.zhihu.com/p/${id}`, `${seriesId}: chapter ${index} source changed`);
-  }
-}
-const basics = await readFile(join(root, 'writing/articles/color-space-basics/index.html'), 'utf8');
-const neighbourIds = [...basics.matchAll(/data-work-id="([^"]+)"/g)].map(match => match[1]);
-assert.deepEqual(neighbourIds.sort(), ['article:color-space-basics', 'article:color-space-conversion'], 'local context must contain only the current work and direct neighbours');
-for (const href of ['/explore/topics/spectral-rendering/', '/explore/topics/color-science/', '/explore/paths/spectrum-to-colour/']) {
-  assert(basics.includes(`href="${href}"`), `guide context missing ${href}`);
-}
-const halo = await readFile(join(root, 'writing/articles/halo-8/index.html'), 'utf8');
-assert.match(halo, /id="article-full"/, 'author article: full text missing');
-assert.match(halo, /本文目录/, 'author article: TOC missing');
-assert.match(halo, /writing-lab-assets\/original\//, 'author article: original-image link missing');
-assert(!/tags:|附：成稿前提纲存档/.test(halo), 'author article: conversion scaffolding leaked');
-
-const iceHalos = await readFile(join(root, 'writing/ice-halos/index.html'), 'utf8');
-const chapterSection = iceHalos.match(/<section[^>]*id="chapters"[\s\S]*?<\/section>/)?.[0] ?? '';
-const relatedSection = iceHalos.match(/<section[^>]*id="related-works"[\s\S]*?<\/section>/)?.[0] ?? '';
-assert.match(chapterSection, /id="chapters-title">顺着问题往下读<\/h2>/, 'ice halos: reading note and chapter heading missing');
-assert.match(chapterSection, /13 篇文章/, 'ice halos: chapter count missing');
-assert.match(chapterSection, /第 8\.1 篇 · 番外/, 'ice halos: supplement label is not natural');
-assert.match(chapterSection, /第 9\.1 篇 · 番外/, 'ice halos: 9.1 supplement label missing');
-assert(!chapterSection.includes('Lumice 项目介绍'), 'ice halos: Lumice must not duplicate the chapter directory tail');
-assert.equal((relatedSection.match(/data-work-id="project:lumice"/g) ?? []).length, 1, 'ice halos: continuation must contain Lumice exactly once');
-assert(!relatedSection.includes('article:halo-introduction') && !relatedSection.includes('article:halo-direct-integration'), 'ice halos: chapter links must not repeat in continuation');
-assert.match(relatedSection, /冰晶光路、姿态与数值方法/, 'ice halos: Lumice relation lacks its concrete connection');
-
-const writing = await readFile(join(root, 'writing/index.html'), 'utf8');
-assert.match(writing, /导读与系列全文|把一个问题拆开，把理解慢慢写下来/, 'writing index: source-boundary copy missing');
-assert.match(writing, /已写 13 篇/, 'writing index: author-feed count must use resolved chapters');
-assert(!writing.includes('读导读 ↗'), 'writing index: entry action must not pre-judge publication state');
-assert.match(writing, /开始阅读/, 'writing index: neutral reading action missing');
-console.log('Chapter coverage, content-state rendering, series continuation and direct relationship context passed.');
-
-for (const id of ['halo-8', 'halo-8-1', 'halo-9', 'halo-9-1', 'halo-10']) {
-  const html = await readFile(join(root, `writing/articles/${id}/index.html`), 'utf8');
-  const description = html.match(/<meta name="description" content="([^"]*)"/)?.[1] ?? '';
-  assert.equal((description.match(/现代冰晕研究漫谈/g) ?? []).length, 1, `${id}: metadata must not repeat the series title`);
-}
+console.log(`Checked ${pages.length} pages and ${checked} local links/assets; data-driven catalogue, ${authors.length} author chapters, source boundaries and demos passed.`);

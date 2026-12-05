@@ -9,7 +9,7 @@ import { parseMainRef } from './check-deployment.mjs';
 import { imageSize } from 'image-size';
 import { visit } from 'unist-util-visit';
 import { slug } from 'github-slugger';
-import { chapterToRouteId, compareChapters, seriesAliases } from '../src/data/article-identities.js';
+import { chapterToRouteId, compareChapters, seriesAliases } from '../src/data/article-identities.ts';
 import { contentSources } from '../src/data/content-sources.ts';
 import { applyEdits, escapeHtml, normalizeMathFences, parseMarkdown, rewriteLinks, stripPublicationScaffolding } from './lib/writing-lab/convert.mjs';
 
