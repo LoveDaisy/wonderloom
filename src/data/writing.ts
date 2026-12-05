@@ -4,7 +4,7 @@ import type { WorkId } from './content-network';
 export const writingGroups: { title: string; note: string; ids: WorkId[] }[] = [
   {
     title: '冰晶中的光',
-    note: '从一次模拟的缘起，到光路背后的数学结构。',
+    note: '冰晶能生成光环，程序又怎样认出重复的光路、算清弧上的亮度？第 0、6 篇可在本站读全文。',
     ids: ['article:drawing-light', 'article:halo-introduction', 'article:halo-direct-integration'],
   },
   {

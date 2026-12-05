@@ -138,7 +138,22 @@ for (const topic of topics) {
 }
 for (const path of readingPaths) {
   const html = await page(`/explore/paths/${path.id}/`);
-  assert.deepEqual(headingLinks(section(html, 'path-steps')), path.steps.map(workUrl), `${path.id}: path order differs from data`);
+  const stations = section(html, 'path-steps');
+  assert.deepEqual(headingLinks(stations), path.steps.map(step => workUrl(step.workId)), `${path.id}: path order differs from data`);
+  const rows = [...stations.matchAll(/<li data-work-id="([^"]+)">([\s\S]*?)<\/li>/g)];
+  assert.equal(rows.length, path.steps.length, `${path.id}: station structure missing`);
+  rows.forEach(([, id, row], index) => {
+    assert.equal(id, path.steps[index].workId, `${path.id}: station identity differs from data`);
+    const transition = row.match(/<p class="loom-path-transition">([\s\S]*?)<\/p>/)?.[1];
+    if (index > 0) {
+      assert(path.steps[index].transition?.trim(), `${path.id}: missing authored transition`);
+      assert(transition && htmlText(transition).endsWith(path.steps[index].transition), `${path.id}: transition missing or differs from data`);
+    } else assert(!transition, `${path.id}: first station has no predecessor`);
+  });
+  if (path.companion) {
+    const companion = html.match(/<aside id="path-companion">[\s\S]*?<\/aside>/)?.[0] ?? '';
+    assert.deepEqual(links(companion), [workUrl(path.companion.workId)], `${path.id}: companion entrance missing`);
+  }
 }
 
 const homepage = await page('/');
@@ -154,12 +169,16 @@ const workColumns = [...explore.matchAll(/<ol class="cx-column[^"]*">([\s\S]*?)<
 assert.equal(workColumns.length, readingPaths.length, 'explore: each reading path needs a visible column');
 for (const [index, path] of readingPaths.entries()) {
   const workLinks = [...workColumns[index][1].matchAll(/<a\b[^>]*href="([^"]+)"[^>]*data-work="([^"]+)"/g)];
-  assert.deepEqual(workLinks.map(([, , id]) => id), path.steps, `explore: ${path.id} stations changed`);
+  assert.deepEqual(workLinks.map(([, , id]) => id), path.steps.map(step => step.workId), `explore: ${path.id} stations changed`);
   for (const [, href, id] of workLinks) assert.equal(decode(href), workUrl(id), `explore: ${id} must link to its formal route`);
 }
-const pathLinks = [...explore.matchAll(/<header class="cx-path[^"]*">([\s\S]*?)<\/header>/g)]
-  .flatMap(([, header]) => [...header.matchAll(/<h2><a href="([^"]+)"/g)].map(([, href]) => href)).sort();
+const pathHeaders = [...explore.matchAll(/<header class="cx-path[^"]*">([\s\S]*?)<\/header>/g)].map(([, header]) => header);
+const pathLinks = pathHeaders.flatMap(header => [...header.matchAll(/<h2><a href="([^"]+)"/g)].map(([, href]) => href)).sort();
 assert.deepEqual(pathLinks, readingPaths.map(({ id }) => `/explore/paths/${id}/`).sort(), 'explore: visible reading path links changed');
+for (const path of readingPaths) {
+  const header = pathHeaders.find(header => links(header).includes(`/explore/paths/${path.id}/`));
+  if (path.companion) assert(links(header).includes(workUrl(path.companion.workId)), `explore: ${path.id} companion entrance missing`);
+}
 assert.deepEqual(links(explore.match(/<section class="cx-topics\b[^>]*>[\s\S]*?<\/section>/)?.[0] ?? '').sort(),
   topics.map(({ id }) => `/explore/topics/${id}/`).sort(), 'explore: visible topic links changed');
 
@@ -191,7 +210,7 @@ for (const entry of projects) {
   const ladder = html.match(/<section class="physics-ladder"[\s\S]*?<\/section>/)?.[0] ?? '';
   assert.deepEqual([...ladder.matchAll(/<h3>[\s\S]*?<\/span>([\s\S]*?)<\/h3>/g)].map(([, title]) => htmlText(title)), (data.ladder ?? []).map(step => step.title), `${id}: physics ladder order differs from content`);
   const context = html.match(/<nav class="work-context"[\s\S]*?<\/nav>/)?.[0] ?? '';
-  const contextTargets = [...topics.filter(topic => topic.workIds.includes(`project:${id}`)).map(topic => `/explore/topics/${topic.id}/`), ...readingPaths.filter(path => path.steps.includes(`project:${id}`)).map(path => `/explore/paths/${path.id}/`)];
+  const contextTargets = [...topics.filter(topic => topic.workIds.includes(`project:${id}`)).map(topic => `/explore/topics/${topic.id}/`), ...readingPaths.filter(path => path.steps.some(step => step.workId === `project:${id}`) || path.companion?.workId === `project:${id}`).map(path => `/explore/paths/${path.id}/`)];
   assert.deepEqual(links(context).sort(), contextTargets.sort(), `${id}: work context differs from network`);
   assertRelations(html, `project:${id}`);
   if (!data.demo) continue;
@@ -206,8 +225,18 @@ for (const entry of projects) {
 }
 
 const writing = await page('/writing/');
+assert(writing.indexOf('id="series"') < writing.indexOf('id="writing-group-0"'), 'writing: series must precede individual entries');
 for (const [index, group] of writingGroups.entries()) {
-  assert.deepEqual(headingLinks(section(writing, `writing-group-${index}`)), group.ids.map(workUrl), `${group.title}: writing group differs from data`);
+  const entries = section(writing, `writing-group-${index}`);
+  assert.deepEqual(headingLinks(entries), group.ids.map(workUrl), `${group.title}: writing group differs from data`);
+  const rows = [...entries.matchAll(/<li data-reading-state="([^"]+)">([\s\S]*?)<\/li>/g)];
+  assert.equal(rows.length, group.ids.length, `${group.title}: reading states missing`);
+  rows.forEach(([, state, row], index) => {
+    const hosted = authorsById.has(group.ids[index].split(':')[1]);
+    assert.equal(state, hosted ? 'full' : 'guide', 'writing: reading state differs from availability');
+    const action = htmlText(row.match(/<a class="loom-entry-action"[^>]*>([\s\S]*?)<\/a>/)?.[1] ?? '');
+    assert(hosted ? /全文/.test(action) && !/知乎/.test(action) : /导读/.test(action) && /知乎/.test(action), 'writing: action must distinguish hosted text from external guide');
+  });
 }
 function chaptersFor(entry) {
   if (entry.data.authorFeed) return [...authors].sort((a, b) => compareChapters(a.chapter, b.chapter)).map(article => ({ label: article.chapter, href: workUrl(`article:${article.id}`) }));
@@ -226,6 +255,15 @@ function assertRelations(html, workId, excluded = new Set()) {
   assert.deepEqual(actual, expected, `${workId}: direct relationships differ from data`);
   for (const id of expected) assert(links(related).includes(workUrl(id)), `${workId}: direct relationship route missing ${id}`);
 }
+function assertSeriesState(row, entry, chapters, context) {
+  const status = htmlText(row.match(/<span class="(?:loom-series-status|cy-question-count)">([\s\S]*?)<\/span>/)?.[1] ?? '');
+  if (chapters.length > 1) assert(status.includes(`已写 ${chapters.length} 篇`), `${context}: count differs from source`);
+  else {
+    assert(status.includes('单篇探索'), `${context}: single exploration state missing`);
+    assert(!row.includes('class="cy-ticks"'), `${context}: single exploration must not use tally strip`);
+  }
+  if (entry.data.authorFeed) assert(status.includes('本站全文'), `${context}: hosted series state missing`);
+}
 for (const entry of series) {
   const html = await page(workUrl(`series:${entry.id}`));
   const chapters = chaptersFor(entry);
@@ -241,11 +279,11 @@ for (const entry of series) {
     if (id !== entry.id) continue;
     const rows = [...writing.matchAll(/<article class="loom-series-row">[\s\S]*?<\/article>/g)];
     assert(links(rows[index]?.[0] ?? '').includes(workUrl(`series:${id}`)), `${id}: writing index series entry missing`);
-    assert((rows[index]?.[0] ?? '').includes(`已写 ${chapters.length} 篇`), `${id}: writing index count differs from source`);
+    assertSeriesState(rows[index]?.[0] ?? '', entry, chapters, `${id}: writing index`);
   }
   if (home.featured.includes(entry.id)) {
     const row = [...homepage.matchAll(/<article class="cy-question">[\s\S]*?<\/article>/g)].find(([html]) => links(html).includes(workUrl(`series:${entry.id}`)))?.[0] ?? '';
-    assert(row.includes(`已写 ${chapters.length} 篇`), `${entry.id}: home count differs from source`);
+    assertSeriesState(row, entry, chapters, `${entry.id}: home`);
   }
   const chapterIds = new Set(chapters.filter(({ href }) => href.startsWith('/writing/articles/')).map(({ href }) => `article:${href.split('/').at(-2)}`));
   assertRelations(html, `series:${entry.id}`, chapterIds);
@@ -283,6 +321,9 @@ for (const id of new Set([...guides.map(guide => guide.id), ...authors.map(autho
     assert(external.includes('本站提供编辑导读；完整文章仍发布在知乎。'), `${id}: external source boundary missing`);
     assert.deepEqual(links(external), [sources.get(guide.data.sourceId)?.url], `${id}: external source link differs from content`);
   }
-  assertRelations(html, `article:${id}`);
+  const direct = relations.some(relation => relation.from === `article:${id}` || relation.to === `article:${id}`);
+  const relationId = author && !direct ? 'series:ice-halos' : `article:${id}`;
+  if (author && !direct) assert(section(html, 'related-works'), `${id}: series continuation missing`);
+  assertRelations(html, relationId);
 }
 console.log(`Checked ${pages.length} pages and ${checked} local links/assets; data-driven catalogue, ${authors.length} author chapters, source boundaries and demos passed.`);

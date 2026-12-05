@@ -4,7 +4,7 @@ import { cp, mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'n
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import matter from 'gray-matter';
-import { readingPaths } from '../../src/data/content-network.ts';
+import { readingPaths, relations } from '../../src/data/content-network.ts';
 import { compareChapters } from '../../src/data/article-identities.ts';
 import { isProjectLinkTarget } from '../../src/data/project-link.ts';
 import { demoUrl } from '../../src/lib/demo.ts';
@@ -55,6 +55,18 @@ try {
   await mustReject('dist/explore/index.html', /<li><a\b[^>]*data-work="[^"]+"[^>]*>[\s\S]*?<\/a><\/li>/, new RegExp(`explore: ${firstPath.id} stations changed`));
   await mustReject('dist/explore/index.html', /<header class="cx-path[^>]*>[\s\S]*?<\/header>/, /visible reading path links changed/);
   await mustReject('dist/explore/index.html', /<section class="cx-topics\b[^>]*>[\s\S]*?<\/section>/, /visible topic links changed/);
+  for (const path of readingPaths) {
+    await mustReject(`dist/explore/paths/${path.id}/index.html`, /<p class="loom-path-transition">[\s\S]*?<\/p>/, /transition missing or differs from data/);
+    await mustReject(`dist/explore/paths/${path.id}/index.html`, /(<p class="loom-path-transition"><span>[^<]*<\/span>)[\s\S]*?<\/p>/, /transition missing or differs from data/, '$1Unrelated pivot</p>');
+    if (path.companion) {
+      await mustReject(`dist/explore/paths/${path.id}/index.html`, /<aside id="path-companion">[\s\S]*?<\/aside>/, /companion entrance missing/);
+      await mustReject('dist/explore/index.html', /<p class="cx-companion">[\s\S]*?<\/p>/, /companion entrance missing/);
+    }
+  }
+  await mustReject('dist/writing/index.html', /(<li data-reading-state="guide">[\s\S]*?<a class="loom-entry-action"[^>]*>)[\s\S]*?<\/a>/, /action must distinguish hosted text from external guide/, '$1开始阅读</a>');
+  await mustReject('dist/writing/index.html', / data-reading-state="full"/, /reading states missing/);
+  await mustReject('dist/writing/index.html', /本站全文/, /hosted series state missing/);
+  await mustReject('dist/writing/index.html', /(<span class="loom-series-status">单篇探索<\/span>)/, /single exploration must not use tally strip/, '<span class="cy-ticks" aria-hidden="true"><i></i></span>$1');
   await mustReject('dist/projects/index.html', /<article class="loom-project-row"[\s\S]*?<\/article>/, /visible project identities\/order changed/);
 
   const manifestPath = local('src/generated/writing-lab/manifest.json');
@@ -67,6 +79,10 @@ try {
   await mustReject(externalPage, /(<section[^>]*id="article-source"[\s\S]*?<a href=")[^"]+/, /external source link differs from content/, '$1https://example.invalid/other-source');
   const author = manifest.articles.find(article => !articleFiles.includes(`${article.id}.md`));
   const authorPage = `dist/writing/articles/${author.id}/index.html`;
+  const fallbackAuthor = manifest.articles.find(article => !relations.some(edge => edge.from === `article:${article.id}` || edge.to === `article:${article.id}`));
+  assert(fallbackAuthor, 'series continuation fixture missing');
+  await mustReject(`dist/writing/articles/${fallbackAuthor.id}/index.html`, /<section\b[^>]*id="related-works"[\s\S]*?<\/section>/, /series continuation missing/);
+  await mustReject(`dist/writing/articles/${fallbackAuthor.id}/index.html`, /(<a\b[^>]*data-work-id=")[^"]+/, /direct relationships differ from data/, '$1project:wrong');
   await mustReject(authorPage, / id="article-full"/, /local full text missing/);
   await mustReject(authorPage, /(<p class="article-source-line">)[\s\S]*?<\/p>/, /author source boundary differs from manifest/, '$1</p>');
   const withToc = (await Promise.all(manifest.articles.map(async article => ({ id: article.id, html: await readFile(local(`dist/writing/articles/${article.id}/index.html`), 'utf8') })))).find(article => article.html.includes('class="article-toc article-toc-desktop"'));
