@@ -5,7 +5,7 @@ kind: 研究代码
 summary: 先追踪穿过地球大气的阳光，再逐层加入消光。我想弄清，红色本影与浅冷色边缘从哪里来，又有哪些观测还解释不了。
 relatedSeries: []
 demo:
-  url: https://lovedaisy.github.io/Umbrelume/
+  url: https://umbrelume.wonderloom.space/
   label: 打开在线交互演示
   experiments:
     - question: 关掉臭氧，边缘的冷色会消失吗？

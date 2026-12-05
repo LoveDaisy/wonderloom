@@ -6,7 +6,7 @@ summary: 先只留下空气分子，再加入气溶胶、臭氧与暮光几何�
 media: ceruleaSky
 relatedSeries: []
 demo:
-  url: https://lovedaisy.github.io/Cerulea/
+  url: https://cerulea.wonderloom.space/
   label: 打开在线交互演示
   experiments:
     - question: 日落后背向太阳，看见地影与维纳斯带
