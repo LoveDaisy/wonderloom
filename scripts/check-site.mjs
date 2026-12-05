@@ -80,7 +80,11 @@ const pages = files.filter((file) => file.endsWith('.html'));
 assert(pages.length > 0, 'Build the site first');
 const productionOrigin = 'https://wonderloom.space';
 let checked = 0;
-for (const file of files) assert(!relative(root, file).startsWith('directions/'), `retired artifact remains: ${relative(root, file)}`);
+for (const file of files) {
+  const name = relative(root, file);
+  assert(!name.startsWith('directions/'), `retired artifact remains: ${name}`);
+  assert(!/^projects\/[^/]+\/demo(?:\/|$)/.test(name), `retired demo artifact remains: ${name}`);
+}
 for (const file of pages) {
   const html = await readFile(file, 'utf8');
   htmlCache.set(file, html);
@@ -116,6 +120,7 @@ for (const file of pages) {
     const url = new URL(href, `https://local.invalid${route}`);
     if (url.origin !== 'https://local.invalid' && url.origin !== productionOrigin) continue;
     const path = decodeURIComponent(url.pathname);
+    assert(!/^\/projects\/[^/]+\/demo(?:\/|$)/.test(path), `${name}: stale demo wrapper link`);
     const destination = join(root, path.endsWith('/') ? `${path}index.html` : path);
     assert((await stat(destination).catch(() => null))?.isFile(), `${name}: missing target ${path}`);
     if (url.hash && destination.endsWith('.html')) {
@@ -140,9 +145,9 @@ const homepage = await page('/');
 const stations = [...homepage.matchAll(/<li class="cy-station">([\s\S]*?)<\/li>/g)];
 assert.equal(stations.length, home.lightPath.length, 'home: light path station coverage changed');
 for (const [index, step] of home.lightPath.entries()) {
-  for (const id of [step.workId, step.companionWorkId].filter(Boolean)) {
-    assert(links(stations[index][1]).includes(workUrl(id)), `home: station ${step.id} missing ${id}`);
-  }
+  assert(links(stations[index][1]).includes(workUrl(step.workId)), `home: station ${step.id} missing ${step.workId}`);
+  const demo = projects.find(project => `project:${project.id}` === step.workId)?.data.demo;
+  if (demo) assert.deepEqual(links(stations[index][1]).filter(href => new URL(href, productionOrigin).origin === new URL(demo.url).origin && new URL(href, productionOrigin).pathname === new URL(demo.url).pathname), [launchTarget(demo)], `home: station ${step.id} direct demo launch differs from content`);
 }
 const explore = await page('/explore/');
 const workColumns = [...explore.matchAll(/<ol class="cx-column[^"]*">([\s\S]*?)<\/ol>/g)];
@@ -158,6 +163,15 @@ assert.deepEqual(pathLinks, readingPaths.map(({ id }) => `/explore/paths/${id}/`
 assert.deepEqual(links(explore.match(/<section class="cx-topics\b[^>]*>[\s\S]*?<\/section>/)?.[0] ?? '').sort(),
   topics.map(({ id }) => `/explore/topics/${id}/`).sort(), 'explore: visible topic links changed');
 
+function launchTarget(demo, params = '') {
+  // Independent expectation, not the template's URL builder. Current demo
+  // bases are clean HTTPS endpoints; params are authored query fragments.
+  assert.equal(new URL(demo.url).protocol, 'https:', 'demo: HTTPS endpoint required');
+  assert(!new URL(demo.url).search && !new URL(demo.url).hash, 'demo: base must not contain a query or fragment');
+  assert(!new URLSearchParams(params).has('from'), 'demo: experiment must not override return origin');
+  return `${demo.url}?from=wonderloom${params ? `&${params}` : ''}`;
+}
+
 const projectIndex = await page('/projects/');
 const projectRows = [...projectIndex.matchAll(/<article class="loom-project-row" id="project-([^"]+)"[\s\S]*?<\/article>/g)];
 const orderedProjects = [...projects].sort((a, b) => (projectOrder.get(a.id) ?? projectOrder.size) - (projectOrder.get(b.id) ?? projectOrder.size) || a.id.localeCompare(b.id, 'en'));
@@ -167,23 +181,28 @@ for (const entry of projects) {
   const html = await page(workUrl(`project:${id}`));
   const row = projectRows.find(([, rowId]) => rowId === id)?.[0] ?? '';
   assert(links(row).includes(workUrl(`project:${id}`)), `${id}: project detail entry missing`);
+  if (data.demo) assert(links(row).includes(launchTarget(data.demo)), `${id}: project index direct demo missing`);
   assert.equal(htmlText(html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/)?.[1] ?? ''), data.title, `${id}: project heading missing`);
   for (const anchor of ['project-overview', 'project-resources']) assert(html.includes(`id="${anchor}"`), `${id}: former fragment target ${anchor} missing`);
   const resources = html.match(/<aside class="loom-project-resources"[\s\S]*?<\/aside>/)?.[0] ?? '';
   const expectedResources = [...data.links.map(link => link.url), ...(data.relatedSeries ?? []).map(ref => `/writing/${typeof ref === 'string' ? ref : ref.id}/`)];
   assert.deepEqual(links(resources), expectedResources, `${id}: project resources differ from content`);
-  assertFigures(html, data.media ? [data.media] : [], `${id}: project`);
+  assertFigures(html, [...(data.media ? [data.media] : []), ...(data.ladder ?? []).map(step => step.media)], `${id}: project`);
+  const ladder = html.match(/<section class="physics-ladder"[\s\S]*?<\/section>/)?.[0] ?? '';
+  assert.deepEqual([...ladder.matchAll(/<h3>[\s\S]*?<\/span>([\s\S]*?)<\/h3>/g)].map(([, title]) => htmlText(title)), (data.ladder ?? []).map(step => step.title), `${id}: physics ladder order differs from content`);
+  const context = html.match(/<nav class="work-context"[\s\S]*?<\/nav>/)?.[0] ?? '';
+  const contextTargets = [...topics.filter(topic => topic.workIds.includes(`project:${id}`)).map(topic => `/explore/topics/${topic.id}/`), ...readingPaths.filter(path => path.steps.includes(`project:${id}`)).map(path => `/explore/paths/${path.id}/`)];
+  assert.deepEqual(links(context).sort(), contextTargets.sort(), `${id}: work context differs from network`);
+  assertRelations(html, `project:${id}`);
   if (!data.demo) continue;
-  const wrapperRoute = `/projects/${id}/demo/`;
-  assert(data.links.some(link => link.url === wrapperRoute), `${id}: demo wrapper entry missing`);
-  const demo = await page(wrapperRoute);
-  const frames = [...demo.matchAll(/<iframe\b[^>]*>/g)];
-  assert.equal(frames.length, 1, 'demo: expected exactly one iframe');
-  assert.equal(decode(frames[0][0].match(/\bsrc="([^"]+)"/)?.[1] ?? ''), data.demo.url, 'demo: iframe source differs from content');
-  assert(/\btitle="[^"]*\S[^"]*"/.test(frames[0][0]), 'demo: iframe needs an accessible name');
-  assert.equal(/\ballow="fullscreen"/.test(frames[0][0]), data.demo.allowFullscreen ?? true, 'demo: fullscreen permission differs from content');
-  const navigation = demo.match(/<nav\b[^>]*aria-label="[^"]+"[\s\S]*?<\/nav>/)?.[0] ?? '';
-  assert.deepEqual(links(navigation), [data.demo.url, workUrl(`project:${id}`)], 'demo: direct source and fixed project return links required');
+  assert(!/<iframe\b/.test(html), `${id}: demo must launch directly, not in an iframe`);
+  const actions = html.match(/<nav class="project-actions"[\s\S]*?<\/nav>/)?.[0] ?? '';
+  const source = data.links.find(link => new URL(link.url, productionOrigin).hostname === 'github.com');
+  assert.deepEqual(links(actions), [launchTarget(data.demo), ...(source ? [source.url] : [])], `${id}: primary direct demo/source actions differ from content`);
+  assert(actions.includes('class="project-launch"'), `${id}: demo needs a primary launch action`);
+  const experiments = html.match(/<section class="project-experiments"[\s\S]*?<\/section>/)?.[0] ?? '';
+  assert.deepEqual(links(experiments), (data.demo.experiments ?? []).map(experiment => launchTarget(data.demo, experiment.params)), `${id}: experiment deep links differ from content`);
+  assert.deepEqual([...experiments.matchAll(/<li>\s*<a\b[^>]*>([\s\S]*?)<\/a>/g)].map(([, question]) => htmlText(question)), (data.demo.experiments ?? []).map(experiment => experiment.question), `${id}: experiment questions differ from content`);
 }
 
 const writing = await page('/writing/');

@@ -4,15 +4,22 @@ import StitchBoard from './StitchBoard.astro';
 import { home } from '../../data/home';
 import { media } from '../../data/media';
 import { getCatalogue, requireEntry, seriesChapters, sourceTitle, sourceUrl } from '../../lib/content';
+import { demoUrl } from '../../lib/demo';
 
 const catalogue = await getCatalogue();
-const lightPath = home.lightPath.map((step) => ({
-  ...step,
-  work: requireEntry(catalogue.worksById, step.workId, `Light path ${step.id}`),
-  companion: step.companionWorkId ? requireEntry(catalogue.worksById, step.companionWorkId, `Light path ${step.id}`) : undefined,
-  sources: step.sourceIds.map((id) => ({ title: sourceTitle(id, `Light path ${step.id}`), href: sourceUrl(id, `Light path ${step.id}`) })),
-  medium: media[step.mediaId],
-}));
+const lightPath = home.lightPath.map((step) => {
+  const project = step.workId.startsWith('project:')
+    ? requireEntry(catalogue.projectsById, step.workId.slice('project:'.length), `Light path ${step.id}`) : undefined;
+  return {
+    ...step,
+    work: requireEntry(catalogue.worksById, step.workId, `Light path ${step.id}`),
+    demo: project?.data.demo,
+    sources: step.sourceIds.length
+      ? step.sourceIds.map((id) => ({ title: sourceTitle(id, `Light path ${step.id}`), href: sourceUrl(id, `Light path ${step.id}`) }))
+      : (project?.data.links ?? []).map((link) => ({ title: link.label, href: link.url })),
+    medium: media[step.mediaId],
+  };
+});
 const questions = home.featured.map((id) => {
   const entry = requireEntry(catalogue.seriesById, id, 'Home series');
   return { entry, chapters: seriesChapters(entry, catalogue.authorArticles, catalogue.articles).length };
@@ -31,7 +38,7 @@ const questions = home.featured.map((id) => {
 <section class="cy-thread site-shell" id="light-path" aria-labelledby="light-path-title">
   <header class="cy-heading">
     <h2 id="light-path-title">一条光的线索</h2>
-    <p>从冰晶中的折射，到计算、光谱与颜色。每一站都能回到真实的文章或项目。</p>
+    <p>从冰晶光路与光谱出发，搭出天空，再走进地影。可以读，也可以带着一个问题动手调节。</p>
   </header>
   <ol class="cy-stations">
     {lightPath.map((step, index) => <li class="cy-station">
@@ -43,8 +50,8 @@ const questions = home.featured.map((id) => {
         <figcaption>{step.medium.credit}</figcaption>
       </figure>
       <p class="cy-station-links">
-        <a href={step.work.href}>读本站导读</a>
-        {step.companion && <a href={step.companion.href}>也读{step.companion.title}</a>}
+        <a href={step.work.href}>{step.work.kind === '项目' ? '了解项目与实验' : '读本站导读'}</a>
+        {step.demo && <a href={demoUrl(step.demo.url)}>打开在线交互演示</a>}
       </p>
       <p class="cy-station-source">出处：{step.sources.map((source, i) => <><a href={source.href}>{source.title}</a>{i < step.sources.length - 1 && '；'}</>)}</p>
     </li>)}

@@ -102,9 +102,31 @@
 .loom-project-subtitle { max-width: 19em; margin-top: 25px; font: 600 var(--type-project-subtitle)/var(--leading-item) var(--cy-song); }
 .loom-project-body { display: grid; grid-template-columns: minmax(0, 720px) minmax(0, 240px); justify-content: space-between; gap: 48px 80px; padding: 35px 0 95px; border-top: 2px solid var(--cy-prussian); }
 .loom-project-main { min-width: 0; }
-.loom-project-main .research-figure { max-width: 480px; margin: 0 0 42px; }
-.loom-project-main .research-figure img { width: 100%; height: auto; padding: 14px; border: 1px solid var(--cy-line-soft); background: #fff; object-fit: contain; }
+.loom-project-main .research-figure { max-width: 100%; margin: 0 0 42px; }
+.loom-project-main .research-figure img { width: 100%; height: auto; object-fit: contain; }
 .loom-project-main .research-figure figcaption { font: var(--type-tiny)/var(--leading-caption) var(--cy-sans); }
+.project-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-top: 28px; font: var(--type-ui)/var(--leading-ui) var(--cy-sans); }
+.project-actions a { display: inline-flex; align-items: center; min-height: 44px; color: var(--cy-prussian-ink); }
+.project-actions .project-launch { padding: 12px 20px; background: var(--cy-prussian); color: var(--cy-paper); text-decoration: none; }
+.project-actions .project-launch:hover { background: var(--cy-prussian-ink); }
+.physics-ladder, .project-experiments { margin-top: 56px; }
+.physics-ladder h2, .project-experiments h2 { font: 600 var(--type-subsection)/var(--leading-heading) var(--cy-song); }
+.physics-ladder ol { padding: 0; margin: 28px 0 0; list-style: none; }
+.physics-ladder li { padding-top: 18px; border-top: 1px solid var(--cy-prussian); }
+.physics-ladder h3 { display: flex; align-items: baseline; gap: 18px; font: 600 var(--type-small-heading)/var(--leading-item) var(--cy-song); }
+.physics-step-number { color: var(--cy-vermilion); font: 400 var(--type-step-number)/var(--leading-step-number) var(--cy-didone); }
+.physics-ladder li > p { margin: 14px 0 22px; color: var(--cy-muted); font: var(--type-summary)/var(--leading-body) var(--cy-song); }
+.project-experiments > p { margin-top: 16px; color: var(--cy-muted); font: var(--type-caption)/var(--leading-summary) var(--cy-sans); }
+.project-experiments ul { list-style: none; margin-top: 24px; padding: 0; }
+.project-experiments li { border-top: 1px solid var(--cy-line-soft); padding: 16px 0; }
+.project-experiments li:last-child { border-bottom: 1px solid var(--cy-line-soft); }
+.project-experiments a { display: inline-flex; align-items: center; min-height: 44px; color: var(--cy-prussian-ink); font: 600 var(--type-small-heading)/var(--leading-item-loose) var(--cy-song); }
+.project-experiments li p { margin-top: 6px; color: var(--cy-muted); font: var(--type-caption)/var(--leading-summary) var(--cy-sans); }
+.loom-project-main details { margin-top: 28px; padding: 18px 0; border-block: 1px solid var(--cy-line-soft); }
+.loom-project-main summary { cursor: pointer; color: var(--cy-prussian-ink); font: var(--type-ui)/var(--leading-ui) var(--cy-sans); }
+.loom-project-main details > :not(summary) { margin-top: 18px; }
+.loom-project-main pre { max-width: 100%; overflow-x: auto; padding: 16px; font: var(--type-caption)/var(--leading-caption) var(--cy-mono); }
+.loom-project-main details a { overflow-wrap: anywhere; }
 .loom-project-resources { align-self: start; position: sticky; top: 32px; }
 .loom-project-resources h2 { font: 600 var(--type-small-heading)/var(--leading-item) var(--cy-song); }
 .loom-project-resources h3 { margin-top: 32px; font: 600 var(--type-body)/var(--leading-item) var(--cy-song); }

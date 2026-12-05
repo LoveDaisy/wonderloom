@@ -12,8 +12,8 @@
 
 - Lumice：公开仓库 <https://github.com/LoveDaisy/Lumice> README；来源版本 `661f6814adafc3ae410096f9f67ed0cbcfe37403`。下载入口指向 Releases 列表，不固定一个容易过期的最新版本。`https://lovedaisy.github.io/Lumice/bench/` 是性能看板，不是在线模拟器。
 - Lumice Integral：公开仓库 <https://github.com/LoveDaisy/Lumice-Integral> README 与本地只读 `docs/overview_zh.md` 核验。它是与 Lumice 相互对照的研究/参考代码；不把阶段性研究状态或未来整合说成已经提供的产品能力。
-- Cerulea：公开仓库 <https://github.com/LoveDaisy/Cerulea>，固定公开提交 `ffe0132e343b02e37512851d2711f508c6c3e5e1` 的 `README.md`、`figures/README.md`（2026-11-16 核查 PUBLIC）。本站介绍由该版说明编写，运行入口为 `uv run python -m skycolor.cli render` / `chart`；现象展示不构成精度认证，暮光绝对亮度等仍有已知偏差。本站通过 `/projects/cerulea/demo/` 嵌入独立发布的 <https://lovedaisy.github.io/Cerulea/>，仅提供包裹页与固定返回链接，不复制演示代码或数据；浏览器演示载入预计算天空总场并重建画面，不代替离线 Python 求解流程。
-- Umbrelume：公开仓库 <https://github.com/LoveDaisy/Umbrelume>，固定公开提交 `ca318806bf8df03edf16c57a76708d740e907e8f` 的 `README.zh.md`、`figures/mainline/README.md` 与 `metadata.json`（2026-11-16 核查 PUBLIC）。运行入口为 `uv run lunar-eclipse simulate`；中性月面屏不代表真实月壤或已获观测验证的完整颜色。本站通过 `/projects/umbrelume/demo/` 嵌入独立发布的 <https://lovedaisy.github.io/Umbrelume/>，仅提供包裹页与固定返回链接，不复制演示代码或数据；浏览器演示即时计算并响应参数交互，不代替离线 Python 生产结果流程。
+- Cerulea：公开仓库 <https://github.com/LoveDaisy/Cerulea>。开场图保留原公开取件提交 `ffe0132e343b02e37512851d2711f508c6c3e5e1`；本轮阶梯图片与公开物理叙事固定在 `17858a87b10f7971529874bd187bf4e400c0c74f`。另只读核查较新的本地科学说明，保留 2026-11-17 球面一次散射视线积分修复后的旧图边界，来源身份详见下文。运行入口为 `uv run python -m skycolor.cli render` / `chart`；现象展示不是精度认证。项目页直接链接 <https://lovedaisy.github.io/Cerulea/>，附准确的参数实验入口，不再经站内 iframe 包裹页；演示载入预计算天空总场并重建视图，不是在浏览器里重跑完整光谱求解器，也不替代离线 Python 流程。
+- Umbrelume：公开仓库 <https://github.com/LoveDaisy/Umbrelume>。开场图原取件提交为 `ca318806bf8df03edf16c57a76708d740e907e8f`，本轮三态月面屏及剖面图固定在 `5995fd06f04e39463e235296814451aed89033b8`，其中双层图字节与既有开场图完全相同，复用同一资产。依据 `docs/MAINLINE.zh.md`、`figures/mainline/README.md` 与 `metadata.json` 编写实验叙事；运行入口为 `uv run lunar-eclipse simulate`。中性屏不代表真实月壤或已获验证的完整月食颜色。项目页直接链接 <https://lovedaisy.github.io/Umbrelume/>，附准确的参数实验入口，不再经站内 iframe 包裹页；演示在浏览器里即时计算并响应交互，不替代离线 Python 生产流程。
 - 现代冰晕研究漫谈：`Writing-Lab/现代冰晕研究漫谈/README.md`，版本 `b7784b8c96c742ee4f49f2277fe424bfda213ae4`。首版列出 0—9 与 8.1 番外的已发表文章，不列未发表提纲。
 - 重新发明农历：`Writing-Lab/日月运行与历法/`，版本 `5c1a5d0c1e15189dc4e5c17a45e568d22392ba4e`，公开快照确认五篇文章。
 - 寻找高山：<https://zhuanlan.zhihu.com/p/666675246>，首版只列已发表第一篇。不提供未确认公开的源码入口，不展示第二篇为已发表文章。
@@ -43,5 +43,46 @@
 - **Cerulea 口径**：图录标记生成版本 `6627c00`（与 `7d7ce15` 的 `skycolor/` 相同）；这里的完整 SHA 是公开取件版本，不冒充生成时版本。晴空 `clear`、海平面、AOD550=0.05、臭氧 300 DU；太阳高度 3° 为折射前输入，折射开启；`hybrid-sos`（球面一次散射 + 平面 SOS），380–780 nm / 5 nm。视图朝向太阳，yaw=0°、pitch=14°、hfov=100°，exposure=0.03、ACES、adaptation=None、保色度；无太阳标记、无地面，地平线以下像素只是 no-ground 显示约定，不是地表。原图没有坐标轴或图例，不另加伪造标记。
 - **Umbrelume 口径**：同提交 metadata 中 `opac` 态的生产 `moon.png`。自由对流层 2–12 km（AOD550=0.013，50% RH 文献参考）+ 平流层背景 12–35 km（AOD550=0.005），臭氧 300 DU；月距 384400 km，月盘中心距影轴 2860 km；非事件拟合。全局 +12 EV，食外太阳 CIE Y=1；食外太阳光谱经 Bradford 适应至 D65，共同最大通道压缩高光、裁去负线性 sRGB。均匀中性屏不含月壤反射谱、BRDF、入射角明暗或观察者大气；明视觉近似，不含暗适应。保留原图上下的全部英文说明。
 - 两项目曝光参数定义不同，不能比较 `0.03` 与 `+12 EV` 来推断物理亮度；压缩后的显示像素也不能替代原始光谱量。
+
+### 物理阶梯图与科学边界补记（2026-12-05）
+
+本轮只选择已经公开的原图，不调用上游生产或重画脚本。GitHub API 确认两仓为 PUBLIC，并确认以下固定提交可读；从固定 raw URL 下载后，逐文件与只读上游及本站资产作字节比较，三者完全相同。所有原有坐标、图例、英文脚注、比例与像素保留，未裁剪、改色或重编码；另将 SHA-256 登记到 `docs/asset-checksums.txt`。下载核对不等于重新验证物理模型。
+
+#### Cerulea：瑞利 → 气溶胶 → 臭氧 → 暮光
+
+公开取件版本：[`17858a87b10f7971529874bd187bf4e400c0c74f`](https://github.com/LoveDaisy/Cerulea/tree/17858a87b10f7971529874bd187bf4e400c0c74f)。同版本的 [figures/README.md](https://github.com/LoveDaisy/Cerulea/blob/17858a87b10f7971529874bd187bf4e400c0c74f/figures/README.md)、[读者主线](https://github.com/LoveDaisy/Cerulea/blob/17858a87b10f7971529874bd187bf4e400c0c74f/docs/physics/MAINLINE.zh.md)与[证据级阶梯](https://github.com/LoveDaisy/Cerulea/blob/17858a87b10f7971529874bd187bf4e400c0c74f/docs/physics/LAYER_STORY.md)承载原始场景与逐 run 来源。本站只选其中四张，不把略过的多次散射或云误写为已经不存在的组件。
+
+| 网站文件 / media ID | 固定公开原件 | 尺寸 / bytes / SHA-256 |
+|---|---|---|
+| `src/assets/cerulea-rayleigh-v3.png` / `ceruleaRayleigh` | [figures/layer_story_rayleigh_v3.png](https://github.com/LoveDaisy/Cerulea/blob/17858a87b10f7971529874bd187bf4e400c0c74f/figures/layer_story_rayleigh_v3.png) | 1528×937 / 285121 / `28b668952bad39e097894dacd7641efe13c0f72ef528c22040a6e250ac11f371` |
+| `src/assets/cerulea-aerosol-v3.png` / `ceruleaAerosol` | [figures/layer_story_aerosol_v3.png](https://github.com/LoveDaisy/Cerulea/blob/17858a87b10f7971529874bd187bf4e400c0c74f/figures/layer_story_aerosol_v3.png) | 1528×940 / 371676 / `2fc61516498441121d7330eb2b9ab8f07258dad0eb0bcf3aa0d76d7d2c06fb2f` |
+| `src/assets/cerulea-ozone-v3.png` / `ceruleaOzone` | [figures/layer_story_ozone_v3.png](https://github.com/LoveDaisy/Cerulea/blob/17858a87b10f7971529874bd187bf4e400c0c74f/figures/layer_story_ozone_v3.png) | 1950×937 / 329823 / `3812a3e5fefaf06f95b4064f200b6286a327e80d36deb6d67d742c8785b74a4b` |
+| `src/assets/cerulea-twilight-v3.png` / `ceruleaTwilight` | [figures/layer_story_twilight_v3.png](https://github.com/LoveDaisy/Cerulea/blob/17858a87b10f7971529874bd187bf4e400c0c74f/figures/layer_story_twilight_v3.png) | 1779×1013 / 451951 / `255f4a071a8f9684a8a13114ac601b0eb32e07c8465958db072f82dadc6b9468` |
+
+- **求解身份与混合来源**：v3 使用 `experiments/layerstory/data/layer_story_v3.npz`；保留原始 11 次阶梯求解（版本 `286486e`）并加入 `l3_o3_dome_3`（预注册增补，compute-time HEAD `3b9d19c`）。臭氧图的原阶梯谱线和增补天空视图同介质、同场景，但来源不同；不能称作 12 次同版本求解。v3 图在上游由存档零求解重画，本轮连重画也未执行。
+- **锁定对照**：瑞利与气溶胶在太阳 30° 场景对比；臭氧转为太阳 3°，用同场重算的上一层介质作桥接，加入 O₃=300 DU 与次要 NO₂ 项。气溶胶图的天空只显示 L2 态，两态对照由谱线承担。暮光为太阳 −4° 同场三态（球面 single、球面 MC、plane-world），不是和上一张不同场景做像素差分。
+- **显示**：日景组 exposure=0.03，暮光组 10.0，ACES、adaptation=None；没有逐面板自动曝光。透视与 180° 等距鱼眼采样同一 dome，不增加物理信息；α/β 为相机相对角。太阳标注是折射前输入方向，不是日面；未绘制地面的像素遵循 no-ground 约定。不同曝光组、不同项目或压缩后的像素不可直接比较物理亮度。MC 只有一个种子、有限预算和粗网格，属于定性记录，不是收敛参考。
+- **较新科学边界的独立来源**：只读本地上游 `Sky Color Simulation` 的 HEAD 为 `5a49fa743860288ff41f8ff197edaae8eaef4798`；其 `figures/README.md`、`docs/physics/MAINLINE.zh.md`、`docs/physics/SINGLE_VIEW_INTEGRATION.md` 与 `validation/data/single_view_integration/README.md` 记录 2026-11-17 球面一次散射视线积分修复及逐项重验处置，相关记录提交为 `a161d0f165405a012cec915b721be3c7d037a439`。这些较新修复说明**不在上述公开取件提交中**，不伪造公开链接，也不把本地 HEAD 当作图片生成版本。核对时本地修复文档 SHA-256 为 `44e661ded3ffe41bf5eee9b93b31beb9c9156427c8f0da29b50023fdaf39b772`，逐项处置表 SHA-256 为 `4d15e2597894149e55fc140e23ea08657711bdc4edf5438f9c7817833c23e1cf`。
+- **修复后的处置**：rayleigh/aerosol/ozone 为纯平面结果，不依赖球面视线积分，可按原来源身份复用；暮光图的 `l5_single_-4` / `l5_mc_-4` 及开场 `sky_03.png` 则依赖已修正的一次项，仍为历史数值，不能代表当前核。本站显式说明未按修复后的内核重算或重验；零求解重画也不能升级它们的证据身份。绝对亮度、角向分布及观测地点差异仍有边界，不以现象图片宣称观测通过。
+
+#### Umbrelume：分子 → 自由对流层 → 双层背景 → 剖面诊断
+
+公开取件版本：[`5995fd06f04e39463e235296814451aed89033b8`](https://github.com/LoveDaisy/Umbrelume/tree/5995fd06f04e39463e235296814451aed89033b8)。同版本 [docs/MAINLINE.zh.md](https://github.com/LoveDaisy/Umbrelume/blob/5995fd06f04e39463e235296814451aed89033b8/docs/MAINLINE.zh.md)、[figures/mainline/README.md](https://github.com/LoveDaisy/Umbrelume/blob/5995fd06f04e39463e235296814451aed89033b8/figures/mainline/README.md)与[metadata.json](https://github.com/LoveDaisy/Umbrelume/blob/5995fd06f04e39463e235296814451aed89033b8/figures/mainline/metadata.json)分别承载科学叙事、显示约定和唯一逐态参数/输入指纹账本。metadata SHA-256 为 `ff7a6f495c06decbf8d5446eb7fdbccce63c0c3d3956eb553b5639e369b00cf5`；四图 hash 均与其 `figures` 字段一致。只读本地上游 HEAD 为 `24fff9b29616eb56466c4c27bf02d9ac3507dcdd`，上述说明及 metadata 与固定公开版本逐字节相同；不把本地 HEAD 当作公开取件版本。
+
+| 网站文件 / media ID | 固定公开原件 | 尺寸 / bytes / SHA-256 |
+|---|---|---|
+| `src/assets/umbrelume-molecular.png` / `umbrelumeMolecular` | [figures/mainline/l1_molecular.png](https://github.com/LoveDaisy/Umbrelume/blob/5995fd06f04e39463e235296814451aed89033b8/figures/mainline/l1_molecular.png) | 929×1098 / 127346 / `57422665f9835283ff53a55e5ddb5b1bd8c608f7fad4a056344971c2082ade98` |
+| `src/assets/umbrelume-free-troposphere.png` / `umbrelumeFreeTroposphere` | [figures/mainline/l2_free_troposphere.png](https://github.com/LoveDaisy/Umbrelume/blob/5995fd06f04e39463e235296814451aed89033b8/figures/mainline/l2_free_troposphere.png) | 929×1098 / 131247 / `41e27daeba23dc7823ba5456c0483e924b8508ec7cd695f7027d2b0d4f8a31ab` |
+| `src/assets/umbrelume-eclipse.png` / `umbrelumeEclipse`（复用既有文件） | [figures/mainline/l25_stratosphere.png](https://github.com/LoveDaisy/Umbrelume/blob/5995fd06f04e39463e235296814451aed89033b8/figures/mainline/l25_stratosphere.png) | 929×1098 / 133436 / `64f33271fece2fa90cc32886ab51c39b2d0d09a9cc98aefa8e7c138ec63e1954` |
+| `src/assets/umbrelume-shadow-profile.png` / `umbrelumeShadowProfile` | [figures/mainline/shadow_profile.png](https://github.com/LoveDaisy/Umbrelume/blob/5995fd06f04e39463e235296814451aed89033b8/figures/mainline/shadow_profile.png) | 1691×1174 / 116890 / `e87a4f5036cdc772711f8659329247ad5006afca4e481e0f3f117b7b924715a6` |
+
+- 三态 `none` / `opac-ft` / `opac` 均来自生产 CLI：分子态已含臭氧；FT 为 2–12 km、AOD550=0.013 的 50% RH 文献参考，双层再加 12–35 km、AOD550=0.005 的固定平流层背景。没有事件拟合、湿度求根或 AOD override，也未改变气体折射几何。保留各层自己的路径光深和谱律，不是合成单一 AOD/谱斜率。
+- 三张月盘同几何（月距 384400 km、中心影轴距 2860 km）、同尺寸、同全局 +12 EV，无逐态或逐半径提亮。食外太阳 CIE Y=1，太阳白点经 Bradford 至 D65，共同最大通道压缩高光，负线性 sRGB 裁零；这些显示选择不提供相机曝光、绝对亮度标定或暗适应预测。月面屏不含月壤光谱/BRDF/入射角明暗或观察者大气。
+- 剖面直接复用 `opac` 生产 `profile.png`：曲线保留明视觉照度；臭氧 off 只移除吸收，折射和其他介质不变。共同曝光色带与最后的 equal-Y 诊断必须分开；后者逐半径去掉亮度，不是亮度预测。
+- 固定先验的观测亮度残差未闭合，不是所有事件谱形都同向改善；浅冷色边缘不等于绿松石带的宽度、饱和度与亮度已获观测验证。历史单层观测快照不能和这组双层图混作同一状态验证。本轮没有运行任何上游求解、观测对照或拟合。
+
+#### 演示实验的显示边界
+
+两个项目的外链与参数只写在各自 frontmatter 的 `demo`，由公共模板生成入口；文案问题不是输出或验证保证。Cerulea 的相机方向、太阳高度、AOD 与 DU 是预计算总场演示的入口参数。Umbrelume 的本影中心实验有意用 `ev=14`，其他两个为 `ev=12`，项目页明确提示不能直接凭像素比较“暗了多少”；臭氧实验只改 `du`，分子实验用 `preset=none` 但仍保留 `du=300`。CLI 原有入口及完整复现边界放在可展开详情中，不用浏览器演示替代正式离线生产。
 
 没有复制第三方实景照片、Google Earth 截图、转载图或来源未确认的封面。原作者将自己的素材用于个人网站，不代表为所有图片重新授予通用开源许可；本仓暂不统一添加图片许可证。
