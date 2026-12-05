@@ -9,8 +9,8 @@ if (!left || !right) throw new Error('Explore loom: needs two reading paths');
 // 经纬图几何：两根经线之间留出画弧与交线的空间，行高与列表一致。
 const ROW = 96, WIDTH = 220, X = { a: 36, b: WIDTH - 36 };
 const placed = new Map<WorkId, { side: 'a' | 'b'; index: number }>();
-left.steps.forEach((id, index) => placed.set(id, { side: 'a', index }));
-right.steps.forEach((id, index) => placed.set(id, { side: 'b', index }));
+left.steps.forEach(({ workId }, index) => placed.set(workId, { side: 'a', index }));
+right.steps.forEach(({ workId }, index) => placed.set(workId, { side: 'b', index }));
 const y = (index: number) => ROW / 2 + index * ROW;
 const height = Math.max(left.steps.length, right.steps.length) * ROW;
 
@@ -34,15 +34,15 @@ const strands = relations.flatMap((relation) => {
   return [{ ...relation, d, kind }];
 });
 
-const column = (path: typeof left) => path.steps.map((id, index) => ({ index, work: requireEntry(worksById, id, `Explore loom ${path.id}`) }));
-const workIds = [...new Set([...left.steps, ...right.steps])];
+const column = (path: typeof left) => path.steps.map(({ workId }, index) => ({ index, work: requireEntry(worksById, workId, `Explore loom ${path.id}`) }));
+const workIds = [...new Set([...left.steps, ...right.steps].map(step => step.workId))];
 const details = workIds.map((id) => {
   const work = requireEntry(worksById, id, 'Explore loom detail');
   const links = relations.filter((edge) => edge.from === id || edge.to === id).map((edge) => ({
     other: requireEntry(worksById, edge.from === id ? edge.to : edge.from, 'Explore loom neighbour'),
     explanation: edge.explanation,
   }));
-  const where = readingPaths.filter((path) => path.steps.includes(id)).map((path) => `${path.title}第 ${path.steps.indexOf(id) + 1} 站`);
+  const where = readingPaths.filter((path) => path.steps.some(step => step.workId === id)).map((path) => `${path.title}第 ${path.steps.findIndex(step => step.workId === id) + 1} 站`);
   return { work, links, where };
 });
 ---
@@ -63,6 +63,7 @@ const details = workIds.map((id) => {
         <h2><a href={readingPathUrl(path.id)}>{path.title}</a></h2>
         <p>{path.description}</p>
         <span>{path.steps.length} 站，从上往下读</span>
+        {path.companion && <p class="cx-companion"><a href={requireEntry(worksById, path.companion.workId, path.id).href}>配套全文：{requireEntry(worksById, path.companion.workId, path.id).title}</a></p>}
       </header>)}
       {[left, right].map((path, side) => <ol class:list={['cx-column', side ? 'cx-side-b' : 'cx-side-a']}>
         {column(path).map(({ index, work }) => <li>
@@ -77,8 +78,8 @@ const details = workIds.map((id) => {
         <line class="cx-warp" x1={X.a} y1={y(0)} x2={X.a} y2={y(left.steps.length - 1)} />
         <line class="cx-warp" x1={X.b} y1={y(0)} x2={X.b} y2={y(right.steps.length - 1)} />
         {strands.map((strand) => <path class:list={['cx-strand', `cx-strand-${strand.kind}`]} pathLength="1" d={strand.d} data-from={strand.from} data-to={strand.to} />)}
-        {left.steps.map((id, index) => <circle class="cx-node" cx={X.a} cy={y(index)} r="6" data-node={id} />)}
-        {right.steps.map((id, index) => <circle class="cx-node" cx={X.b} cy={y(index)} r="6" data-node={id} />)}
+        {left.steps.map(({ workId }, index) => <circle class="cx-node" cx={X.a} cy={y(index)} r="6" data-node={workId} />)}
+        {right.steps.map(({ workId }, index) => <circle class="cx-node" cx={X.b} cy={y(index)} r="6" data-node={workId} />)}
       </svg>
     </div>
     <aside class="cx-panel" aria-live="polite">

@@ -2,11 +2,39 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { site } from '../data/site';
 ---
-<BaseLayout title="关于 · Wonderloom" description="我是章佳杰。Wonderloom 是我放下项目、文章与好奇心的一间小屋。">
+<BaseLayout title="关于 · Wonderloom" description="我是章佳杰，一个喜欢用程序检验想法的程序员。这里放着我对冰晕、天空颜色、山川和光学的探索。">
   <div class="loom-content site-shell about-page">
-    <header class="loom-opening"><h1>你好，我是佳杰。</h1><p class="loom-opening-aside">这里不是某一个学科的专栏，而是一个人的兴趣慢慢长出来的地方。</p></header>
-    <section class="loom-split" id="about-me" aria-labelledby="about-me-title"><div class="loom-section-heading"><h2 id="about-me-title">关于我</h2></div><div class="loom-prose"><h3>把问题拆开，再重新理解</h3><p>我叫章佳杰。我喜欢研究一个问题，把它拆开，再重新组装，从自己的视角理解它。</p><p>这些问题有时来自天空：一道冰晕的光弧、日月运行的周期；有时来自大地：一座山为什么显得格外巍峨。往下走，常常会遇到几何、计算，以及一个值得动手试试的想法。</p><p>文章记录探索的过程，程序把其中一些理解变成可以运行的东西。它们不是互不相干的两份列表，而是同一段探索的不同部分。</p></div></section>
-    <section class="loom-split" id="about-wonderloom" aria-labelledby="about-wonderloom-title"><div class="loom-section-heading"><h2 id="about-wonderloom-title">关于这间小屋</h2></div><div class="loom-prose"><h3>为什么叫 Wonderloom？</h3><p><i lang="en">Wonder</i> 是惊奇，也是「想知道为什么」；<i lang="en">loom</i> 是织机。把好奇、知识与想法织成一些东西，这个意象很适合这里。</p><p>中文名「光怪陆离的小屋」沿用了我以前公众号的名字。它与光学有一点联系，也容得下各种看起来不太相干的兴趣。</p><p>不必先找到一个涵盖所有东西的学科标签。挑一个问题，进去看看就好。</p></div></section>
-    <section class="loom-split" id="about-elsewhere" aria-labelledby="about-elsewhere-title"><div class="loom-section-heading"><h2 id="about-elsewhere-title">别处的足迹</h2></div><div class="loom-prose"><p>也可以在这里找到我</p><ul><li><a href={site.github}>GitHub / LoveDaisy</a></li><li><a href={site.zhihu}>知乎 / 光怪陆离专栏</a></li></ul></div></section>
+    <header class="loom-opening"><h1>你好，我是佳杰。</h1><p class="loom-opening-aside">我叫章佳杰，是个程序员。遇到感兴趣的问题，常常忍不住算一算，再写个程序试试。</p></header>
+    <section class="loom-split" id="about-me" aria-labelledby="about-me-title">
+      <div class="loom-section-heading"><h2 id="about-me-title">写程序，也是在检验理解</h2></div>
+      <div class="loom-prose">
+        <p>读懂一个解释的时候，很容易觉得自己已经明白了。可真要把它写成程序，就得回答许多原先可以含糊过去的问题：输入是什么，哪些条件可以忽略，遇到边界情形又该怎么办。有时公式已经列好了，图却画不出来，才发现自己漏想了一步。</p>
+        <p>所以我喜欢把问题拆开，从尽量简单的情形开始，算出结果，再把暂时拿掉的因素逐个加回来。代码能运行还不够，得看看它算的究竟是什么，能不能和另一种算法、真实数据或照片对上。文章则让我把这一路的思考重新整理一遍，连同走不通的尝试一起留下来。</p>
+      </div>
+    </section>
+    <section class="loom-split" id="about-questions" aria-labelledby="about-questions-title">
+      <div class="loom-section-heading"><h2 id="about-questions-title">几个把我带远的小问题</h2></div>
+      <div class="loom-prose">
+        <p>写冰晕模拟器时，我碰到了光路归类的问题。冰晶的表面都有编号，可 3-5 和 4-6 这样不同的编号，经过晶体的对称变换，会描述同一类光路。短光路还好办，长了以后总不能一条条写条件判断吧。顺着这个问题找下去，我用上了群论，也有了<a href="/writing/articles/halo-introduction/">《现代冰晕研究漫谈》的开篇</a>。</p>
+        <p>山川那边的起点更直观：珠峰海拔最高，从山脚下看就一定最巍峨吗？周围地面本来就很高，眼前的高差未必最大；换成相对高差，又得问站多远、中间有没有遮挡。我在<a href="/writing/mountains/">《寻找高山》</a>里用地形数据计算可直视的距离与高差，却也遇到了数字很漂亮、眼前只露出一点山尖的例子。想描述一种感受，连该量什么都得反复推敲。</p>
+        <p>做月食模拟时，我先用一块均匀中性屏代替真实月面，暂时拿掉月海纹理和月壤反射。这样就能集中问：地球挡住直射阳光以后，大气折射还能把多少光送进影子？臭氧又拿走了哪些波长？<a href="/projects/umbrelume/">Umbrelume</a> 留下了这些逐层比较。屏上的冷色边缘很有意思，但它和真实月食之间还有未解释的亮度差异，不能凭一张图就说已经算对了。</p>
+      </div>
+    </section>
+    <section class="loom-split" id="about-wonderloom" aria-labelledby="about-wonderloom-title">
+      <div class="loom-section-heading"><h2 id="about-wonderloom-title">为什么叫 Wonderloom？</h2></div>
+      <div class="loom-prose">
+        <p><i lang="en">Wonder</i> 是惊奇，也是想知道为什么；<i lang="en">loom</i> 是织机。我很喜欢这样的时刻：原本在不同地方学到的东西，忽然能接到一起。以前为了算彩虹颜色整理的光谱渲染，后来用进了冰晕模拟；再往前走，又碰到了天空和月食。把这些线索慢慢织起来，大概就是我想在这里做的事。</p>
+        <p>中文名「光怪陆离的小屋」沿用了我以前微信公众号的名字。这个名字和光学有一点联系，也容得下山川、历法和其他看起来不太相干的兴趣。搬到自己的网站后，我仍想保留这间小屋的感觉：放得下做成的东西，也放得下还没想明白的问题。</p>
+      </div>
+    </section>
+    <section class="loom-split" id="about-workbench" aria-labelledby="about-workbench-title">
+      <div class="loom-section-heading"><h2 id="about-workbench-title">现在的工作台，和下一步</h2></div>
+      <div class="loom-prose">
+        <p>这里目前最完整的一条线是<a href="/writing/ice-halos/">冰晕系列</a>、<a href="/projects/lumice/">Lumice</a> 和<a href="/projects/lumice-integral/">直接积分研究代码</a>：从光路与对称性，一直走到怎样把天空中的弧算出来。旁边还有研究天空颜色的<a href="/projects/cerulea/">Cerulea</a>，以及前面提到的月食模拟。它们让我继续追问，光在大气里走过以后，我们究竟会看见什么。</p>
+        <p>往后我还想沿着光学系统与天文仪器的方向继续探索，比如从零开始设计一架望远镜，把像差、镜片选择和成像效果接起来。这还是后续想走的方向，等有了具体的实验和作品，再放到这里。先把眼前的问题弄清楚，再往下走吧。</p>
+        <h3 id="about-elsewhere">别处的足迹</h3>
+        <ul><li><a href={site.github}>GitHub / LoveDaisy</a></li><li><a href={site.zhihu}>知乎 / 光怪陆离专栏</a></li></ul>
+      </div>
+    </section>
   </div>
 </BaseLayout>

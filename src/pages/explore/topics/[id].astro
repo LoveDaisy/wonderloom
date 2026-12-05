@@ -7,7 +7,7 @@ interface Props { topic: Topic; }
 const { topic } = Astro.props;
 const { worksById } = await getCatalogue();
 const works = topic.workIds.map((id) => requireEntry(worksById, id, topic.id));
-const paths = readingPaths.filter((path) => path.steps.some((id) => topic.workIds.includes(id)));
+const paths = readingPaths.filter((path) => path.steps.some(({ workId }) => topic.workIds.includes(workId)) || (path.companion && topic.workIds.includes(path.companion.workId)));
 const localRelations = relations.filter((relation) => topic.workIds.includes(relation.from) && topic.workIds.includes(relation.to));
 ---
 <BaseLayout title={`${topic.title} · 探索 · Wonderloom`} description={topic.description}>

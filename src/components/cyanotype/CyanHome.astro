@@ -67,11 +67,11 @@ const questions = home.featured.map((id) => {
   {questions.map(({ entry, chapters }) => <article class="cy-question">
     <p class="cy-question-topic">{entry.data.topic}</p>
     <h3><a href={`/writing/${entry.id}/`}>{entry.data.question}</a></h3>
-    <p class="cy-question-summary">{entry.data.summary}</p>
+    <p class="cy-question-summary">{home.questionSummaries[entry.id] ?? entry.data.summary}</p>
     <div class="cy-question-meta">
-      <span class="cy-ticks" aria-hidden="true">{Array.from({ length: chapters }, () => <i></i>)}</span>
-      <span class="cy-question-count">{entry.data.title}，已写 {chapters} 篇</span>
-      <a href={`/writing/${entry.id}/`}>进入系列</a>
+      {chapters > 1 && <span class="cy-ticks" aria-hidden="true">{Array.from({ length: chapters }, () => <i></i>)}</span>}
+      <span class="cy-question-count">{entry.data.title}，{chapters > 1 ? `已写 ${chapters} 篇` : '单篇探索'}{entry.data.authorFeed && ' · 本站全文'}</span>
+      <a href={`/writing/${entry.id}/`}>{chapters > 1 ? '进入系列' : '读这篇探索'}</a>
     </div>
   </article>)}
 </section>

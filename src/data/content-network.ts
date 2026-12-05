@@ -1,22 +1,24 @@
 export type WorkId = `article:${string}` | `series:${string}` | `project:${string}`;
 export type Topic = { id: string; title: string; description: string; workIds: WorkId[] };
-export type ReadingPath = { id: string; title: string; description: string; introduction: string; steps: WorkId[] };
+// transition belongs to the arriving station and explains the pivot from its predecessor.
+export type ReadingStation = { workId: WorkId; transition?: string };
+export type ReadingPath = { id: string; title: string; description: string; introduction: string; steps: ReadingStation[]; companion?: { workId: WorkId; note: string } };
 export type Relation = { from: WorkId; to: WorkId; explanation: string };
 
 export const topics: Topic[] = [
   {
     id: 'ice-halos', title: '冰晕',
-    description: '从天空中的弧和环出发，追问冰晶、光路、对称与数值计算怎样彼此照亮。',
+    description: '天空中的弧和环，能否从冰晶的形状与姿态算出来？从光路的对称性，一直追到模拟噪声与直接积分。',
     workIds: ['article:drawing-light', 'article:halo-introduction', 'series:ice-halos', 'article:halo-direct-integration', 'project:lumice', 'project:lumice-integral'],
   },
   {
     id: 'spectral-rendering', title: '光谱渲染',
-    description: '把光谱、视觉与显示连接为一条可计算的链，重建冰晕、天空与地影里的颜色。',
+    description: '从光的传播、散射与吸收求出光谱，再算成图像：用冰晶、天空和地影检验物理模型。',
     workIds: ['article:drawing-light', 'article:color-space-basics', 'article:color-space-conversion', 'article:spectral-rendering', 'article:white-balance', 'project:lumice', 'project:cerulea', 'project:umbrelume'],
   },
   {
     id: 'color-science', title: '色彩科学',
-    description: '从人眼如何把光谱投影为颜色，走到色彩空间、相机与白平衡的具体问题。',
+    description: '同一束光，人眼、相机和屏幕会怎样表达？从色觉与色彩空间，走到白平衡和相机颜色匹配。',
     workIds: ['article:color-space-basics', 'article:color-space-conversion', 'article:spectral-rendering', 'article:white-balance', 'article:camera-colour', 'project:cerulea', 'project:umbrelume'],
   },
 ];
@@ -26,13 +28,28 @@ export const readingPaths: ReadingPath[] = [
     id: 'understand-halos', title: '理解和重现冰晕',
     description: '从一次模拟的缘起进入现象与光路，再沿两种计算方法看见同一个问题的不同侧面。',
     introduction: '可以按顺序读，也可以在任何一个节点停下，顺着它连接的作品继续。',
-    steps: ['article:drawing-light', 'article:halo-introduction', 'series:ice-halos', 'project:lumice', 'article:halo-direct-integration', 'project:lumice-integral'],
+    steps: [
+      { workId: 'article:drawing-light' },
+      { workId: 'article:halo-introduction', transition: '模拟能画出光环之后，还得认清哪些光路在重复描述同一件事。先从冰晶的对称性和光路分类入手。' },
+      { workId: 'project:lumice', transition: '把光路与冰晶姿态变成程序的输入，就能检验这些规则是否真的生成天空中的弧和环。' },
+      { workId: 'article:halo-direct-integration', transition: '蒙特卡洛能模拟复杂冰晕，噪声却要靠更多采样来压低。固定一条光路后，能否利用几何约束，把三维姿态积分降到一维？' },
+      { workId: 'project:lumice-integral', transition: '降维思路还要经受数值计算的检验。转到直接积分研究代码，继续看确定性方法怎样处理同一类冰晕问题。' },
+    ],
+    companion: { workId: 'series:ice-halos', note: '想跟着完整推导走，可以随时回到《现代冰晕研究漫谈》；本站收录作者稿全文，按原章节顺序阅读。' },
   },
   {
     id: 'spectrum-to-colour', title: '从光谱到颜色',
     description: '从色觉、颜色表示与光谱渲染出发，动手重建天空和地影，再回到白平衡与相机。',
     introduction: '先读颜色的计算工具，也可以直接进入天空与月食的实验。',
-    steps: ['article:color-space-basics', 'article:color-space-conversion', 'article:spectral-rendering', 'project:cerulea', 'project:umbrelume', 'article:white-balance', 'article:camera-colour'],
+    steps: [
+      { workId: 'article:color-space-basics' },
+      { workId: 'article:color-space-conversion', transition: '知道颜色怎样用坐标表示后，先分清换一种表示和换一个色彩空间分别改变了什么，免得把坐标变换当成颜色变化。' },
+      { workId: 'article:spectral-rendering', transition: '坐标工具备齐了，现在从一条光谱开始计算：不同波长的能量，怎样变成屏幕上的 RGB？' },
+      { workId: 'project:cerulea', transition: '光谱到图像的链条需要一个可检验的场景。先让阳光穿过大气，逐层加入分子、气溶胶和臭氧，看晴空与暮光怎样出现。' },
+      { workId: 'project:umbrelume', transition: '天空看的是散射进视线的光。转到地球的影子里，把接收面设为中性屏，单独看大气折射与消光留下的颜色。' },
+      { workId: 'article:white-balance', transition: '模型给出了光谱，画面有多蓝、多红却还受观看条件影响。回头分清光源、白点与白平衡各自做了什么。' },
+      { workId: 'article:camera-colour', transition: '白平衡能调整通道增益，却不能包办相机的颜色准确性。最后看传感器的光谱响应与颜色匹配，追问相机何时能接近人眼。' },
+    ],
   },
 ];
 

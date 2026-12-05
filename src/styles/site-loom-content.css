@@ -163,6 +163,10 @@
 .loom-path-kind { color: var(--cy-faint); font: var(--type-tiny)/var(--leading-ui) var(--cy-sans); }
 .loom-path-steps h3 { margin-top: 4px; font: 600 var(--type-step-heading)/var(--leading-item) var(--cy-song); }
 .loom-path-steps p { margin: 8px 0 16px; color: var(--cy-muted); font: var(--type-summary)/var(--leading-body) var(--cy-song); }
+.loom-path-steps .loom-path-transition { margin: 0 0 20px; color: var(--cy-prussian-ink); font: var(--type-caption)/var(--leading-summary) var(--cy-sans); }
+.loom-path-transition span { display: block; margin-bottom: 6px; color: var(--cy-faint); }
+#path-companion { padding-top: 20px; }
+#path-companion a { display: inline-block; margin-top: 12px; }
 .loom-topic-relations { margin: 0; padding: 0; list-style: none; }
 .loom-topic-relations li { padding: 17px 0; border-top: 1px solid var(--cy-line-soft); }
 .loom-topic-relations li:last-child { border-bottom: 1px solid var(--cy-line-soft); }

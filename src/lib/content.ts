@@ -15,7 +15,7 @@ export function projectUrl(entry: CollectionEntry<'projects'>) { return `/projec
 export const topicUrl = (id: string) => `/explore/topics/${id}/`;
 export const readingPathUrl = (id: string) => `/explore/paths/${id}/`;
 export const workTopics = (id: WorkId) => topics.filter(topic => topic.workIds.includes(id));
-export const workPaths = (id: WorkId) => readingPaths.filter(path => path.steps.includes(id));
+export const workPaths = (id: WorkId) => readingPaths.filter(path => path.steps.some(step => step.workId === id) || path.companion?.workId === id);
 
 export function requireEntry<T>(entries: Map<string, T>, id: string, context: string): T {
   const entry = entries.get(id);
@@ -55,7 +55,17 @@ function validateNetwork(worksById: Map<WorkId, CatalogueWork>) {
   if (new Set(topics.map((topic) => topic.id)).size !== topics.length) throw new Error('Topics: duplicate ID');
   for (const topic of topics) validateWorkIds(topic.workIds, `Topic ${topic.id}`);
   if (new Set(readingPaths.map((path) => path.id)).size !== readingPaths.length) throw new Error('Reading paths: duplicate ID');
-  for (const path of readingPaths) validateWorkIds(path.steps, `Reading path ${path.id}`);
+  for (const path of readingPaths) {
+    validateWorkIds(path.steps.map(step => step.workId), `Reading path ${path.id}`);
+    path.steps.forEach((step, index) => {
+      if (index > 0 && !step.transition?.trim()) throw new Error(`Reading path ${path.id}: missing transition at station ${index + 1}`);
+      if (index === 0 && step.transition !== undefined) throw new Error(`Reading path ${path.id}: first station has no predecessor`);
+    });
+    if (path.companion) {
+      requireEntry(worksById, path.companion.workId, `Reading path ${path.id} companion`);
+      if (!path.companion.note.trim() || path.steps.some(step => step.workId === path.companion!.workId)) throw new Error(`Reading path ${path.id}: invalid companion`);
+    }
+  }
   for (const relation of relations) {
     requireEntry(worksById, relation.from, 'Relation source');
     requireEntry(worksById, relation.to, 'Relation target');
