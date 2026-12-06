@@ -90,8 +90,8 @@ export const media = {
   },
   umbrelumeOzoneCompare: {
     image: umbrelumeOzoneCompare,
-    alt: '锁定同一曝光（+9.5 EV）开关臭氧（0 DU 与 300 DU）的月食对照：关掉臭氧后月面过渡为单一橙黄，打开 300 DU 臭氧后右侧本影边缘浮现清透绿松石带；下方为距影轴 4460 km 处的光谱透射率曲线，标出 500 到 700 纳米的 Chappuis 吸收凹槽。',
-    caption: '同一曝光下开关臭氧：600 nm 附近的黄橙光被削弱近 80%，本影边缘才浮出绿松石带。',
+    alt: '开关臭氧（0 DU 在 +8.1 EV 下对照 300 DU 在 +9.5 EV 下）的月食对照：移除臭氧后通光量增大约 2.7 倍并相应降曝以保持相近亮度与纹理，绿松石带消失、月面过渡为单一橙黄；打开 300 DU 臭氧后右侧本影边缘浮现清透绿松石带；下方为距影轴 4460 km 处的光谱透射率曲线，标出 500 到 700 纳米的 Chappuis 吸收凹槽。',
+    caption: '相近亮度下开关臭氧（0 DU 降曝 1.4 EV 对照 300 DU）：600 nm 黄橙光被削弱近 80%，本影边缘才浮出绿松石带。',
     credit: 'Umbrelume 物理拆解 · 章佳杰',
   },
   umbrelumeAerosolCompare: {
