@@ -46,7 +46,7 @@ export const readingPaths: ReadingPath[] = [
       { workId: 'article:color-space-conversion', transition: '知道颜色怎样用坐标表示后，先分清换一种表示和换一个色彩空间分别改变了什么，免得把坐标变换当成颜色变化。' },
       { workId: 'article:spectral-rendering', transition: '坐标工具备齐了，现在从一条光谱开始计算：不同波长的能量，怎样变成屏幕上的 RGB？' },
       { workId: 'project:cerulea', transition: '光谱到图像的链条需要一个可检验的场景。先让阳光穿过大气，逐层加入分子、气溶胶和臭氧，看晴空与暮光怎样出现。' },
-      { workId: 'project:umbrelume', transition: '天空看的是散射进视线的光。转到地球的影子里，追踪阳光绕过地球大气后的折射与消光，看月食的红与边缘冰蓝怎样成形。' },
+      { workId: 'project:umbrelume', transition: '天空看的是散射进视线的光。转到地球的影子里，追踪阳光绕过地球大气后的折射与消光，看月食的红与边缘绿松石带怎样成形。' },
       { workId: 'article:white-balance', transition: '模型给出了光谱，画面有多蓝、多红却还受观看条件影响。回头分清光源、白点与白平衡各自做了什么。' },
       { workId: 'article:camera-colour', transition: '白平衡能调整通道增益，却不能包办相机的颜色准确性。最后看传感器的光谱响应与颜色匹配，追问相机何时能接近人眼。' },
     ],
