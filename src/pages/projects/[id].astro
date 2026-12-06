@@ -39,16 +39,6 @@ const source = entry.data.links.find((link) => new URL(link.url, Astro.site).hos
         <WorkContext workId={work.id} />
         {entry.data.media && <ResearchFigure id={entry.data.media} eager />}
         <div class="loom-prose"><Content /></div>
-        {ladder && <section class="physics-ladder" aria-labelledby="ladder-title">
-          <h2 id="ladder-title">一层一层，把光加回来</h2>
-          <ol>
-            {ladder.map((step, index) => <li>
-              <h3><span class="physics-step-number" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>{step.title}</h3>
-              <p>{step.text}</p>
-              <ResearchFigure id={step.media} />
-            </li>)}
-          </ol>
-        </section>}
         {demo?.experiments && demo.experiments.length > 0 && <section class="project-experiments" aria-labelledby="experiments-title">
           <h2 id="experiments-title">带着问题去试</h2>
           <p>每个问题打开一组起始参数。进入演示后继续调节，也可以复制地址，留下自己的比较。</p>
@@ -58,6 +48,16 @@ const source = entry.data.links.find((link) => new URL(link.url, Astro.site).hos
               {experiment.hint && <p>{experiment.hint}</p>}
             </li>)}
           </ul>
+        </section>}
+        {ladder && <section class="physics-ladder" aria-labelledby="ladder-title">
+          <h2 id="ladder-title">一层一层，把光加回来</h2>
+          <ol>
+            {ladder.map((step, index) => <li>
+              <h3><span class="physics-step-number" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>{step.title}</h3>
+              <p>{step.text}</p>
+              <ResearchFigure id={step.media} />
+            </li>)}
+          </ol>
         </section>}
       </div>
       <aside class="loom-project-resources" id="project-resources">

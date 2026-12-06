@@ -13,8 +13,8 @@ type LightPathStep = {
 const lightPath: LightPathStep[] = [
   { id: 'lumice', title: 'Lumice：让冰晶中的光路显形', description: '先从一块冰晶开始。让光折射、反射，再把许多条光路放回天空，看看弧与环怎样出现。', workId: 'project:lumice', sourceIds: ['halo-origin'], mediaId: 'crystalPath' },
   { id: 'spectrum', title: '光谱渲染：光怎样变成颜色', description: '光线不只有方向，还有不同波长的能量。把光谱经由人眼的色匹配函数，变成屏幕上能显示的颜色。', workId: 'article:spectral-rendering', sourceIds: ['spectral-rendering'], mediaId: 'spectrum' },
-  { id: 'cerulea', title: 'Cerulea：一层层搭出天空', description: '换掉冰晶，先只留下空气分子。再加气溶胶、臭氧与多次散射，从晴空走向日落后的暮光。', workId: 'project:cerulea', sourceIds: [], mediaId: 'ceruleaSky' },
-  { id: 'umbrelume', title: 'Umbrelume：走进地球的影子', description: '把一块均匀的中性屏放进地影。让阳光穿过地球边缘的大气，看折射与吸收怎样留下红与冷色。', workId: 'project:umbrelume', sourceIds: [], mediaId: 'umbrelumeEclipse' },
+  { id: 'cerulea', title: 'Cerulea：一层层搭出天空', description: '换掉冰晶，先只留下空气分子。再逐层加回气溶胶、臭氧与地球曲率，从晴空走向日落后的暮光。', workId: 'project:cerulea', sourceIds: [], mediaId: 'ceruleaSky' },
+  { id: 'umbrelume', title: 'Umbrelume：走进地球的影子', description: '让阳光绕过地球边缘的大气，折射进本影里的月面。拆开瑞利散射、臭氧吸收与气溶胶，看铜红血月与边缘的绿松石带从哪儿来。', workId: 'project:umbrelume', sourceIds: [], mediaId: 'umbrelumeEclipse' },
 ];
 
 export const home = {
