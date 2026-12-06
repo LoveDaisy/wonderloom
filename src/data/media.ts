@@ -4,15 +4,16 @@ import pyramids from '../assets/pyramid-halos.png';
 import spectrum from '../assets/spectrum-blackbody-colours.jpg';
 import cameraResponse from '../assets/camera-corrected-response.jpg';
 import crystalPath from '../assets/ice-crystal-ray-path.jpg';
-import ceruleaSky from '../assets/cerulea-sky.png';
-import umbrelumeEclipse from '../assets/umbrelume-eclipse.png';
-import ceruleaRayleigh from '../assets/cerulea-rayleigh-v3.png';
-import ceruleaAerosol from '../assets/cerulea-aerosol-v3.png';
-import ceruleaOzone from '../assets/cerulea-ozone-v3.png';
-import ceruleaTwilight from '../assets/cerulea-twilight-v3.png';
-import umbrelumeMolecular from '../assets/umbrelume-molecular.png';
-import umbrelumeFreeTroposphere from '../assets/umbrelume-free-troposphere.png';
-import umbrelumeShadowProfile from '../assets/umbrelume-shadow-profile.png';
+import ceruleaSky from '../assets/cerulea-sky-hero.png';
+import umbrelumeEclipse from '../assets/umbrelume-hero-moon.png';
+import ceruleaRayleigh from '../assets/cerulea-rayleigh-zh.png';
+import ceruleaAerosol from '../assets/cerulea-aerosol-zh.png';
+import ceruleaOzone from '../assets/cerulea-ozone-zh.png';
+import ceruleaTwilight from '../assets/cerulea-twilight-zh.png';
+import umbrelumeGeometry from '../assets/umbrelume-geometry-zh.png';
+import umbrelumeOzoneCompare from '../assets/umbrelume-ozone-compare-zh.png';
+import umbrelumeAerosolCompare from '../assets/umbrelume-aerosol-compare-zh.png';
+import umbrelumeShadowProfile from '../assets/umbrelume-shadow-profile-zh.png';
 
 export const media = {
   celestial: {
@@ -47,57 +48,63 @@ export const media = {
   },
   ceruleaSky: {
     image: ceruleaSky,
-    alt: 'Cerulea 的低太阳高度天空模拟图，中央近地平线处呈橙黄，向上渐变为暗灰蓝；没有太阳圆盘或地景。',
-    caption: '太阳将落时，朝向太阳的漫射天空。此图为修复前存档，未据当前核重算。',
-    credit: 'Cerulea 公开存档 sky_03.png · 章佳杰',
+    alt: 'Cerulea 的日落低太阳天空模拟图：近地平线处呈温暖的浅金黄，向上平滑过渡为清澈的暮蓝，没有太阳圆盘或地景。',
+    caption: '太阳低悬时，朝向太阳的漫射天空：同一套大气模型从光谱积分到像素的结果。',
+    credit: 'Cerulea 天空光谱模拟 · 章佳杰',
   },
   umbrelumeEclipse: {
     image: umbrelumeEclipse,
-    alt: 'Umbrelume 的中性月面屏模拟图：月盘从左侧橙红渐变为右侧浅白与淡蓝，原图保留统一 +12 EV 和距影轴 2860 km 的说明。',
-    caption: '在自由对流层之上加入平流层背景，继续用同一曝光看地影中的光。固定先验仍留下观测残差。',
-    credit: 'Umbrelume 公开生产图 l25_stratosphere.png · 章佳杰',
+    alt: 'Umbrelume 模拟的月全食阶段月面图：左侧深处本影呈铜红暗部，经暖橙过渡到右侧本影边缘的一抹清透冰蓝，表面覆盖 LRO 真实月面反照率纹理。',
+    caption: '正在穿过地球本影边缘的月亮：左侧深红、右侧透出一线冰蓝。',
+    credit: 'Umbrelume 月食光谱模拟 · 章佳杰',
   },
   ceruleaRayleigh: {
     image: ceruleaRayleigh,
-    alt: '瑞利散射基线：左上对数坐标比较天顶与向日侧近地平光谱，左下为透视天空，右侧为同场 180 度等距鱼眼。',
-    caption: '只留下分子散射，蓝天与地平白化已有了起点。谱线解释颜色，两个视图帮助定位方向。',
-    credit: 'Cerulea 公开图 layer_story_rayleigh_v3.png · 章佳杰',
+    alt: '纯分子晴空模拟（太阳高度 30 度，无气溶胶、无臭氧）：左侧对比天顶与近地平的归一化光谱，中间为面向太阳的透视天空，右侧为全天鱼眼视图。',
+    caption: '只留空气分子，头顶的深蓝与贴近地平线的浅蓝白就同时出现了。',
+    credit: 'Cerulea 物理拆解 · 章佳杰',
   },
   ceruleaAerosol: {
     image: ceruleaAerosol,
-    alt: '气溶胶实验：左上比较同一近地平方向的纯分子与加入气溶胶的光谱，左下和右侧只显示加入气溶胶后的透视及鱼眼天空。',
-    caption: '加入气溶胶后，绿红端相对抬升，天空发白。两态比较在谱图中，天空视图只显示加入后的状态。',
-    credit: 'Cerulea 公开图 layer_story_aerosol_v3.png · 章佳杰',
+    alt: '放回气溶胶前后对照（太阳高度 30 度，臭氧 300 DU）：上方为近地平太阳侧光谱对比，下方左右同曝光并排展示无气溶胶晴空与加入大陆气溶胶（AOD 0.15）后的天空。',
+    caption: '加入大陆气溶胶（AOD = 0.15），同曝光下太阳周围浮出亮白晕，近地平泛起薄雾感。',
+    credit: 'Cerulea 物理拆解 · 章佳杰',
   },
   ceruleaOzone: {
     image: ceruleaOzone,
-    alt: '臭氧实验：左上比较太阳高度 3 度时加入臭氧与 NO₂ 前后的天顶光谱，绿红波段出现吸收凹槽，下方及右侧为另一次同场增补求解的天空视图。',
-    caption: '臭氧在绿红区留下吸收凹槽。谱线与天空来自分别记录的求解，完整来源见展开说明。',
-    credit: 'Cerulea 公开图 layer_story_ozone_v3.png · 章佳杰',
+    alt: '日落后蓝调时刻臭氧对照（太阳高度 -1.5 度，AOD 0.05）：上方天顶光谱标出 500 到 700 纳米的臭氧 Chappuis 吸收带，下方左右同曝光对比无臭氧（0 DU）与有臭氧（300 DU）的侧向天空。',
+    caption: '臭氧在 500–700 nm 挖掉黄橙光，日落后的天空才从暗黄绿灰变成深邃暮光蓝。',
+    credit: 'Cerulea 物理拆解 · 章佳杰',
   },
   ceruleaTwilight: {
     image: ceruleaTwilight,
-    alt: '太阳在地平下 4 度的暮光三态对照：球面一次散射、加入球面 Monte Carlo 高阶项、平面世界，各配透视和鱼眼视图。',
-    caption: '同一暮光场景，比较球面一次散射、MC 高阶项与平面近似。此为修复前存档，MC 只作定性对照。',
-    credit: 'Cerulea 公开存档 layer_story_twilight_v3.png · 章佳杰',
+    alt: '日落后太阳高度 -3.5 度的球面大气与平面大气四格对照：上排背向太阳，球面大气呈现出低空地影与粉红维纳斯带，平面近似则缺失；下排面向太阳，对比球壳遮蔽与无限平行层的暮光弧差异。',
+    caption: '太阳落入地平线以下，只有真实地球曲率能投出地影与粉红维纳斯带。',
+    credit: 'Cerulea 物理拆解 · 章佳杰',
   },
-  umbrelumeMolecular: {
-    image: umbrelumeMolecular,
-    alt: '分子大气基线的中性月面屏：内部偏暖，外侧偏浅冷色；原图保留全局 +12 EV、影轴距 2860 km 与显示边界说明。',
-    caption: '分子大气已能给出暖色内部与浅冷色外缘。这个基线保留臭氧，还没有气溶胶。',
-    credit: 'Umbrelume 公开图 figures/mainline/l1_molecular.png · 章佳杰',
+  umbrelumeGeometry: {
+    image: umbrelumeGeometry,
+    alt: '阳光穿过地球大气折射进地影的光学原理示意图：贴近地面的低空对流层光线经强烈瑞利散射与大幅折射，把铜红光送入本影深处；掠过高空臭氧层的光线折射较弱且黄橙光被吸收，把冰蓝辉光投在本影边缘。',
+    caption: '低空对流层送去深红，高空臭氧层送去冰蓝——穿过大气高度不同，落点与颜色都不同。',
+    credit: 'Umbrelume 光学原理图 · 章佳杰',
   },
-  umbrelumeFreeTroposphere: {
-    image: umbrelumeFreeTroposphere,
-    alt: '加入自由对流层气溶胶的中性月面屏，靠影轴一侧变暗；全局 +12 EV，与分子及双层图同几何、同曝光。',
-    caption: '只加入自由对流层气溶胶，靠影轴一侧变暗。与分子态同几何、同曝光，比较消光带来的增量。',
-    credit: 'Umbrelume 公开图 figures/mainline/l2_free_troposphere.png · 章佳杰',
+  umbrelumeOzoneCompare: {
+    image: umbrelumeOzoneCompare,
+    alt: '锁定同一曝光（+9.8 EV）开关臭氧（0 DU 与 300 DU）的月食对照：关掉臭氧后月面过渡为单一橙黄，打开 300 DU 臭氧后右侧本影边缘浮现清透冰蓝；下方为距影轴 4460 km 处的光谱透射率曲线，标出 500 到 700 纳米的 Chappuis 吸收凹槽。',
+    caption: '同一曝光下开关臭氧：600 nm 附近的黄橙光被削弱近 80%，本影边缘才浮出冰蓝。',
+    credit: 'Umbrelume 物理拆解 · 章佳杰',
+  },
+  umbrelumeAerosolCompare: {
+    image: umbrelumeAerosolCompare,
+    alt: '同一曝光（+10 EV）与 300 DU 臭氧下的三态月食水平对照：从左到右依次为纯分子大气、常规背景气溶胶（OPAC）与高气溶胶/火山灰情景，下方折线展示不同地影半径处相对纯分子基准的亮度比。',
+    caption: '越靠近本影中心，光线贴地穿行越长；一旦高空多出气溶胶或火山灰，暗部几乎被一扫而空。',
+    credit: 'Umbrelume 物理拆解 · 章佳杰',
   },
   umbrelumeShadowProfile: {
     image: umbrelumeShadowProfile,
-    alt: '双层背景下的径向剖面：横轴为影轴距，曲线为相对食外太阳的明视觉照度；下方依次为共同曝光臭氧开关色带和逐半径等亮的色度诊断。',
-    caption: '沿影轴距离，把亮度曲线与颜色变化分开看。最后一条等亮色带已去掉亮度，只诊断色度。',
-    credit: 'Umbrelume 公开图 figures/mainline/shadow_profile.png · 章佳杰',
+    alt: '横穿地球影子的径向剖面（OPAC 背景气溶胶）：上方对数曲线比较有臭氧与无臭氧下相对满月的明视觉照度，标出默认月盘覆盖区间、本影边缘与半影边缘；下方三条色带依次展示 +10 EV 实景曝光（含臭氧、无臭氧）以及逐半径拉齐亮度的等亮度色度诊断。',
+    caption: '从本影中心一路走到半影边缘：亮度跨过四个数量级，等亮度色带则把冰蓝带的位置清晰标了出来。',
+    credit: 'Umbrelume 物理拆解 · 章佳杰',
   },
   crystalPath: {
     image: crystalPath,
