@@ -6,6 +6,17 @@ import { visit } from 'unist-util-visit';
 
 // Parse for source ranges only. Never stringify the author's Markdown.
 export const parseMarkdown = (text) => unified().use(remarkParse).use(remarkMath).use(remarkGfm).parse(text);
+// Asset selection and generation must see the same math grammar. Positions in
+// the returned nodes address `markdown`, never the caller's pre-normalized text.
+// Keep image-like syntax inside math/code opaque, and fail closed on media we
+// cannot convert. Callers may edit only the exact returned string.
+export function selectManuscriptImages(text) {
+  const markdown = normalizeMathFences(text), tree = parseMarkdown(markdown), images = [];
+  visit(tree, 'image', node => { images.push(node); });
+  visit(tree, 'imageReference', () => { throw new Error('Reference images require explicit conversion support'); });
+  visit(tree, 'html', node => { if (/<(?:img|video|audio|iframe)\b/i.test(node.value)) throw new Error('Embedded media must use Markdown images'); });
+  return { markdown, images };
+}
 export function applyEdits(text, edits) {
   let boundary = text.length;
   for (const { start, end, value = '' } of edits.sort((a, b) => b.start - a.start)) {
@@ -44,7 +55,7 @@ export function rewriteLinks(markdown, resolveWiki, resolveExternal) {
         edits.push({ start: node.position.start.offset + position, end: node.position.start.offset + position + node.url.length, value: replacement });
       }
     }
-    if (node.type !== 'text' || ['link', 'image', 'linkReference'].includes(parent?.type)) return;
+    if (!resolveWiki || node.type !== 'text' || ['link', 'image', 'linkReference'].includes(parent?.type)) return;
     const raw = markdown.slice(node.position.start.offset, node.position.end.offset);
     for (const match of raw.matchAll(/(!?)\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g)) {
       if (match.index && raw[match.index - 1] === '\\') continue;

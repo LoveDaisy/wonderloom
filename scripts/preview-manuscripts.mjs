@@ -7,9 +7,8 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import matter from 'gray-matter';
-import { visit } from 'unist-util-visit';
 import { manuscriptSources } from '../src/data/manuscript-sources.ts';
-import { applyEdits, escapeHtml, parseMarkdown } from './lib/writing-lab/convert.mjs';
+import { applyEdits, escapeHtml, rewriteLinks, selectManuscriptImages } from './lib/writing-lab/convert.mjs';
 import { syncWritingLab, validateAssetBytes } from './sync-writing-lab.mjs';
 
 const project = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -28,7 +27,7 @@ export async function previewManuscripts(config, outputDirectory, { verify = tru
   await writeFile(join(site, '.wonderloom-local-preview'), 'local-only\n');
   const evidence = { localOnly: true, inputs: [], commands: [], sources: [] };
   const trustedSources = [...manuscriptSources], previewSeries = [];
-  const checkouts = { ...(config.checkouts ?? {}) }, sectionNotes = {};
+  const checkouts = { ...(config.checkouts ?? {}) }, sectionNotes = {}, linkedInputs = new Map();
   assert(config.sources?.length, 'No explicit preview sources');
   for (const specification of config.sources) {
     assert(/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(specification.id), 'Invalid preview source ID');
@@ -68,13 +67,10 @@ export async function previewManuscripts(config, outputDirectory, { verify = tru
     assert(specification.documents?.length, 'No explicit preview documents');
     for (const document of specification.documents) {
       const bytes = await readInput(document.path), original = matter(bytes.toString());
-      const inputRecord = { sourceId: specification.id, sourcePath: document.path, revision, sha256: digest(bytes), images: [], omittedImages: [], adaptation: 'preview frontmatter; link-only excluded images; site notes applied only during generation' };
-      let content = original.content;
-      const nodes = [];
-      visit(parseMarkdown(content), 'image', node => nodes.push(node));
-      visit(parseMarkdown(content), 'imageReference', () => { throw new Error('Reference images need explicit support'); });
+      const inputRecord = { sourceId: specification.id, sourcePath: document.path, revision, sha256: digest(bytes), images: [], omittedImages: [], adaptation: 'preview frontmatter; normalized math fences; link-only excluded images; site notes applied only during generation' };
+      const { markdown, images } = selectManuscriptImages(original.content);
       const edits = [];
-      for (const node of nodes) {
+      for (const node of images) {
         assert(!/^[a-z]+:|^\/\//i.test(node.url), 'Local preview images must use explicit local paths');
         const path = relative(input, resolve(input, dirname(document.path), decodeURIComponent(node.url)));
         const exclusion = document.linkOnlyImages?.[path];
@@ -89,7 +85,25 @@ export async function previewManuscripts(config, outputDirectory, { verify = tru
           inputRecord.images.push({ path, sha256: digest(body), bytes: body.length });
         }
       }
-      content = applyEdits(content, edits);
+      let content = applyEdits(markdown, edits);
+      // Audit notes linked by a selected candidate are source evidence, not
+      // additional articles. Freeze only directly linked Markdown as inert text;
+      // do not recurse through notes, import their media, or widen the registry.
+      const destinations = new Set(), replacements = new Map();
+      rewriteLinks(content, undefined, url => { destinations.add(url); });
+      inputRecord.linkedInputs = [];
+      for (const url of destinations) {
+        if (/^[a-z]+:|^\/\//i.test(url)) continue;
+        const target = new URL(url, `https://manuscript.invalid/${document.path}`);
+        const path = decodeURIComponent(target.pathname.slice(1));
+        if (!path.endsWith('.md') || specification.documents.some(document => document.path === path)) continue;
+        const body = await readInput(path);
+        const localUrl = `/writing-lab/preview-sources/${specification.id}/${digest(Buffer.from(path))}.txt`;
+        linkedInputs.set(localUrl, body);
+        inputRecord.linkedInputs.push({ path, sha256: digest(body), bytes: body.length, url: localUrl });
+        replacements.set(url, localUrl + target.search + target.hash);
+      }
+      content = rewriteLinks(content, undefined, url => replacements.get(url));
       const data = { ...original.data, type: 'directors-cut', status: 'preview', url: original.data.url ?? document.historicalUrl };
       assert(data.url && new URL(data.url).protocol === 'https:', 'Explicit historical identity required');
       const adapted = matter.stringify(content, data);
@@ -145,6 +159,11 @@ export async function previewManuscripts(config, outputDirectory, { verify = tru
   await writeFile(registry, `${await readFile(registry, 'utf8')}\n// Local-only preview; not publishable.\nmanuscriptSources.push(${trustedSources.filter(source => source.localOnly).map(source => JSON.stringify(source, null, 2)).join(',\n')});\n`);
   const manifest = await syncWritingLab({ checkouts, trustedSources, outputRoot: site, localPreview: true, sectionNotes });
   evidence.sources = manifest.sources;
+  for (const [url, bytes] of linkedInputs) {
+    const path = join(site, 'public', url);
+    await mkdir(dirname(path), { recursive: true });
+    await writeFile(path, bytes);
+  }
   // Normal check/build intentionally resync and reject local-only sources. The
   // preview copy has an explicit frozen-input build lane, not an env allowlist.
   const pkg = JSON.parse(await readFile(join(site, 'package.json'), 'utf8'));

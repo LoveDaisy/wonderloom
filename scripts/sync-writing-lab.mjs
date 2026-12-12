@@ -7,14 +7,13 @@ import { execFileSync } from 'node:child_process';
 import matter from 'gray-matter';
 import { parseMainRef } from './check-deployment.mjs';
 import { imageSize } from 'image-size';
-import { visit } from 'unist-util-visit';
 import { slug } from 'github-slugger';
 import { manuscriptIdentity, compareChapters } from '../src/data/article-identities.ts';
 import { manuscriptSources } from '../src/data/manuscript-sources.ts';
 import { contentSources } from '../src/data/content-sources.ts';
 import { insertSectionNotes } from './lib/writing-lab/section-notes.mjs';
 import { isPublishedManuscript } from './lib/writing-lab/publication.mjs';
-import { applyEdits, escapeHtml, normalizeMathFences, parseMarkdown, rewriteLinks, stripPublicationScaffolding } from './lib/writing-lab/convert.mjs';
+import { applyEdits, escapeHtml, normalizeMathFences, parseMarkdown, rewriteLinks, selectManuscriptImages, stripPublicationScaffolding } from './lib/writing-lab/convert.mjs';
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const pointerHeader = 'version https://git-lfs.github.com/spec/v1';
@@ -221,10 +220,8 @@ export async function syncWritingLab({ sourceDirectory, expectedSha, checkouts =
       };
       let output = rewriteLinks(stripPublicationScaffolding(normalizeMathFences(article.raw)), resolveWiki, resolveExternal);
       output = insertSectionNotes(output, sectionNotes[article.id]);
-      const tree = parseMarkdown(output), images = [], edits = [], resources = [];
-      visit(tree, 'image', node => { images.push(node); });
-      visit(tree, 'imageReference', () => { throw new Error('Reference images require explicit conversion support'); });
-      visit(tree, 'html', node => { if (/<(?:img|video|audio|iframe)\b/i.test(node.value)) throw new Error('Embedded media must use Markdown images'); });
+      const selection = selectManuscriptImages(output), images = selection.images, edits = [], resources = [];
+      output = selection.markdown;
       for (const node of images) {
         if (/^[a-z]+:|^\/\//i.test(node.url)) throw new Error(`External article image must be imported to the source repository: ${node.url}`);
         const assetPath = relative(source, resolve(dirname(article.file), decodeURIComponent(node.url)));
