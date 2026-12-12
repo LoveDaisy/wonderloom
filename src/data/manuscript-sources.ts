@@ -9,6 +9,9 @@ export type ManuscriptSource = {
   seriesId?: string;
   // Standalone identity is explicit and path-scoped; no invented chapter/series.
   standalone?: Record<string, { routeId: string; sourceId?: string; guideSourceId?: string }>;
+  // Frozen public snapshots are machine-derived, never directors' cuts.
+  publicationKind?: 'historical-publication';
+  sectionNotes?: Record<string, { afterSection: string; paragraphs: string[]; href: string; label: string }[]>;
   routePrefix: string;
   routeOverrides?: Record<string, string>;
   // Explicit opt-in to replacing an existing guide at its established URL.

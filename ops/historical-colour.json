@@ -1,0 +1,827 @@
+{
+  "version": 1,
+  "articles": [
+    {
+      "id": "24214731",
+      "routeId": "color-space-basics",
+      "snapshot": "articles/色彩空间基础.md",
+      "snapshotSha256": "af88e588c6c450f963da28a4ab4f24adf65b52ea6ce8b53542226a5e75c5ae63",
+      "package": "colour-history",
+      "output": "01-color-space-basics/article.md",
+      "figures": [
+        {
+          "number": 1,
+          "snapshotPath": "../images/75cb6a2aa94909ab1058634adcd6c701.jpg",
+          "sha256": "a6151a544f61573361cabe472a96142f3e1e99225a27629f9d51d3ddd53ee83b",
+          "bytes": 38516,
+          "include": true,
+          "outputName": "cone_sens.png",
+          "evidence": {
+            "source": "http://cvrl.ioo.ucl.ac.uk/",
+            "basis": "公开文中自绘声明与作者持有的图文件交叉核对；仅保留历史图，不声称固定旧代码可生成。"
+          }
+        },
+        {
+          "number": 2,
+          "snapshotPath": "../images/49441eae314ade30ad9e91e65a69e7d9.jpg",
+          "sha256": "be86dfeb62bfaf3e7fb2298ae7a4ed5e55e895702daa28c3e219f469483d2f26",
+          "bytes": 50201,
+          "include": true,
+          "outputName": "rgb_cmf.png",
+          "evidence": {
+            "source": "http://cvrl.ioo.ucl.ac.uk/",
+            "basis": "公开文中自绘声明与作者持有的图文件交叉核对；仅保留历史图，不声称固定旧代码可生成。"
+          }
+        },
+        {
+          "number": 3,
+          "snapshotPath": "../images/37b5e7af4d856e9642017228cc686d5d.jpg",
+          "sha256": "991cc3ca7e1ad492d901fddeafc9b8c9e3eeb03d9f1a797bc4b806c3a94a3cee",
+          "bytes": 31479,
+          "include": true,
+          "outputName": "xyz_cmf.png",
+          "evidence": {
+            "source": "http://cvrl.ioo.ucl.ac.uk/",
+            "basis": "公开文中自绘声明与作者持有的图文件交叉核对；仅保留历史图，不声称固定旧代码可生成。"
+          }
+        },
+        {
+          "number": 4,
+          "snapshotPath": "../images/57fdb861c563dbfcf9afec5f03cb66f6.jpg",
+          "sha256": "4d016fb6e5e9ff3484a11eff697fb2b89ddbf2191b95805c3b7effcdba14c904",
+          "bytes": 135433,
+          "include": false,
+          "outputName": "figure-04.png",
+          "evidence": {
+            "source": "https://zhuanlan.zhihu.com/p/24214731",
+            "basis": "矩阵数字可与 Bruce Lindbloom 的 RGB/XYZ Matrices 对照，但中文表格制作/截屏链路未证；数值出处不等于图像许可。"
+          },
+          "reason": "矩阵数字可与 Bruce Lindbloom 的 RGB/XYZ Matrices 对照，但中文表格制作/截屏链路未证；数值出处不等于图像许可。"
+        },
+        {
+          "number": 5,
+          "snapshotPath": "../images/cc0ea329d752cb4ec01e0e5e175443d1.jpg",
+          "sha256": "9a74e57c5db54fb0bf79e4dfc4ba5236fb29827a1978b3326dd8a2ab351b49df",
+          "bytes": 370008,
+          "include": true,
+          "outputName": "rgb_spaces.png",
+          "evidence": {
+            "source": "https://commons.wikimedia.org/wiki/File:CIE1931xy_gamut_comparison.svg",
+            "credit": "BenRG and cmglee",
+            "license": "CC BY-SA 3.0",
+            "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+            "version": "2014-04-13 20:56:09 UTC SVG; historical raster rendering, renderer not established",
+            "source_sha256": "f3bd148d82d3cc7944a8c90d4a92ee3785658d8a9939660d613558ddbd2bd277",
+            "page_revision": "843038889",
+            "note": "目视核对为同一作品；历史 964×1024 PNG 与本次 SVG 栅格解码的字体/排版不同，未声称像素或字节相同。保留历史 PNG，不换新版 SVG。"
+          },
+          "credit": "来源与署名：[BenRG and cmglee](https://commons.wikimedia.org/wiki/File:CIE1931xy_gamut_comparison.svg)，[CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)；历史转载栅格版本，本次未改图。"
+        }
+      ],
+      "outputSha256": "4b0155a7eb395d0737e1a0e7a7b378c964b7fe7fb7289e7eed5029e90ba9eeeb"
+    },
+    {
+      "id": "24281841",
+      "routeId": "color-space-conversion",
+      "snapshot": "articles/色彩空间表示与转换.md",
+      "snapshotSha256": "09da721ca49f6e854236c8b6166101aa2f8acd1c0f68bc653263a37a9e7bcde0",
+      "package": "colour-history",
+      "output": "02-color-space-conversion/article.md",
+      "figures": [
+        {
+          "number": 1,
+          "snapshotPath": "../images/e927740b653286f31697d83018646b0a.jpg",
+          "sha256": "30da357526796356e53c90a7f11aa33e982bc8e5e7844c0a9618515c148dd928",
+          "bytes": 36565,
+          "include": true,
+          "outputName": "rgb_cmf_mean_norm.png",
+          "evidence": {
+            "source": "https://zhuanlan.zhihu.com/p/24281841",
+            "basis": "公开文中自绘声明与作者持有的图文件交叉核对；仅保留历史图，不声称固定旧代码可生成。"
+          }
+        },
+        {
+          "number": 2,
+          "snapshotPath": "../images/8686f03944a28470ae1b18217c92b24e.jpg",
+          "sha256": "59f4739e6e46e60b8aef4980b1cc8af921efb0b3d1483ecd27077adf381e653f",
+          "bytes": 66350,
+          "include": true,
+          "outputName": "ciexyz_x_2view.jpg",
+          "evidence": {
+            "source": "https://zhuanlan.zhihu.com/p/24281841",
+            "basis": "公开文中自绘声明与作者持有的图文件交叉核对；仅保留历史图，不声称固定旧代码可生成。"
+          }
+        },
+        {
+          "number": 3,
+          "snapshotPath": "../images/fff3dd1285861d023cc24f0a8616acb3.jpg",
+          "sha256": "ad44347dcc2d309b71eb0eaf93f1dbda9e9d7a32c7d97f6c69caf2428e79407c",
+          "bytes": 69284,
+          "include": true,
+          "outputName": "ciexyz_y_2view.jpg",
+          "evidence": {
+            "source": "https://zhuanlan.zhihu.com/p/24281841",
+            "basis": "公开文中自绘声明与作者持有的图文件交叉核对；仅保留历史图，不声称固定旧代码可生成。"
+          }
+        },
+        {
+          "number": 4,
+          "snapshotPath": "../images/56625b97ce9a8c964da60cc8c25d18cc.jpg",
+          "sha256": "cd24fb351954ce1687988ab043ec920e6a7a1be641a99c651a57b9bb8ccfa80b",
+          "bytes": 78981,
+          "include": true,
+          "outputName": "ciexyz_z_2view.jpg",
+          "evidence": {
+            "source": "https://zhuanlan.zhihu.com/p/24281841",
+            "basis": "公开文中自绘声明与作者持有的图文件交叉核对；仅保留历史图，不声称固定旧代码可生成。"
+          }
+        },
+        {
+          "number": 5,
+          "snapshotPath": "../images/40e74137f6922382579031f39301c8f2.jpg",
+          "sha256": "332ec7739a1b9bf1dd9e02b77c1c71cf78131afd8b562411c778933e55a98886",
+          "bytes": 417694,
+          "include": true,
+          "outputName": "spec_xyz_proj.png",
+          "evidence": {
+            "source": "https://zhuanlan.zhihu.com/p/24281841",
+            "basis": "公开文中自绘声明与作者持有的图文件交叉核对；仅保留历史图，不声称固定旧代码可生成。"
+          }
+        },
+        {
+          "number": 6,
+          "snapshotPath": "../images/b7f035e05fb002b367d5a69e4261c8c0.jpg",
+          "sha256": "8b96dfde5835db3e52b641ff5bbf17bada53295c1de8d5bf4fa4fa60c48015da",
+          "bytes": 187533,
+          "include": true,
+          "outputName": "chromaticity_diagram_vs_wavelength.png",
+          "evidence": {
+            "source": "https://zhuanlan.zhihu.com/p/24281841",
+            "basis": "公开文中自绘声明与作者持有的图文件交叉核对；仅保留历史图，不声称固定旧代码可生成。"
+          }
+        },
+        {
+          "number": 7,
+          "snapshotPath": "../images/794fe3735106abec0351469886ae7ba6.jpg",
+          "sha256": "43d93b6e70c6cbfe6df74d488ab3f804aa0bfe3c3a3920cf560f68629b0e7b49",
+          "bytes": 36656,
+          "include": false,
+          "outputName": "figure-07.png",
+          "evidence": {
+            "source": "https://zhuanlan.zhihu.com/p/24281841",
+            "basis": "中文 R/G/B 与 D65 参数表截屏；原仓文件/公开像素一致，但未找到制作记录或逐图署名，不以参数可复算推定整图授权。"
+          },
+          "reason": "中文 R/G/B 与 D65 参数表截屏；原仓文件/公开像素一致，但未找到制作记录或逐图署名，不以参数可复算推定整图授权。"
+        },
+        {
+          "number": 8,
+          "snapshotPath": "../images/e28f162296aee2df03fda732197c81c5.jpg",
+          "sha256": "81545d9872494e2cdbc99c5cdde040c22892fbc99cec5cd05924085f5e002fd6",
+          "bytes": 51298,
+          "include": true,
+          "outputName": "chrom_sRGB_Clip.png",
+          "evidence": {
+            "source": "https://zhuanlan.zhihu.com/p/24281841",
+            "basis": "公开文中自绘声明与作者持有的图文件交叉核对；仅保留历史图，不声称固定旧代码可生成。"
+          }
+        },
+        {
+          "number": 9,
+          "snapshotPath": "../images/cc0ea329d752cb4ec01e0e5e175443d1.jpg",
+          "sha256": "9a74e57c5db54fb0bf79e4dfc4ba5236fb29827a1978b3326dd8a2ab351b49df",
+          "bytes": 370008,
+          "include": true,
+          "outputName": "rgb_spaces.png",
+          "evidence": {
+            "source": "https://commons.wikimedia.org/wiki/File:CIE1931xy_gamut_comparison.svg",
+            "credit": "BenRG and cmglee",
+            "license": "CC BY-SA 3.0",
+            "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+            "version": "2014-04-13 20:56:09 UTC SVG; historical raster rendering, renderer not established",
+            "source_sha256": "f3bd148d82d3cc7944a8c90d4a92ee3785658d8a9939660d613558ddbd2bd277",
+            "page_revision": "843038889",
+            "note": "目视核对为同一作品；历史 964×1024 PNG 与本次 SVG 栅格解码的字体/排版不同，未声称像素或字节相同。保留历史 PNG，不换新版 SVG。"
+          },
+          "credit": "来源与署名：[BenRG and cmglee](https://commons.wikimedia.org/wiki/File:CIE1931xy_gamut_comparison.svg)，[CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)；历史转载栅格版本，本次未改图。"
+        },
+        {
+          "number": 10,
+          "snapshotPath": "../images/e18498360baa7b374d1c2467f8c23dca.jpg",
+          "sha256": "d6f5562563a88cf9ed3ef280d80250caa9187c14a7154cb04da5177010d08a26",
+          "bytes": 734715,
+          "include": false,
+          "outputName": "figure-10.png",
+          "evidence": {
+            "source": "https://en.wikipedia.org/wiki/MacAdam_ellipse",
+            "basis": "原图绘制链路未闭合；指定脚本只画中心，不画椭圆，不足以证明整图来源。"
+          },
+          "reason": "原图绘制链路未闭合；指定脚本只画中心，不画椭圆，不足以证明整图来源。"
+        },
+        {
+          "number": 11,
+          "snapshotPath": "../images/7ed6a7ccdb5556b9a4e4835181845556.jpg",
+          "sha256": "b8856d7c4e8f8f05765d23c6f64b23175599e5289999e3998d7c14603a2681a3",
+          "bytes": 120934,
+          "include": true,
+          "outputName": "CIE_1976_UCS-published.png",
+          "evidence": {
+            "source": "https://commons.wikimedia.org/wiki/File:CIE_1976_UCS.png",
+            "credit": "Adoniscik",
+            "license": "Public domain",
+            "license_url": "https://commons.wikimedia.org/wiki/File:CIE_1976_UCS.png#Licensing",
+            "version": "2008-03-24 22:42:18 UTC; historical 768×768 raster derivative",
+            "source_sha256": "357eebdb40e7302ef3ca29a23247c7fc3a36d3aeef6a49264e86f71fae7eba59",
+            "page_revision": "843040568",
+            "note": "官方 2048×2048 原件与作者文件 SHA 相同。公开 768×768 与透明合成后重采样图相符；精确缩放器未知，非字节相同。旧“多层重复边界”结论撤回：白底显示同一结构，不能把透明显示差异当内容改版。"
+          },
+          "credit": "来源与署名：[Adoniscik](https://commons.wikimedia.org/wiki/File:CIE_1976_UCS.png)，[Public domain](https://commons.wikimedia.org/wiki/File:CIE_1976_UCS.png#Licensing)；历史转载栅格版本，本次未改图。"
+        },
+        {
+          "number": 12,
+          "snapshotPath": "../images/9ba1c6b2c5e02a58f397ea8d5d37972d.jpg",
+          "sha256": "59b88a7f01d8a23331a03457e1cb164f869bd37219f48ed758935f429a33645a",
+          "bytes": 123065,
+          "include": true,
+          "outputName": "CIELAB-srgb-published.png",
+          "evidence": {
+            "source": "https://commons.wikimedia.org/wiki/File:SRGB_gamut_within_CIELAB_color_space_isosurface.png",
+            "credit": "Michael Horvath and Christoph Lipka",
+            "license": "CC BY-SA 4.0",
+            "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+            "version": "published: 2016-12-04 10:38:39 UTC, +/-128 axes; author: 2017-03-28 02:20:17 UTC, +/-200 axes",
+            "source_sha256": "d35adc06872f669eba58e2534fc42feccd38e10c32562865942fa2aff03d2eb8",
+            "author_upstream_sha256": "77451eafc22c5c15465b1c9ef84ec50e5bf5f1fd70441d20b4a3d557daf69024",
+            "original_version_url": "https://upload.wikimedia.org/wikipedia/commons/archive/7/70/20170326230953%21SRGB_gamut_within_CIELAB_color_space_isosurface.png",
+            "page_revision": "1302371019",
+            "note": "已找到轴约 ±128 的 2016-12-04 版本，与历史公开图目视相符；白底 bicubic MAE 0.1584/255（当前作者版本 9.7370）。不据此声称精确缩放器已知。作者 2017 版不替换公开 2016 版。"
+          },
+          "credit": "来源与署名：[Michael Horvath and Christoph Lipka](https://commons.wikimedia.org/wiki/File:SRGB_gamut_within_CIELAB_color_space_isosurface.png)，[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)；历史转载栅格版本，本次未改图。"
+        },
+        {
+          "number": 13,
+          "snapshotPath": "../images/0aaa1a72b545e2ea0b8a54beb59648d7.jpg",
+          "sha256": "a22f71d26d4f8a1d8163d515d3c98cbb08dc4884a5b83452dfb2567046463623",
+          "bytes": 111246,
+          "include": true,
+          "outputName": "hsl-hsv-published.png",
+          "evidence": {
+            "source": "https://commons.wikimedia.org/wiki/File:Hsl-and-hsv.svg",
+            "credit": "Jacob Rus (Jacobolus)",
+            "license": "CC BY-SA 3.0",
+            "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+            "version": "2021-05-21 22:13:56 UTC revert to 2010 work; historical 452×768 PNG rendering",
+            "source_sha256": "fa500e9299390b34c9dd476dad10a6daf9889f9a36776bb26b2944dc9db7bf42",
+            "page_revision": "1304555165",
+            "note": "作者 SVG 与当前官方原件字节相同；公开 PNG 与 SVG 解码目视为同一作品，字体/栅格器不同，不声称像素相同。原页双许可中选择 CC BY-SA 3.0，不混用 GFDL。"
+          },
+          "credit": "来源与署名：[Jacob Rus (Jacobolus)](https://commons.wikimedia.org/wiki/File:Hsl-and-hsv.svg)，[CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)；历史转载栅格版本，本次未改图。"
+        }
+      ],
+      "outputSha256": "9da4c680002a5de7b8464c8693cdc01d34a5bee798eeb350686c80668d950d9d"
+    },
+    {
+      "id": "24312022",
+      "routeId": "spectral-rendering",
+      "snapshot": "articles/光谱渲染的几个例子.md",
+      "snapshotSha256": "b79670bb42e05db16bba0250617b6c288e32946954c34a5175b5608eee3cde56",
+      "package": "colour-history",
+      "output": "03-spectral-rendering/article.md",
+      "figures": [
+        {
+          "number": 1,
+          "snapshotPath": "../images/6148a1f4cd8bfb16cf16c3c0ed90e606.jpg",
+          "sha256": "4746ca031636d464aef258579f1ede13aae43512ce91f7b14c72f9188950dd78",
+          "bytes": 8317,
+          "include": true,
+          "outputName": "01-spectrum-clip.png",
+          "evidence": {
+            "rights_basis": "Published article explicitly declares uncredited images author-photographed/drawn; authorized author migration, not a blanket public license",
+            "author_url": "https://pic4.zhimg.com/v2-69684e329f92c5407249ec668fc7206f_r.jpg"
+          }
+        },
+        {
+          "number": 2,
+          "snapshotPath": "../images/7bec05dee60265d8f3dc377b40145f30.jpg",
+          "sha256": "b6575c589343bb7a67126a13985ca13414d1eca9c1cc97b7403fb2c14cd09872",
+          "bytes": 8415,
+          "include": true,
+          "outputName": "02-spectrum-luminance-clip.png",
+          "evidence": {
+            "rights_basis": "Published article explicitly declares uncredited images author-photographed/drawn; authorized author migration, not a blanket public license",
+            "author_url": "https://pic4.zhimg.com/v2-f11ea600b15f9358c1aa9d7838df61bf_r.jpg"
+          }
+        },
+        {
+          "number": 3,
+          "snapshotPath": "../images/3f20dfc6a757af79aa8a1140ab30454b.jpg",
+          "sha256": "d61f2aab204afe9aacb1fce48ea04b263ab0dc06dbcf943f84d602a0c0c800f9",
+          "bytes": 8575,
+          "include": true,
+          "outputName": "03-spectrum-neutral-shrink.png",
+          "evidence": {
+            "rights_basis": "Published article explicitly declares uncredited images author-photographed/drawn; authorized author migration, not a blanket public license",
+            "author_url": "https://pic4.zhimg.com/v2-a5ecb980adbd429a6b19e5ed3117826b_r.jpg"
+          }
+        },
+        {
+          "number": 4,
+          "snapshotPath": "../images/24f3243478e42c58454d0e5f980da8f8.jpg",
+          "sha256": "2ac3f6eb80a5fe38805d24e67cb08f250144f8d4ae8e36523ba8ca48997ba055",
+          "bytes": 250527,
+          "include": true,
+          "outputName": "04-black-body-spectrum.png",
+          "evidence": {
+            "rights_basis": "Published article explicitly declares uncredited images author-photographed/drawn; authorized author migration, not a blanket public license",
+            "author_url": "https://pic3.zhimg.com/v2-6efcd2befec6f32cabf80777c36ab51a_r.jpg"
+          }
+        },
+        {
+          "number": 5,
+          "snapshotPath": "../images/a08b3cd11c6270d8ec6c1e719c996b68.jpg",
+          "sha256": "5e40805a6c552a113331f14c704d7b7d5f4f4e171f86c28cb968a5954376b810",
+          "bytes": 25714,
+          "include": true,
+          "outputName": "05-black-body-colours.png",
+          "evidence": {
+            "rights_basis": "Published article explicitly declares uncredited images author-photographed/drawn; authorized author migration, not a blanket public license",
+            "author_url": "https://pic4.zhimg.com/v2-ae0b3bf51c241bdd3620d0eece24b07b_r.jpg"
+          }
+        },
+        {
+          "number": 6,
+          "snapshotPath": "../images/1f59c9c1adf4cae95a7c2d9173932275.jpg",
+          "sha256": "975f4970b9bac267b832deff5c0b4a7146996b2bb031d3cb5e6b472c067dd066",
+          "bytes": 28302,
+          "include": true,
+          "outputName": "06-sky-original.png",
+          "evidence": {
+            "rights_basis": "Published article explicitly declares uncredited images author-photographed/drawn; authorized author migration, not a blanket public license",
+            "author_url": "https://pic2.zhimg.com/v2-1eac495f982580097826a150ed8dbed9_r.jpg"
+          }
+        },
+        {
+          "number": 7,
+          "snapshotPath": "../images/baa181ad4942c4d89d01bd820c026372.jpg",
+          "sha256": "7905bf06f8c491f148946b29503843fe124f58ff3710129d243e797b202a0f0c",
+          "bytes": 139972,
+          "include": true,
+          "outputName": "07-proxima-b-eso1629a.jpg",
+          "evidence": {
+            "rights_basis": "ESO image-specific credit and CC BY 4.0 policy; see PUBLICATION.md",
+            "author_url": "https://pic2.zhimg.com/v2-602b7281ee3017d9bfe808a673194539_r.jpg"
+          },
+          "credit": "来源与署名：[ESO/M. Kornmesser](https://www.eso.org/public/images/eso1629a/)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)；历史缩放版本，本次未改图。"
+        },
+        {
+          "number": 8,
+          "snapshotPath": "../images/0aeefa72ce03eed3713ded778c454ab2.jpg",
+          "sha256": "83307edb2c0305334df7b71a4be8af136c68dea3d5ac880f0c38897f3bae6de0",
+          "bytes": 969035,
+          "include": true,
+          "outputName": "08-circular-rainbow.jpg",
+          "evidence": {
+            "rights_basis": "Published article explicitly declares uncredited images author-photographed/drawn; authorized author migration, not a blanket public license",
+            "author_url": "https://pic3.zhimg.com/v2-d5385083c241b59c6f1c5f382ac28ada_r.jpg"
+          }
+        },
+        {
+          "number": 9,
+          "snapshotPath": "../images/b54bbd71126ccacd1f2c654f09040c68.jpg",
+          "sha256": "4d431f39c3b36003996d24b52fa8022c20e734651f04473907240f2fe9eedc24",
+          "bytes": 103855,
+          "include": true,
+          "outputName": "09-rainbow-geometric-angles.png",
+          "evidence": {
+            "rights_basis": "Published article explicitly declares uncredited images author-photographed/drawn; authorized author migration, not a blanket public license",
+            "author_url": "https://pic1.zhimg.com/v2-61e58fc111fdb1f0f625423bd20b6e7c_r.jpg"
+          }
+        },
+        {
+          "number": 10,
+          "snapshotPath": "../images/b1e9d8fb5353164474a2c4ce02b958fe.jpg",
+          "sha256": "68d78cd4a8aa4157744cfdf3305a3ce3639fc88077b1e3e7cccc6120af6b9f21",
+          "bytes": 122666,
+          "include": true,
+          "outputName": "10-rainbow-solar-disc-angles.png",
+          "evidence": {
+            "rights_basis": "Published article explicitly declares uncredited images author-photographed/drawn; authorized author migration, not a blanket public license",
+            "author_url": "https://pic1.zhimg.com/v2-c27c533c7c88d1561e8cf1180dddde74_r.jpg"
+          }
+        },
+        {
+          "number": 11,
+          "snapshotPath": "../images/d805a1f831be0960102ecc494e3c22dc.jpg",
+          "sha256": "5ea69fec42423f725ddcd7ef8324b6d2b4987399ad58f34df027b29fd9410b77",
+          "bytes": 18132,
+          "include": true,
+          "outputName": "11-rainbow-geometric-colours.png",
+          "evidence": {
+            "rights_basis": "Published article explicitly declares uncredited images author-photographed/drawn; authorized author migration, not a blanket public license",
+            "author_url": "https://pic2.zhimg.com/v2-f1eff918da9d7acd621bb27aee69fea5_r.jpg"
+          }
+        },
+        {
+          "number": 12,
+          "snapshotPath": "../images/c1f625a0b9a3f3aae2bb71e3b5b148a5.jpg",
+          "sha256": "fd09879a18a0ee4e2d6cf15ac039c2838d6e83cd4035d2d19342b73c19e9b477",
+          "bytes": 4161,
+          "include": false,
+          "outputName": "figure-12.jpg",
+          "evidence": {
+            "rights_basis": "No reuse permission for the specific composite image established",
+            "author_url": "https://pic4.zhimg.com/v2-b16e0d355f122ca3a108d2a73c5c0d33_b.jpg"
+          },
+          "reason": "Atmospheric Optics 衍射虹复合图，未确证再使用许可；不采用同页另一张照片的署名。"
+        },
+        {
+          "number": 13,
+          "snapshotPath": "../images/14fd6400d687464b81996e2b82f3eae2.jpg",
+          "sha256": "caf85cff116ef70ee18ffcce20cabedb19329586ff317ba4e38999142a6d5d4c",
+          "bytes": 200384,
+          "include": true,
+          "outputName": "13-rainbow-wave-angles.png",
+          "evidence": {
+            "rights_basis": "Published article explicitly declares uncredited images author-photographed/drawn; authorized author migration, not a blanket public license",
+            "author_url": "https://pic1.zhimg.com/v2-8156d59a9295585bd936796e66b2682c_r.jpg"
+          }
+        },
+        {
+          "number": 14,
+          "snapshotPath": "../images/6cee6465070ab0cc6a8aa85946b93411.jpg",
+          "sha256": "1322c006a174619340a7cfa10e4452730d8a052dd8fac18a7e28b67b7f6603cb",
+          "bytes": 15699,
+          "include": true,
+          "outputName": "14-rainbow-wave-colours.png",
+          "evidence": {
+            "rights_basis": "Published article explicitly declares uncredited images author-photographed/drawn; authorized author migration, not a blanket public license",
+            "author_url": "https://pic2.zhimg.com/v2-75c57cd0128b06b3cd851a3188a52cfd_r.jpg"
+          }
+        }
+      ],
+      "outputSha256": "e8c0324b3fe7d008610756f3d02d1426bc3346db44cfccd8e05b98c03003f7f9"
+    },
+    {
+      "id": "570602471",
+      "routeId": "mie-rainbow",
+      "snapshot": "articles/用米氏散射计算彩虹颜色.md",
+      "snapshotSha256": "20822045ccb20f024a1f6eaee124650ce7f4027e740cd61e95ffe2bad1ea0c59",
+      "package": "rainbow-history",
+      "output": "mie-rainbow.md",
+      "figures": [
+        {
+          "number": 1,
+          "snapshotPath": "../images/d165486856186bfa85f0fa0dc2fa2a82.jpg",
+          "sha256": "967acc08e0670e3f9515d3274163a0e1ed26286efa9b39bda3c9fed5d3500fbc",
+          "bytes": 89758,
+          "include": true,
+          "outputName": "figure-01.jpg",
+          "evidence": {
+            "source": "https://github.com/LoveDaisy/RainbowCoronaSimulation",
+            "basis": "公开快照八图、原作者持有 PNG、绘图脚本及第三轮独立文图对账；作者授权网站验收后迁移。仅分发公开快照压缩版，不替换为后来复算图。"
+          }
+        },
+        {
+          "number": 2,
+          "snapshotPath": "../images/1c42aec0703ce6eda48824069aee7c2c.jpg",
+          "sha256": "7cfbfff9a5ad394889adbecb281167ecba82636f1ab353aa67872a1cda1ac1ad",
+          "bytes": 91256,
+          "include": true,
+          "outputName": "figure-02.jpg",
+          "evidence": {
+            "source": "https://github.com/LoveDaisy/RainbowCoronaSimulation",
+            "basis": "公开快照八图、原作者持有 PNG、绘图脚本及第三轮独立文图对账；作者授权网站验收后迁移。仅分发公开快照压缩版，不替换为后来复算图。"
+          }
+        },
+        {
+          "number": 3,
+          "snapshotPath": "../images/bf5035d473be98ebd9a0a8c2bc1f2c57.jpg",
+          "sha256": "5820e884a1fb462aaf7221fe98c4cc68186013416124c0a64a58bf43f3a33aca",
+          "bytes": 99491,
+          "include": true,
+          "outputName": "figure-03.jpg",
+          "evidence": {
+            "source": "https://github.com/LoveDaisy/RainbowCoronaSimulation",
+            "basis": "公开快照八图、原作者持有 PNG、绘图脚本及第三轮独立文图对账；作者授权网站验收后迁移。仅分发公开快照压缩版，不替换为后来复算图。"
+          }
+        },
+        {
+          "number": 4,
+          "snapshotPath": "../images/5fb321586a22325c5f603f1652c8c442.jpg",
+          "sha256": "d816ee2fed33d68dd486eb07389fbec36bbda6bef964cc1b400d591682857b15",
+          "bytes": 97386,
+          "include": true,
+          "outputName": "figure-04.jpg",
+          "evidence": {
+            "source": "https://github.com/LoveDaisy/RainbowCoronaSimulation",
+            "basis": "公开快照八图、原作者持有 PNG、绘图脚本及第三轮独立文图对账；作者授权网站验收后迁移。仅分发公开快照压缩版，不替换为后来复算图。"
+          }
+        },
+        {
+          "number": 5,
+          "snapshotPath": "../images/aeea1863d07448429b74d779cc7e8a1d.jpg",
+          "sha256": "9bdf6e1ba74622d7e41fbdea881d2f1cd6deb4f47d1e220edbd264005ca885ac",
+          "bytes": 80852,
+          "include": true,
+          "outputName": "figure-05.jpg",
+          "evidence": {
+            "source": "https://github.com/LoveDaisy/RainbowCoronaSimulation",
+            "basis": "公开快照八图、原作者持有 PNG、绘图脚本及第三轮独立文图对账；作者授权网站验收后迁移。仅分发公开快照压缩版，不替换为后来复算图。"
+          }
+        },
+        {
+          "number": 6,
+          "snapshotPath": "../images/2036693b674d84220f4cab2b73850a16.jpg",
+          "sha256": "1950900eaedf24561be498a9153d2c7b68c37451c132df039a977db08eab4f7b",
+          "bytes": 85511,
+          "include": true,
+          "outputName": "figure-06.jpg",
+          "evidence": {
+            "source": "https://github.com/LoveDaisy/RainbowCoronaSimulation",
+            "basis": "公开快照八图、原作者持有 PNG、绘图脚本及第三轮独立文图对账；作者授权网站验收后迁移。仅分发公开快照压缩版，不替换为后来复算图。"
+          }
+        },
+        {
+          "number": 7,
+          "snapshotPath": "../images/ccd301fd72a03fc38ed89c0350ff2a83.jpg",
+          "sha256": "cec808206a38b38c05a0383dc60f8876e87cceb72520304b5af7d5b7e272c9e1",
+          "bytes": 86191,
+          "include": true,
+          "outputName": "figure-07.jpg",
+          "evidence": {
+            "source": "https://github.com/LoveDaisy/RainbowCoronaSimulation",
+            "basis": "公开快照八图、原作者持有 PNG、绘图脚本及第三轮独立文图对账；作者授权网站验收后迁移。仅分发公开快照压缩版，不替换为后来复算图。"
+          }
+        },
+        {
+          "number": 8,
+          "snapshotPath": "../images/c37c8f6e90542028a90cee293531888a.jpg",
+          "sha256": "4dc6603699caf22bb0a40bf45af1f7af1c3a414ed2ed44710be5548c2694c1b6",
+          "bytes": 89501,
+          "include": true,
+          "outputName": "figure-08.jpg",
+          "evidence": {
+            "source": "https://github.com/LoveDaisy/RainbowCoronaSimulation",
+            "basis": "公开快照八图、原作者持有 PNG、绘图脚本及第三轮独立文图对账；作者授权网站验收后迁移。仅分发公开快照压缩版，不替换为后来复算图。"
+          }
+        }
+      ],
+      "outputSha256": "26d2d0b2253b9f91deb02e2f6cbd6bcc6ef259f1a37b79e0b99202bbfb8c5448"
+    },
+    {
+      "id": "27165715",
+      "routeId": "white-balance",
+      "snapshot": "articles/色温、白平衡与色彩恒常性.md",
+      "snapshotSha256": "c4e5c1c15b50a7ae7c323151ff941f20e3d31c6a77b40ae5765b6248e7bd3fb9",
+      "package": null,
+      "output": "white-balance.md",
+      "figures": [
+        {
+          "number": 1,
+          "snapshotPath": "../images/a08b3cd11c6270d8ec6c1e719c996b68.jpg",
+          "sha256": "5e40805a6c552a113331f14c704d7b7d5f4f4e171f86c28cb968a5954376b810",
+          "bytes": 25714,
+          "include": false,
+          "outputName": "a08b3cd11c6270d8ec6c1e719c996b68.png",
+          "reason": "24312022 第 2 节复用；该篇末注：所有图片，除标注来源外，均为本人拍摄或者绘制。",
+          "evidence": {
+            "source": "https://zhuanlan.zhihu.com/p/24312022",
+            "basis": "作者绘制有文字依据，但非独立许可授权"
+          }
+        },
+        {
+          "number": 2,
+          "snapshotPath": "../images/21eccd519cce5a056ce2f2073bf4f7b6.jpg",
+          "sha256": "7d5380e8b1ed0c9b23e9441947307bd8a079b62c90f4cbdf8462568a3325f5d5",
+          "bytes": 176089,
+          "include": false,
+          "outputName": "21eccd519cce5a056ce2f2073bf4f7b6.png",
+          "reason": "27165715 明注来自维基百科；Commons File:PlanckianLocus.png：作者 PAR，2012-01-03 版本 1300×1462，公有领域；本地 600×675 外观吻合而非原始字节。",
+          "evidence": {
+            "source": "https://commons.wikimedia.org/wiki/File:PlanckianLocus.png",
+            "basis": "PAR 的 Commons 原图标为公有领域；本地缩放版尚未逐像素溯源"
+          }
+        },
+        {
+          "number": 3,
+          "snapshotPath": "../images/e93958124f598701c3ba510f9b69c682.jpg",
+          "sha256": "f78511e80cc5623ea3faa3b757ea6eac259f1e73832c4f4f556948088bc6f468",
+          "bytes": 117420,
+          "include": false,
+          "outputName": "e93958124f598701c3ba510f9b69c682.png",
+          "reason": "原文未署名；计算示意外观不构成自制或许可证明。",
+          "evidence": {
+            "source": "https://zhuanlan.zhihu.com/p/27165715",
+            "basis": "作者/许可未明确"
+          }
+        },
+        {
+          "number": 4,
+          "snapshotPath": "../images/19beac0df803b0c6f6f418e16562799e.jpg",
+          "sha256": "895cc612f8a65d102158d9415e6f26a7d1e6b72de71363aceb76b6f276cfe597",
+          "bytes": 186959,
+          "include": false,
+          "outputName": "19beac0df803b0c6f6f418e16562799e.png",
+          "reason": "原文未独立署名；底图外观对应 PAR 图，不能由此断言整个衍生图已获许可。",
+          "evidence": {
+            "source": "https://zhuanlan.zhihu.com/p/27165715",
+            "basis": "底图疑似第 2 图的加箭头衍生；编辑作者/版本未定"
+          }
+        },
+        {
+          "number": 5,
+          "snapshotPath": "../images/2b5d4bebe0d5e14cf1c2a2851d5fb20f.jpg",
+          "sha256": "df94f2620a093da94d8f9e4811614efd0279e756caa2e8691e67408e8d3e636b",
+          "bytes": 21974,
+          "include": false,
+          "outputName": "2b5d4bebe0d5e14cf1c2a2851d5fb20f.png",
+          "reason": "原文图注 Photoshop；画面为 Basic/White Balance/Temperature 7100/Tint -80，具体版本和截图作者不明。",
+          "evidence": {
+            "source": "https://zhuanlan.zhihu.com/p/27165715",
+            "basis": "软件界面截图；Adobe 界面权利不随截图转移"
+          }
+        },
+        {
+          "number": 6,
+          "snapshotPath": "../images/a21c5df06a43cfd8067c4c1f1c7e0a2b.jpg",
+          "sha256": "dc7021e94ff2c94183d3196fdee56be4644d20e03c2b0237b6921d8a10b40c71",
+          "bytes": 111417,
+          "include": false,
+          "outputName": "a21c5df06a43cfd8067c4c1f1c7e0a2b.jpg",
+          "reason": "原文给出北冈明佳网站；当前图含 RGB 取样标注，不能将整体视作作者自制。",
+          "evidence": {
+            "source": "http://www.psy.ritsumei.ac.jp/~akitaoka/colorconstancy6e.html",
+            "basis": "转载视觉错觉；需核作者、照片及标注衍生许可"
+          }
+        },
+        {
+          "number": 7,
+          "snapshotPath": "../images/7357a3e4a2b446c4821d62ed80bf58d5.jpg",
+          "sha256": "9b2942f033a9e2efb12abb93a334be208439faa98dc0dfa624a352cc70f008a6",
+          "bytes": 69205,
+          "include": false,
+          "outputName": "7357a3e4a2b446c4821d62ed80bf58d5.jpg",
+          "reason": "原文只有图注「白金？蓝黑？」未给来源；不得列为自拍或自由素材。",
+          "evidence": {
+            "source": "https://zhuanlan.zhihu.com/p/27165715",
+            "basis": "转载服装/人物场景照片；原始摄影者与许可未核"
+          }
+        },
+        {
+          "number": 8,
+          "snapshotPath": "../images/b18ecb323f8320063b22e8db5beea048.jpg",
+          "sha256": "bb6b25a4338cac1d117279f7365009b3423f4affb039ac6c5592ccc431a9cc54",
+          "bytes": 690312,
+          "include": false,
+          "outputName": "b18ecb323f8320063b22e8db5beea048.jpg",
+          "reason": "原文链接 Independent 新闻，不等于原始作者或授权。",
+          "evidence": {
+            "source": "http://www.independent.co.uk/news/weird-news/forget-the-dress-theres-another-optical-illusion-blowing-our-minds-10076727.html",
+            "basis": "转载视觉错觉；新闻转载不授予再利用权"
+          }
+        }
+      ],
+      "withheldReason": "关键论证依赖未核准的历史配图；不发布无图/审核候选正文，保留现有导读。"
+    },
+    {
+      "id": "417012666",
+      "routeId": "camera-colour",
+      "snapshot": "articles/光线与数学的魔法：相机拍到的照片颜色是怎么和人眼看到的结果吻合的？.md",
+      "snapshotSha256": "93dc137170cfe5c84c50a2a23caf34b5519a6965ab93c1519e8395e0080d000c",
+      "package": null,
+      "output": "camera-colour.md",
+      "figures": [
+        {
+          "number": 1,
+          "snapshotPath": "../images/06fe2eecb4b5ea73c51d6a0da37e7b72.jpg",
+          "sha256": "195a9365b50c7c56321f5227e4af49b47646f1cbc04b3097ecf1519d027c3457",
+          "bytes": 182005,
+          "include": false,
+          "outputName": "figure-01.jpg",
+          "reason": "link-only; rights review required",
+          "evidence": {
+            "source": "https://pic2.zhimg.com/v2-f54b11943316ffa41cee5723a693c87d_r.jpg",
+            "basis": "link-only; rights review required"
+          }
+        },
+        {
+          "number": 2,
+          "snapshotPath": "../images/d24a07efdf7b8b613986d49a193aeec1.jpg",
+          "sha256": "752312a92b68479c1ca8839448cec3c3f125149c85468b1c5b4c1f1efc4b4e1f",
+          "bytes": 27021,
+          "include": false,
+          "outputName": "figure-02.jpg",
+          "reason": "link-only; rights review required",
+          "evidence": {
+            "source": "https://pic4.zhimg.com/v2-ae02b4f3833b30fb95a5c0d0b9e58c2b_r.jpg",
+            "basis": "link-only; rights review required"
+          }
+        },
+        {
+          "number": 3,
+          "snapshotPath": "../images/77d0403f6f0d9004e21ee3c2e18f41aa.jpg",
+          "sha256": "52f6b1828315ed62c73c795b07fa7aa3de20e2b8b0384396d849e09a0a718f9f",
+          "bytes": 51814,
+          "include": false,
+          "outputName": "figure-03.jpg",
+          "reason": "link-only; rights review required",
+          "evidence": {
+            "source": "https://pic4.zhimg.com/v2-dc5b5e3d542840e93b868b1fc1ab2397_r.jpg",
+            "basis": "link-only; rights review required"
+          }
+        },
+        {
+          "number": 4,
+          "snapshotPath": "../images/08d7b30128788ac8b69b4704823152ea.jpg",
+          "sha256": "64e91efcf077a36a9daa9e60b856c3e40392dbeeb837e3a44af7b49bba92fac1",
+          "bytes": 86936,
+          "include": false,
+          "outputName": "figure-04.jpg",
+          "reason": "link-only; rights review required",
+          "evidence": {
+            "source": "https://pic1.zhimg.com/v2-0124b209d29c9769ca7eda303d011854_r.jpg",
+            "basis": "link-only; rights review required"
+          }
+        },
+        {
+          "number": 5,
+          "snapshotPath": "../images/3300053d626827ccc19c74e59711a7f6.jpg",
+          "sha256": "f2f454947472d852ecc4edc9b735d333a639e7f2be2eff048504a2b2cc03dceb",
+          "bytes": 183859,
+          "include": false,
+          "outputName": "figure-05.jpg",
+          "reason": "link-only; rights review required",
+          "evidence": {
+            "source": "https://pic2.zhimg.com/v2-a72278c57566e92e7d179800e36d4f8d_r.jpg",
+            "basis": "link-only; rights review required"
+          }
+        },
+        {
+          "number": 6,
+          "snapshotPath": "../images/ffb654fe1ea39845379da70133123063.jpg",
+          "sha256": "711b53e9c3d85a2b1ac6f967256453fe4b793dda57cb3b41552461f3c0a189e6",
+          "bytes": 56571,
+          "include": false,
+          "outputName": "figure-06.jpg",
+          "reason": "link-only; rights review required",
+          "evidence": {
+            "source": "https://pic1.zhimg.com/v2-1eab8e6a8fa39932896ee48ef77c57d8_r.jpg",
+            "basis": "link-only; rights review required"
+          }
+        },
+        {
+          "number": 7,
+          "snapshotPath": "../images/71d8cb74772c5fbc1dd0ee3757462be2.jpg",
+          "sha256": "a08b12cb8b882f51d1e3edcf44e518ecce780b366c58e90d90ff1f55f4081300",
+          "bytes": 183284,
+          "include": false,
+          "outputName": "figure-07.jpg",
+          "reason": "link-only; rights review required",
+          "evidence": {
+            "source": "https://pic2.zhimg.com/v2-9887156620cfbcca733839884a299a35_r.jpg",
+            "basis": "link-only; rights review required"
+          }
+        },
+        {
+          "number": 8,
+          "snapshotPath": "../images/45b61ec4e138b6f10fdda2df82dfb070.jpg",
+          "sha256": "227574a0b653cdbf7490d866fc46a65f25652f0373bdc7c2a304f7c3a45d5219",
+          "bytes": 81223,
+          "include": false,
+          "outputName": "figure-08.jpg",
+          "reason": "link-only; rights review required",
+          "evidence": {
+            "source": "https://pic3.zhimg.com/v2-5cca2663a45e7417c2124e6c080af5ce_r.jpg",
+            "basis": "link-only; rights review required"
+          }
+        },
+        {
+          "number": 9,
+          "snapshotPath": "../images/d90c4571543e206083b2f0179be1956b.jpg",
+          "sha256": "839d627cc3167e8b71ec63f771ef656c1b21c1e3332e2ade879ff366a4ae1e70",
+          "bytes": 185382,
+          "include": false,
+          "outputName": "figure-09.jpg",
+          "reason": "link-only; rights review required",
+          "evidence": {
+            "source": "https://pic1.zhimg.com/v2-676f3b02a8410d6ffefe27185f6e7eb8_r.jpg",
+            "basis": "link-only; rights review required"
+          }
+        },
+        {
+          "number": 10,
+          "snapshotPath": "../images/b6e9b599dc15a5161b7fb39bf39a2353.jpg",
+          "sha256": "ace08cf8273a97deb6314062e2501a49cfa70af1b9b0cf6493790801a19847a5",
+          "bytes": 84473,
+          "include": false,
+          "outputName": "figure-10.jpg",
+          "reason": "link-only; rights review required",
+          "evidence": {
+            "source": "https://pic4.zhimg.com/v2-0523aa4db3ca4e1e0df34f3fe5d7802f_r.jpg",
+            "basis": "link-only; rights review required"
+          }
+        }
+      ],
+      "withheldReason": "关键论证依赖未核准的历史配图；不发布无图/审核候选正文，保留现有导读。"
+    }
+  ]
+}

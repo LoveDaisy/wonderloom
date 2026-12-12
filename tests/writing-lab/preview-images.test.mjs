@@ -19,7 +19,7 @@ async function fixture(body, run, linkOnlyImages) {
     const sha = await createSource(halo, manuscriptSources[0], [{ body: 'Synthetic halo.' }]);
     await createSource(input, { repository: 'https://example.test/synthetic-input' }, [{ body }]);
     const config = { checkouts: { 'ice-halos': { directory: halo, sha } }, sources: [{ id: 'fixture-images', directory: input, documents: [{ path: '03-fixture/相同文件名.md', routeId: 'fixture-images', historicalUrl: 'https://example.test/images', linkOnlyImages }] }] };
-    await run(() => previewManuscripts(config, join(root, 'preview'), { verify: false }), input, config);
+    await run(() => previewManuscripts(config, join(root, 'preview'), { verify: false, registeredSources: [manuscriptSources[0]] }), input, config);
   } finally { await rm(root, { recursive: true, force: true }); }
 }
 

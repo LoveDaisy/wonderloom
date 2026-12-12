@@ -60,9 +60,13 @@ const authorArticles = defineCollection({
     id: z.string(), manuscriptSourceId: z.string(), seriesId: z.string().optional(), contentSourceId: z.string(), guideSourceId: z.string().optional(),
     chapter: z.string().regex(/^\d+(?:\.\d+)?$/).optional(), title: z.string(), historicalUrl: publicUrl.optional(), sourcePath: z.string(),
     localOnly: z.literal(true).optional(),
+    publicationKind: z.literal('historical-publication').optional(),
+    historicalSnapshotDigest: z.string().regex(/^[a-f0-9]{64}$/).optional(),
+    historicalUpdated: z.string().optional(),
     sourceUrl: z.string(), sourceSha: z.string().regex(/^[0-9a-f]{40}$/), summary: z.string(),
     resources: z.array(z.object({ original: z.string(), display: z.string(), sha256: z.string().length(64), width: z.number().int().positive(), height: z.number().int().positive(), type: z.string() })),
   }).superRefine((value, context) => {
+    if (value.publicationKind && (!value.historicalSnapshotDigest || !value.historicalUpdated)) context.addIssue({ code: 'custom', message: 'Historical edition requires frozen snapshot provenance' });
     if (!!value.seriesId !== !!value.chapter) context.addIssue({ code: 'custom', message: 'Chapter and series must be present together' });
     if (!isManuscriptSourceUrl(value.sourceUrl, value.localOnly)) context.addIssue({ code: 'custom', message: 'Invalid manuscript source URL' });
   }),

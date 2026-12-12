@@ -45,6 +45,7 @@ for (const article of manifest.articles) {
   assert(source, `${article.id}: unknown source`);
   assert.equal(article.sourceSha, source.sourceSha);
   assert.equal(article.seriesId, source.seriesId);
+  assert.equal(article.publicationKind, manuscriptSources.find(config => config.id === source.id)?.publicationKind, `${article.id}: publication version mismatch`);
   if (source.localOnly) {
     assert.equal(article.localOnly, true);
     assert.match(article.sourceUrl, /^\/writing-lab\/preview-sources\/[a-z0-9-]+\/[a-f0-9]{64}\.txt$/);
@@ -66,6 +67,12 @@ for (const article of manifest.articles) {
   if (directory) {
     const original = await readFile(join(directory, article.sourcePath));
     assert.equal(digest(original), article.sourceDigest, `${article.id}: source digest mismatch`);
+    if (article.publicationKind) {
+      const data = matter(original.toString()).data;
+      assert.equal(data.type, 'historical-publication');
+      assert.equal(article.historicalSnapshotDigest, data.snapshotDigest, 'frozen snapshot digest differs');
+      assert.equal(article.historicalUpdated, data.historicalUpdated, 'historical version date differs');
+    }
     assert.deepEqual(math(parsed.content), math(stripPublicationScaffolding(normalizeMathFences(matter(original.toString()).content))), `${article.id}: math changed`);
   }
   for (const resource of article.resources) for (const path of new Set([resource.display, resource.original])) {

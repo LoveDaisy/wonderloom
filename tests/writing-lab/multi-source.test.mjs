@@ -62,7 +62,7 @@ test('without the second source, no synthetic article is generated or registered
   assert.equal(manifest.articles.length, 1);
   assert.equal(manifest.articles[0].id, 'halo-3');
   await assert.rejects(access(join(outputRoot, 'src/generated/writing-lab/articles/spectral-rendering.md')));
-  assert.deepEqual(manuscriptSources.map(source => source.id), ['ice-halos']);
+  assert(!manuscriptSources.some(source => source.id === colourFixtureSource.id), 'Synthetic fixture must never be registered in production');
 }));
 
 test('unknown sources, wrong origins, wrong revisions and malformed registries fail closed', async () => setup(async ({ options, colourDir, outputRoot }) => {

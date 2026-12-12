@@ -29,7 +29,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { syncWritingLab, validateAssetBytes } from '../../scripts/sync-writing-lab.mjs';
+import { syncWritingLab as syncSources, validateAssetBytes } from '../../scripts/sync-writing-lab.mjs';
+import { manuscriptSources } from '../../src/data/manuscript-sources.ts';
+// Unit fixtures own their source set, regardless of future production additions.
+const syncWritingLab = options => syncSources({ ...options, trustedSources: [manuscriptSources.find(source => source.id === 'ice-halos')] });
 import { withChapterSources } from '../../src/data/content-sources.ts';
 import { parseMainRef, isCurrent, freshnessGate } from '../../scripts/check-deployment.mjs';
 
