@@ -2,7 +2,7 @@
 // registry, never invents an origin, never executes code from an input directory.
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { cp, lstat, mkdir, readFile, realpath, symlink, writeFile } from 'node:fs/promises';
+import { cp, lstat, mkdir, open, readFile, realpath, symlink, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
@@ -18,6 +18,8 @@ const git = (cwd, args, encoding = 'utf8') => execFileSync('git', ['-c', 'core.h
 
 export async function previewManuscripts(config, outputDirectory, { verify = true } = {}) {
   const root = resolve(outputDirectory);
+  const port = config.port ?? 4327;
+  assert(Number.isInteger(port) && port >= 1024 && port <= 65535, 'Invalid preview port');
   const parent = await realpath(dirname(root));
   assert(parent !== project && !parent.startsWith(`${project}/`), 'Private preview must live outside the delivery tree');
   await mkdir(root); // Exclusive: no overwrite or cleanup of an existing preview.
@@ -25,7 +27,7 @@ export async function previewManuscripts(config, outputDirectory, { verify = tru
   await mkdir(site);
   await writeFile(join(site, '.wonderloom-local-preview'), 'local-only\n');
   const evidence = { localOnly: true, inputs: [], commands: [], sources: [] };
-  const trustedSources = [...manuscriptSources];
+  const trustedSources = [...manuscriptSources], previewSeries = [];
   const checkouts = { ...(config.checkouts ?? {}) }, sectionNotes = {};
   assert(config.sources?.length, 'No explicit preview sources');
   for (const specification of config.sources) {
@@ -58,7 +60,12 @@ export async function previewManuscripts(config, outputDirectory, { verify = tru
     };
     const snapshot = join(root, `source-${specification.id}`);
     await mkdir(snapshot);
-    const standalone = {};
+    const standalone = {}, guideUpgrades = {}, routeOverrides = {};
+    if (specification.series) {
+      assert(/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(specification.series.id), 'Invalid preview series ID');
+      previewSeries.push(specification.series);
+    }
+    assert(specification.documents?.length, 'No explicit preview documents');
     for (const document of specification.documents) {
       const bytes = await readInput(document.path), original = matter(bytes.toString());
       const inputRecord = { sourceId: specification.id, sourcePath: document.path, revision, sha256: digest(bytes), images: [], omittedImages: [], adaptation: 'preview frontmatter; link-only excluded images; site notes applied only during generation' };
@@ -93,7 +100,22 @@ export async function previewManuscripts(config, outputDirectory, { verify = tru
       await mkdir(dirname(trace), { recursive: true });
       await writeFile(trace, bytes);
       evidence.inputs.push(inputRecord);
-      standalone[document.path] = { routeId: document.routeId, sourceId: document.sourceId, guideSourceId: document.guideSourceId };
+      if (specification.series) {
+        const chapter = document.chapter;
+        assert(/^(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*))?$/.test(chapter), 'Explicit normalized preview chapter required');
+        const directoryChapter = dirname(document.path).split('/').at(-1).match(/^(\d+(?:\.\d+)?)-/)?.[1];
+        assert.equal(directoryChapter?.split('.').map(Number).join('.'), chapter, 'Preview chapter must match manuscript directory');
+        assert(!Object.hasOwn(routeOverrides, chapter), 'Duplicate preview chapter');
+        routeOverrides[chapter] = document.routeId;
+        if (document.guideSourceId) {
+          assert.equal(document.sourceId, document.guideSourceId, 'Series upgrade must preserve guide source identity');
+          guideUpgrades[chapter] = { routeId: document.routeId, sourceId: document.guideSourceId };
+        } else assert(!document.sourceId, 'New series source identity is derived, not overridden');
+      } else {
+        assert(!document.chapter, 'Standalone preview cannot declare a chapter');
+        assert(!Object.hasOwn(standalone, document.path), 'Duplicate preview document');
+        standalone[document.path] = { routeId: document.routeId, sourceId: document.sourceId, guideSourceId: document.guideSourceId };
+      }
       if (document.sectionNotes) sectionNotes[document.routeId] = document.sectionNotes;
     }
     git(snapshot, ['init', '-q']);
@@ -102,11 +124,20 @@ export async function previewManuscripts(config, outputDirectory, { verify = tru
     git(snapshot, ['add', '.']);
     git(snapshot, ['commit', '-qm', 'Local-only preview input snapshot']);
     const sha = git(snapshot, ['rev-parse', 'HEAD']).trim();
-    trustedSources.push({ id: specification.id, routePrefix: specification.id, localOnly: true, inputRevision: revision ?? evidence.inputs.filter(record => record.sourceId === specification.id).map(record => record.sha256).join(','), standalone });
+    trustedSources.push({ id: specification.id, routePrefix: specification.id, localOnly: true, inputRevision: revision ?? evidence.inputs.filter(record => record.sourceId === specification.id).map(record => record.sha256).join(','), ...(specification.series ? { seriesId: specification.series.id, aliases: specification.series.aliases ?? [], guideUpgrades, routeOverrides } : { standalone }) });
     checkouts[specification.id] = { directory: snapshot, sha };
   }
   for (const path of ['src', 'scripts', 'tests', 'docs', 'public', 'package.json', 'package-lock.json', 'astro.config.mjs', 'tsconfig.json', '.nvmrc']) {
     await cp(join(project, path), join(site, path), { recursive: true, filter: path => !['src/generated', 'public/writing-lab', 'public/writing-lab-assets'].some(excluded => path === join(project, excluded)) });
+  }
+  for (const series of previewSeries) {
+    const { id, aliases, ...metadata } = series;
+    assert(!previewSeries.some(other => other !== series && other.id === id), 'Duplicate preview series');
+    const path = join(site, 'src/content/series', `${id}.md`);
+    // A private series cannot silently replace any existing editorial series.
+    const handle = await open(path, 'wx');
+    try { await handle.writeFile(matter.stringify('本机候选预览；未授权公开发布。\n', { ...metadata, authorFeed: true, chapters: [] })); }
+    finally { await handle.close(); }
   }
   await symlink(join(project, 'node_modules'), join(site, 'node_modules'), 'dir');
   // Only this disposable copy sees local-only sources. Production CLI rejects them.
@@ -139,7 +170,7 @@ export async function previewManuscripts(config, outputDirectory, { verify = tru
     }
   }
   await writeFile(join(root, 'evidence.json'), JSON.stringify(evidence, null, 2) + '\n');
-  await writeFile(join(root, 'OPEN.md'), `# Local-only preview\n\nNever deploy this directory. Sources and assets are not publication-cleared.\n\nStart from the delivery checkout with its .nvmrc Node version:\n\n\`\`\`sh\nnpm --prefix '${site}' run preview -- --port 4326\n# Stop with Ctrl-C in the serving terminal.\n\`\`\`\n\nOpen http://127.0.0.1:4326/writing/articles/spectral-rendering/\n\nThe production allowlist is unchanged. Original input bytes and evidence are beside this file.\n`);
+  await writeFile(join(root, 'OPEN.md'), `# Local-only preview\n\nNever deploy this directory. Sources and assets are not publication-cleared.\n\nStart from the delivery checkout with its .nvmrc Node version:\n\n\`\`\`sh\nnpm --prefix '${site}' run preview -- --port ${port}\n# Stop with Ctrl-C in the serving terminal.\n\`\`\`\n\nOpen http://127.0.0.1:${port}/writing/articles/${config.sources[0].documents[0].routeId}/\n\nThe production allowlist is unchanged. Original input bytes and evidence are beside this file.\n`);
   return { root, site, manifest, evidence };
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

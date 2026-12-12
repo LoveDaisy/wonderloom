@@ -115,3 +115,22 @@ test('historical URL and chapter/route collisions are rejected rather than last-
   sha = commitFixture(colourDir);
   await assert.rejects(syncWritingLab({ ...options, checkouts: { ...options.checkouts, [colourFixtureSource.id]: { directory: colourDir, sha } } }), /Duplicate author route/);
 }));
+
+test('repeated basenames require precise references; relative links resolve only selected manuscripts in the same source', async () => setup(async ({ options, colourDir, outputRoot }) => {
+  const body = '[[04-fixture/相同文件名]] and [next](../04-fixture/相同文件名.md#section).';
+  await writeChapter(colourDir, { url: spectralUrl, body });
+  await writeChapter(colourDir, { chapter: '04', title: 'Fourth synthetic chapter', body: '[[03-fixture/相同文件名]]\n\n## section\n\nFourth.' });
+  const sync = async () => {
+    const sha = commitFixture(colourDir);
+    return syncWritingLab({ ...options, checkouts: { ...options.checkouts, [colourFixtureSource.id]: { directory: colourDir, sha } } });
+  };
+  await sync();
+  const generated = await readFile(join(outputRoot, 'src/generated/writing-lab/articles/spectral-rendering.md'), 'utf8');
+  assert.match(generated, /\[04-fixture\/相同文件名\]\(\/writing\/articles\/fixture-colour-4\/\)/);
+  assert.match(generated, /\[next\]\(\/writing\/articles\/fixture-colour-4\/#section\)/);
+  await writeChapter(colourDir, { url: spectralUrl, body: '[[相同文件名]]' });
+  await assert.rejects(sync(), /Ambiguous wiki basename/);
+  await writeChapter(colourDir, { url: spectralUrl, body });
+  await writeChapter(colourDir, { chapter: '04', status: 'draft', body: 'Not selected.' });
+  await assert.rejects(sync(), /Unselected relative manuscript link/);
+}));

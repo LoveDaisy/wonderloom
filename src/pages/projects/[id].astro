@@ -5,6 +5,7 @@ import ResearchFigure from '../../components/research/ResearchFigure.astro';
 import WorkContext from '../../components/WorkContext.astro';
 import { getCatalogue, relatedRelations, requireEntry, seriesUrl } from '../../lib/content';
 import { demoUrl } from '../../lib/demo';
+import { articleSectionUrl } from '../../lib/article-section';
 
 export async function getStaticPaths() {
   const { projects } = await getCatalogue();
@@ -20,8 +21,9 @@ const related = entry.data.relatedSeries.map((ref) => requireEntry(catalogue.ser
 const { demo, ladder } = entry.data;
 const source = entry.data.links.find((link) => new URL(link.url, Astro.site).hostname === 'github.com');
 const spectral = entry.id === 'cerulea' ? catalogue.authorArticlesById.get('spectral-rendering') : undefined;
-const skyHeading = spectral ? (await render(spectral)).headings.find(heading => heading.depth === 2 && heading.text === '3 蓝天的颜色') : undefined;
-const spectralReturn = `/writing/articles/spectral-rendering/${skyHeading ? `#${skyHeading.slug}` : ''}`;
+const spectralReturn = spectral
+  ? articleSectionUrl(spectral.id, (await render(spectral)).headings, '3 蓝天的颜色')
+  : '/writing/articles/spectral-rendering/';
 ---
 <BaseLayout title={`${entry.data.title} · Wonderloom`} description={entry.data.summary}>
   <div class="loom-content site-shell project-page">
@@ -59,7 +61,7 @@ const spectralReturn = `/writing/articles/spectral-rendering/${skyHeading ? `#${
               <h3><span class="physics-step-number" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>{step.title}</h3>
               <p>{step.text}</p>
               <ResearchFigure id={step.media} />
-              {entry.id === 'cerulea' && index === 0 && <p class="article-site-note"><a href={spectralReturn}>{spectral ? '返回《光谱渲染的几个例子》' : '阅读《光谱渲染的几个例子》导读'}{skyHeading && '第 3 节，接着读彩虹'}</a></p>}
+              {entry.id === 'cerulea' && index === 0 && <p class="article-site-note"><a href={spectralReturn}>{spectral ? '返回《光谱渲染的几个例子》' : '阅读《光谱渲染的几个例子》导读'}{spectral && '第 3 节，接着读彩虹'}</a></p>}
             </li>)}
           </ol>
         </section>}

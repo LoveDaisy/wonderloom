@@ -4,6 +4,8 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import matter from 'gray-matter';
+import katex from 'katex';
+import { mathOptions } from './lib/writing-lab/math-options.mjs';
 import { normalizeMathFences, parseMarkdown, stripPublicationScaffolding } from './lib/writing-lab/convert.mjs';
 import { manuscriptSources } from '../src/data/manuscript-sources.ts';
 import { visit } from 'unist-util-visit';
@@ -54,12 +56,17 @@ for (const article of manifest.articles) {
   const html = await readFile(join(root, 'dist/writing/articles', article.id, 'index.html'), 'utf8');
   assert.equal(normalizeMathFences(parsed.content), parsed.content, `${article.id}: generated math fences are not normalized`);
   assert(!html.includes('katex-error'), `${article.id}: math render error`);
+  // rehype-katex catches errors and may emit red unknown-command spans WITHOUT
+  // katex-error. Exercise the strict renderer too, never accept that fallback.
+  for (const [type, value] of math(parsed.content)) {
+    assert.doesNotThrow(() => katex.renderToString(value, { ...mathOptions, displayMode: type === 'math', throwOnError: true }), `${article.id}: unsupported TeX`);
+  }
   assert(html.includes(encodeURI(article.sourceUrl)) || html.includes(article.sourceUrl), `${article.id}: missing source link`);
   const directory = checkouts[source.id]?.directory;
   if (directory) {
     const original = await readFile(join(directory, article.sourcePath));
     assert.equal(digest(original), article.sourceDigest, `${article.id}: source digest mismatch`);
-    assert.deepEqual(math(parsed.content), math(normalizeMathFences(stripPublicationScaffolding(matter(original.toString()).content))), `${article.id}: math changed`);
+    assert.deepEqual(math(parsed.content), math(stripPublicationScaffolding(normalizeMathFences(matter(original.toString()).content))), `${article.id}: math changed`);
   }
   for (const resource of article.resources) for (const path of new Set([resource.display, resource.original])) {
     const namespace = source.id === 'ice-halos' ? '' : `${source.id}/`;

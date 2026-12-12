@@ -57,7 +57,7 @@ test('independent site provenance checker rejects removal of the primary even wh
   try {
     for (const path of ['scripts/lib/writing-lab', 'src/data', 'src/generated/writing-lab', 'dist/writing-lab']) await mkdir(join(root, path), { recursive: true });
     await cp(new URL('../../scripts/check-writing-lab.mjs', import.meta.url), join(root, 'scripts/check-writing-lab.mjs'));
-    await cp(new URL('../../scripts/lib/writing-lab/convert.mjs', import.meta.url), join(root, 'scripts/lib/writing-lab/convert.mjs'));
+    await cp(new URL('../../scripts/lib/writing-lab', import.meta.url), join(root, 'scripts/lib/writing-lab'), { recursive: true });
     await symlink(new URL('../../node_modules', import.meta.url).pathname, join(root, 'node_modules'), 'dir');
     await writeFile(join(root, 'src/data/manuscript-sources.ts'), 'export const manuscriptSources = [];\n');
     await writeFile(join(root, 'package.json'), '{"type":"module"}\n');

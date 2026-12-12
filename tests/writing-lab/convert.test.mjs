@@ -60,6 +60,21 @@ test('math fence normalization promotes self-closed display lines and leaves quo
   assert.deepEqual(nodes, ['$$未闭合\n~~~带尾注不算闭栏\n仍属代码块', '$$indented$$']);
 });
 
+test('historical hard-break suffixes and lazy quoted display math preserve TeX without swallowing following prose', () => {
+  const source = '$$a=b$$\\\n\n$$\\left[\\begin{array}{c}\n  x \\\\ y\n    \\end{array}\\right]$$\\\n\n正文 $z$。\n\n> $$a(x+y)=ax+\nay$$\\\n> $$b(x+y)=bx+\nby$$\n\n后文。\n';
+  const normalized = normalizeMathFences(source), math = [];
+  visit(parseMarkdown(normalized), node => { if (node.type === 'math' || node.type === 'inlineMath') math.push([node.type, node.value]); });
+  assert.deepEqual(math, [['math', 'a=b'], ['math', '\\left[\\begin{array}{c}\n  x \\\\ y\n    \\end{array}\\right]'], ['inlineMath', 'z'], ['math', 'a(x+y)=ax+\nay'], ['math', 'b(x+y)=bx+\nby']]);
+  assert(normalized.endsWith('\n\n后文。\n'));
+  assert.equal(normalizeMathFences(normalized), normalized);
+});
+
+test('multiple balanced inline double-dollar expressions on one line are not collapsed into one display block', () => {
+  for (const source of ['$$a$$ + $$b$$', '> $$a$$ and $$b$$', '$$a$$, then $b$, then $$c$$']) {
+    assert.equal(normalizeMathFences(source), source);
+  }
+});
+
 test('strict ref parser and deployment convergence cover stale, reordered and rewritten refs', async () => {
   const a = 'a'.repeat(40), b = 'b'.repeat(40), c = 'c'.repeat(40);
   assert.equal(parseMainRef(`${a}\trefs/heads/main\n`), a);

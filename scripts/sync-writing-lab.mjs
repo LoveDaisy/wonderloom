@@ -13,6 +13,7 @@ import { manuscriptIdentity, compareChapters } from '../src/data/article-identit
 import { manuscriptSources } from '../src/data/manuscript-sources.ts';
 import { contentSources } from '../src/data/content-sources.ts';
 import { insertSectionNotes } from './lib/writing-lab/section-notes.mjs';
+import { isPublishedManuscript } from './lib/writing-lab/publication.mjs';
 import { applyEdits, escapeHtml, normalizeMathFences, parseMarkdown, rewriteLinks, stripPublicationScaffolding } from './lib/writing-lab/convert.mjs';
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -133,7 +134,11 @@ export async function syncWritingLab({ sourceDirectory, expectedSha, checkouts =
         const bytes = await readFile(file), committed = git(['show', `${sourceSha}:${path}`], source, null);
         if (!bytes.equals(committed)) throw new Error(`Manuscript differs from committed blob: ${path}`);
         const parsed = matter(bytes.toString());
-        if (parsed.data.type !== 'directors-cut' || parsed.data.status !== (config.localOnly ? 'preview' : 'published')) continue;
+        // The private adapter explicitly selects and snapshots preview inputs.
+        // Production vetoes run before identity, links or any asset reads.
+        if (config.localOnly
+          ? parsed.data.type !== 'directors-cut' || parsed.data.status !== 'preview'
+          : !isPublishedManuscript(parsed.data)) continue;
         if (config.standalone && !Object.hasOwn(config.standalone, path)) throw new Error(`Unregistered standalone manuscript: ${path}`);
         const chapter = config.seriesId ? chapterFrom(file, parsed.data) : undefined;
         const identityKey = chapter ?? path, title = parsed.content.match(/^#\s+(.+)$/m)?.[1]?.trim();
@@ -168,10 +173,19 @@ export async function syncWritingLab({ sourceDirectory, expectedSha, checkouts =
       for (const guide of guides) for (const alias of [guide.title, guide.routeId].filter(Boolean)) setUnique(wiki, alias, `/writing/articles/${guide.routeId}/`, 'Wiki alias');
       for (const entry of trustedSources.filter(entry => entry.seriesId)) for (const alias of entry.aliases ?? []) setUnique(wiki, alias, `/writing/${entry.seriesId}/`, 'Wiki alias');
       // Unqualified manuscript names resolve only inside their owning source.
-      for (const article of candidates.filter(article => article.config.id === config.id)) {
-        for (const alias of [basename(article.file, '.md'), article.title, article.path.replace(/\.md$/, ''), String(article.data.published ?? '').replace(/^\[\[|\]\]$/g, '')]) if (alias) setUnique(wiki, alias, `/writing/articles/${article.id}/`, 'Wiki alias');
+      const local = candidates.filter(article => article.config.id === config.id);
+      for (const article of local) {
+        for (const alias of [article.title, article.path.replace(/\.md$/, ''), String(article.data.published ?? '').replace(/^\[\[|\]\]$/g, '')]) if (alias) setUnique(wiki, alias, `/writing/articles/${article.id}/`, 'Wiki alias');
       }
-      wikis.set(config.id, wiki);
+      // Repeated generic filenames are legal in separate chapter directories.
+      // Keep precise aliases; never resolve an ambiguous basename by scan order.
+      const ambiguous = new Set();
+      for (const article of local) {
+        const alias = basename(article.file, '.md'), route = `/writing/articles/${article.id}/`;
+        if (wiki.has(alias) && wiki.get(alias) !== route) ambiguous.add(alias);
+        else wiki.set(alias, route);
+      }
+      wikis.set(config.id, { wiki, ambiguous });
     }
     stage = await mkdtemp(join(tmpdir(), 'wonderloom-publication-'));
     const stageRoots = ['generated', 'assets', 'provenance'].map(path => join(stage, path));
@@ -183,10 +197,29 @@ export async function syncWritingLab({ sourceDirectory, expectedSha, checkouts =
     const manifest = { ...(primary ? { sourceRepository: primary.sourceRepository, sourceSha: primary.sourceSha } : {}), sources, articles: [] };
     for (const article of candidates) {
       const { config, source, sourceSha, tracked, temporary } = article;
-      const wiki = wikis.get(config.id);
-      const resolveWiki = target => { const [name, fragment] = target.split('#'); const route = wiki.get(name.replace(/\.md$/, '')); return route ? route + (fragment ? `#${slug(fragment)}` : '') : undefined; };
-      const resolveExternal = url => { let key; try { key = historicalKey(url); } catch { return undefined; } const route = historic.get(key); const fragment = new URL(url).hash; return route ? route + fragment : undefined; };
-      let output = rewriteLinks(normalizeMathFences(stripPublicationScaffolding(article.raw)), resolveWiki, resolveExternal);
+      const { wiki, ambiguous } = wikis.get(config.id);
+      const resolveWiki = target => {
+        const [name, fragment] = target.split('#'), alias = name.replace(/\.md$/, '');
+        if (ambiguous.has(alias)) throw new Error(`Ambiguous wiki basename; use a full manuscript path: ${alias}`);
+        const route = wiki.get(alias);
+        return route ? route + (fragment ? `#${slug(fragment)}` : '') : undefined;
+      };
+      const resolveExternal = url => {
+        if (!/^[a-z]+:|^\/\//i.test(url)) {
+          const resolved = new URL(url, `https://manuscript.invalid/${article.path}`);
+          const path = decodeURIComponent(resolved.pathname.slice(1));
+          if (path.endsWith('.md')) {
+            const target = candidates.find(target => target.config.id === config.id && target.path === path);
+            if (!target) throw new Error(`Unselected relative manuscript link: ${url}`);
+            return `/writing/articles/${target.id}/${resolved.search}${resolved.hash}`;
+          }
+          return undefined;
+        }
+        let key; try { key = historicalKey(url); } catch { return undefined; }
+        const route = historic.get(key), fragment = new URL(url).hash;
+        return route ? route + fragment : undefined;
+      };
+      let output = rewriteLinks(stripPublicationScaffolding(normalizeMathFences(article.raw)), resolveWiki, resolveExternal);
       output = insertSectionNotes(output, sectionNotes[article.id]);
       const tree = parseMarkdown(output), images = [], edits = [], resources = [];
       visit(tree, 'image', node => { images.push(node); });
