@@ -35,7 +35,7 @@ export function chapterLabel(chapter: string) {
 export function authorArticleDescription(entry: CollectionEntry<'authorArticles'>) {
   if (entry.data.seriesId !== 'ice-halos') return entry.data.summary;
   const title = entry.data.title.replace(/^现代冰晕研究漫谈[（(][^）)]*[）)][:：]\s*/, '');
-  return `《现代冰晕研究漫谈》${chapterLabel(entry.data.chapter)}：${title}。阅读全文。`;
+  return `《现代冰晕研究漫谈》${chapterLabel(entry.data.chapter!)}：${title}。阅读全文。`;
 }
 
 function validateSources() {
@@ -95,15 +95,15 @@ async function buildCatalogue() {
   for (const author of authorArticles) {
     const source = manuscriptSources.find(source => source.id === author.data.manuscriptSourceId);
     if (!source || source.seriesId !== author.data.seriesId) throw new Error(`Unknown author source/series: ${author.id}`);
-    const identity = manuscriptIdentity(source, author.data.chapter);
-    if (identity.id !== author.id || identity.contentSourceId !== author.data.contentSourceId) throw new Error(`Author identity mismatch: ${author.id}`);
-    const parent = requireEntry(seriesById, author.data.seriesId, author.id);
+    const identity = manuscriptIdentity(source, author.data.chapter ?? author.data.sourcePath);
+    if (identity.id !== author.id || identity.contentSourceId !== author.data.contentSourceId || !!source.localOnly !== !!author.data.localOnly) throw new Error(`Author identity mismatch: ${author.id}`);
+    const parent = author.data.seriesId ? requireEntry(seriesById, author.data.seriesId, author.id) : undefined;
     const guide = articlesById.get(author.id);
     if (guide) {
       const historical = sourceById.get(guide.data.sourceId);
       if (author.data.contentSourceId !== guide.data.sourceId || (historical && (author.data.guideSourceId !== guide.data.sourceId || historical.url !== author.data.historicalUrl))) throw new Error(`Author guide identity mismatch: ${author.id}`);
     }
-    if (!parent.data.authorFeed && !parent.data.chapters.some(chapter => chapter.sourceId === author.data.contentSourceId)) throw new Error(`Author absent from series: ${author.id}`);
+    if (parent && !parent.data.authorFeed && !parent.data.chapters.some(chapter => chapter.sourceId === author.data.contentSourceId)) throw new Error(`Author absent from series: ${author.id}`);
   }
   for (const entry of series) {
     const labels = entry.data.chapters.map((chapter) => chapter.label);
@@ -134,8 +134,8 @@ async function buildCatalogue() {
 
 export function seriesChapters(entry: CollectionEntry<'series'>, authorArticles: CollectionEntry<'authorArticles'>[], articles: CollectionEntry<'articles'>[]) {
   if (entry.data.authorFeed) {
-    return authorArticles.filter(author => author.data.seriesId === entry.id).sort((left, right) => compareChapters(left.data.chapter, right.data.chapter)).map((author) => ({
-      label: author.data.chapter, chapterLabel: chapterLabel(author.data.chapter),
+    return authorArticles.filter(author => author.data.seriesId === entry.id).sort((left, right) => compareChapters(left.data.chapter!, right.data.chapter!)).map((author) => ({
+      label: author.data.chapter!, chapterLabel: chapterLabel(author.data.chapter!),
       title: author.data.title, href: articleUrl(author), internal: true,
     }));
   }

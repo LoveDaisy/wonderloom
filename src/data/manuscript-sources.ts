@@ -2,8 +2,13 @@
 // only after its public contents and publication authority have been verified.
 export type ManuscriptSource = {
   id: string;
-  repository: string;
-  seriesId: string;
+  repository?: string;
+  // Local-only sources are accepted solely by the isolated preview API, never CLI.
+  localOnly?: true;
+  inputRevision?: string;
+  seriesId?: string;
+  // Standalone identity is explicit and path-scoped; no invented chapter/series.
+  standalone?: Record<string, { routeId: string; sourceId?: string; guideSourceId?: string }>;
   routePrefix: string;
   routeOverrides?: Record<string, string>;
   // Explicit opt-in to replacing an existing guide at its established URL.
