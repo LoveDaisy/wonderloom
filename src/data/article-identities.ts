@@ -1,18 +1,19 @@
-// Stable public identities for author manuscripts. The chapter number is the
-// durable key; a manuscript title or its directory name is deliberately not.
-export const compatibilityRoutes = new Map([
-  ['0', 'halo-introduction'],
-  ['6', 'halo-direct-integration'],
-]);
+import { manuscriptSources, type ManuscriptSource } from './manuscript-sources.ts';
 
-export function chapterToRouteId(chapter: string) {
-  if (!/^\d+(?:\.\d+)?$/.test(chapter)) throw new Error(`Invalid halo chapter "${chapter}"`);
-  return compatibilityRoutes.get(chapter) ?? `halo-${chapter.replace('.', '-')}`;
+// Identity is scoped to a trusted repository/series, never to a bare chapter.
+export function manuscriptIdentity(source: ManuscriptSource, chapter: string) {
+  if (!/^(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*))?$/.test(chapter)) throw new Error(`Invalid manuscript chapter "${chapter}"`);
+  const upgrade = source.guideUpgrades?.[chapter];
+  return {
+    id: upgrade?.routeId ?? source.routeOverrides?.[chapter] ?? `${source.routePrefix}-${chapter.replace('.', '-')}`,
+    contentSourceId: upgrade?.sourceId ?? `${source.routePrefix}-${chapter.replace('.', '-')}`,
+  };
 }
 
-export function chapterToSourceId(chapter: string) {
-  return `halo-${chapter.replace('.', '-')}`;
-}
+const halo = manuscriptSources.find(source => source.id === 'ice-halos')!;
+export const compatibilityRoutes = new Map(Object.entries(halo.routeOverrides ?? {}));
+export function chapterToRouteId(chapter: string) { return manuscriptIdentity(halo, chapter).id; }
+export function chapterToSourceId(chapter: string) { return manuscriptIdentity(halo, chapter).contentSourceId; }
 
 export function compareChapters(left: string, right: string) {
   const a = left.split('.').map(Number);
@@ -20,7 +21,4 @@ export function compareChapters(left: string, right: string) {
   return (a[0] - b[0]) || ((a[1] ?? -1) - (b[1] ?? -1));
 }
 
-export const seriesAliases = new Map([
-  ['Halo Notes', '/writing/ice-halos/'],
-  ['现代冰晕研究漫谈', '/writing/ice-halos/'],
-]);
+export const seriesAliases = new Map(manuscriptSources.flatMap(source => (source.aliases ?? []).map(alias => [alias, `/writing/${source.seriesId}/`] as const)));

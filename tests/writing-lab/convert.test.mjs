@@ -103,7 +103,7 @@ test('clean snapshots generate deterministically, accept future articles, and fa
     await writeFile(file, document());
     await writeFile(join(source, '10-future/img/test.png'), Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jS1cAAAAASUVORK5CYII=', 'base64'));
     await mkdir(join(source, '11-draft')); await writeFile(join(source, '11-draft/draft.md'), document('draft'));
-    run(['init', '-q']); run(['config', 'user.email', 'test@example.test']); run(['config', 'user.name', 'Test']);
+    run(['init', '-q']); run(['remote', 'add', 'origin', 'https://github.com/LoveDaisy/ice_halo_notes']); run(['config', 'user.email', 'test@example.test']); run(['config', 'user.name', 'Test']);
     const commit = () => { run(['add', '.']); run(['commit', '-qm', 'fixture']); };
     commit();
     const sha = run(['rev-parse', 'HEAD']);
@@ -142,18 +142,18 @@ test('chapter sources derive from published manuscripts without any registration
   assert.equal(chapterToSourceId('0'), 'halo-0');
   const manual = [{ id: 'halo-origin', title: '绘光：冰晕模拟的故事', url: 'https://zhuanlan.test/origin' }];
   const merged = withChapterSources(manual, [
-    { chapter: '8.1', title: 'T8.1', historicalUrl: 'https://zhuanlan.test/8-1' },
-    { chapter: '12', title: 'T12' },
+    { contentSourceId: 'halo-8-1', title: 'T8.1', historicalUrl: 'https://zhuanlan.test/8-1' },
+    { contentSourceId: 'halo-12', title: 'T12' },
   ]);
   assert.deepEqual(merged.get('halo-8-1'), { id: 'halo-8-1', title: 'T8.1', url: 'https://zhuanlan.test/8-1' });
   assert.ok(!merged.has('halo-12'), 'manuscripts without a published URL must not produce records');
   assert.equal(merged.get('halo-origin')?.title, '绘光：冰晕模拟的故事');
   const guideRoutes = withChapterSources(manual, [
-    { chapter: '0', title: 'T0', historicalUrl: 'https://zhuanlan.test/0' },
-    { chapter: '6', title: 'T6', historicalUrl: 'https://zhuanlan.test/6' },
+    { contentSourceId: 'halo-0', title: 'T0', historicalUrl: 'https://zhuanlan.test/0' },
+    { contentSourceId: 'halo-6', title: 'T6', historicalUrl: 'https://zhuanlan.test/6' },
   ]);
   assert.ok(guideRoutes.has('halo-0') && guideRoutes.has('halo-6'), 'hypothetical halo-0/halo-6 guide references must resolve');
-  assert.throws(() => withChapterSources([{ id: 'halo-11', title: 'x', url: 'https://zhuanlan.test/x' }], [{ chapter: '11', title: 'T11', historicalUrl: 'https://zhuanlan.test/11' }]), /conflicting source id/);
+  assert.throws(() => withChapterSources([{ id: 'halo-11', title: 'x', url: 'https://zhuanlan.test/x' }], [{ contentSourceId: 'halo-11', title: 'T11', historicalUrl: 'https://zhuanlan.test/11' }]), /conflicting source id/);
 });
 
 test('a newly published chapter with a fresh URL needs no registration', async () => {
@@ -163,7 +163,7 @@ test('a newly published chapter with a fresh URL needs no registration', async (
   try {
     await mkdir(join(source, '11-future'), { recursive: true });
     await writeFile(join(source, '11-future/演练章节.md'), document);
-    run(['init', '-q']); run(['config', 'user.email', 'test@example.test']); run(['config', 'user.name', 'Test']);
+    run(['init', '-q']); run(['remote', 'add', 'origin', 'https://github.com/LoveDaisy/ice_halo_notes']); run(['config', 'user.email', 'test@example.test']); run(['config', 'user.name', 'Test']);
     run(['add', '.']); run(['commit', '-qm', 'fixture']);
     const sha = run(['rev-parse', 'HEAD']);
     const manifest = await syncWritingLab({ sourceDirectory: source, expectedSha: sha, outputRoot: output });
@@ -175,7 +175,7 @@ test('a newly published chapter with a fresh URL needs no registration', async (
     const generated = await readFile(join(output, 'src/generated/writing-lab/articles/halo-11.md'), 'utf8');
     assert(generated.includes('historicalUrl: "https://zhuanlan.zhihu.com/p/9999999999"'));
     assert(!generated.includes('historicalSourceId'));
-    const merged = withChapterSources([], manifest.articles.map((a) => ({ chapter: a.chapter, title: a.title, historicalUrl: a.historicalUrl })));
+    const merged = withChapterSources([], manifest.articles);
     assert.deepEqual(merged.get('halo-11'), { id: 'halo-11', title: '现代冰晕研究漫谈(11): 演练章节', url: 'https://zhuanlan.zhihu.com/p/9999999999' });
   } finally { await rm(directory, { recursive: true, force: true }); }
 });

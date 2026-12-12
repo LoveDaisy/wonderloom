@@ -1,4 +1,4 @@
-import { lstat, mkdir, mkdtemp, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, mkdtemp, readFile, realpath, rename, rm, writeFile, readdir, cp } from 'node:fs/promises';
 import { basename, dirname, extname, join, relative, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -9,15 +9,12 @@ import { parseMainRef } from './check-deployment.mjs';
 import { imageSize } from 'image-size';
 import { visit } from 'unist-util-visit';
 import { slug } from 'github-slugger';
-import { chapterToRouteId, compareChapters, seriesAliases } from '../src/data/article-identities.ts';
+import { manuscriptIdentity, compareChapters } from '../src/data/article-identities.ts';
+import { manuscriptSources } from '../src/data/manuscript-sources.ts';
 import { contentSources } from '../src/data/content-sources.ts';
 import { applyEdits, escapeHtml, normalizeMathFences, parseMarkdown, rewriteLinks, stripPublicationScaffolding } from './lib/writing-lab/convert.mjs';
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const generatedRoot = join(projectRoot, 'src/generated/writing-lab');
-const publicRoot = join(projectRoot, 'public/writing-lab-assets');
-const provenanceRoot = join(projectRoot, 'public/writing-lab');
-const sourceUrl = 'https://github.com/LoveDaisy/ice_halo_notes';
 const pointerHeader = 'version https://git-lfs.github.com/spec/v1';
 const hash = (body) => createHash('sha256').update(body).digest('hex');
 const git = (args, cwd, encoding = 'utf8') => execFileSync('git', ['-c', 'core.hooksPath=/dev/null', ...args], { cwd, encoding, maxBuffer: 64 * 1024 * 1024, timeout: 120000, env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_LFS_SKIP_SMUDGE: '1' }, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -43,80 +40,149 @@ async function safeFile(root, path, tracked) {
   if (!absolute.startsWith(`${root}/`) || canonical !== absolute || !tracked.has(relative(root, absolute)) || !(await lstat(absolute)).isFile()) throw new Error(`Untracked, symlinked or escaping source file: ${path}`);
   return absolute;
 }
-export async function syncWritingLab({ sourceDirectory = process.env.WRITING_LAB_SOURCE_DIR, expectedSha = process.env.WRITING_LAB_SOURCE_SHA, outputRoot = projectRoot } = {}) {
-  const roots = outputRoot === projectRoot ? [generatedRoot, publicRoot, provenanceRoot] : [join(outputRoot, 'src/generated/writing-lab'), join(outputRoot, 'public/writing-lab-assets'), join(outputRoot, 'public/writing-lab')];
-  let temporarySource, stage;
+const historicalKey = (value) => {
+  const url = new URL(value);
+  if (url.protocol !== 'https:' || url.username || url.password) throw new Error(`Invalid historical URL: ${value}`);
+  url.search = ''; url.hash = '';
+  return url.href.replace(/\/$/, '');
+};
+function setUnique(map, key, route, context) {
+  if (map.has(key) && map.get(key) !== route) throw new Error(`${context} conflict: ${key}`);
+  map.set(key, route);
+}
+function validateRegistry(sources) {
+  const ids = new Set(), series = new Set(), prefixes = new Set();
+  if (!sources.length) throw new Error('Empty trusted manuscript registry');
+  for (const source of sources) {
+    for (const value of [source.id, source.seriesId, source.routePrefix, ...Object.values(source.routeOverrides ?? {}), ...Object.values(source.guideUpgrades ?? {}).flatMap(value => [value.routeId, value.sourceId])]) {
+      if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value)) throw new Error(`Invalid source identifier: ${value}`);
+    }
+    const url = new URL(source.repository);
+    if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash || source.repository.endsWith('/') || source.repository.endsWith('.git')) throw new Error('Trusted repository must be a canonical HTTPS URL');
+    if (ids.has(source.id) || series.has(source.seriesId) || prefixes.has(source.routePrefix)) throw new Error('Duplicate trusted source, series or route prefix');
+    ids.add(source.id); series.add(source.seriesId); prefixes.add(source.routePrefix);
+    for (const chapter of [...Object.keys(source.routeOverrides ?? {}), ...Object.keys(source.guideUpgrades ?? {})]) manuscriptIdentity(source, chapter);
+  }
+}
+
+// The function is pure with respect to environment configuration. Only the CLI
+// reads checkout pointers; callers cannot discover/authorize a repository via env.
+export async function syncWritingLab({ sourceDirectory, expectedSha, checkouts = {}, trustedSources = manuscriptSources, outputRoot = projectRoot } = {}) {
+  const roots = ['src/generated/writing-lab', 'public/writing-lab-assets', 'public/writing-lab'].map(path => join(outputRoot, path));
+  const temporarySources = [];
+  let stage;
   // Failed runs cannot leave an apparently valid previous generated snapshot.
   for (const root of roots) { await rm(root, { recursive: true, force: true }); await rm(`${root}.staging`, { recursive: true, force: true }); }
   try {
-    let source = sourceDirectory;
-    if (!source) {
-      expectedSha = parseMainRef(git(['ls-remote', '--refs', sourceUrl, 'refs/heads/main'], projectRoot));
-      temporarySource = await mkdtemp(join(tmpdir(), 'wonderloom-writing-lab-'));
-      git(['init', '-q', temporarySource], projectRoot);
-      git(['remote', 'add', 'origin', sourceUrl], temporarySource);
-      git(['fetch', '--depth=1', 'origin', expectedSha], temporarySource);
-      git(['checkout', '--detach', expectedSha], temporarySource);
-      source = temporarySource;
-    }
-    source = await realpath(resolve(source));
-    if (git(['status', '--porcelain'], source).trim()) throw new Error('WRITING_LAB_SOURCE_DIR must be a clean checkout');
-    const sourceSha = git(['rev-parse', 'HEAD'], source).trim();
-    if (!/^[0-9a-f]{40}$/.test(sourceSha) || (expectedSha && sourceSha !== expectedSha)) throw new Error('Source SHA mismatch');
-    const entries = git(['ls-tree', '-r', '-z', sourceSha], source).split('\0').filter(Boolean).map((row) => { const [header, path] = row.split('\t'); return { path, mode: header.split(' ')[0] }; });
-    const tracked = new Set(entries.filter((e) => e.mode === '100644' || e.mode === '100755').map((e) => e.path));
-    const candidates = [];
-    for (const path of [...tracked].filter((p) => p.endsWith('.md')).sort()) {
-      const file = await safeFile(source, path, tracked);
-      const bytes = await readFile(file), committed = git(['show', `${sourceSha}:${path}`], source, null);
-      if (!bytes.equals(committed)) throw new Error(`Manuscript differs from committed blob: ${path}`);
-      const parsed = matter(bytes.toString());
-      if (parsed.data.type !== 'directors-cut' || parsed.data.status !== 'published') continue;
-      const chapter = chapterFrom(file, parsed.data), title = parsed.content.match(/^#\s+(.+)$/m)?.[1]?.trim();
-      if (!title) throw new Error(`Published manuscript lacks H1: ${path}`);
-      candidates.push({ file, path, raw: parsed.content, data: parsed.data, chapter, id: chapterToRouteId(chapter), title });
-    }
-    candidates.sort((a, b) => compareChapters(a.chapter, b.chapter));
-    if (!candidates.length) throw new Error('No published directors-cut manuscripts');
-    if (new Set(candidates.map((a) => a.id)).size !== candidates.length) throw new Error('Duplicate author route');
-    const wiki = new Map(seriesAliases), historic = new Map();
-    const { readdir } = await import('node:fs/promises');
-    for (const name of (await readdir(join(projectRoot, 'src/content/articles'))).filter((p) => p.endsWith('.md'))) {
+    validateRegistry(trustedSources);
+    if (sourceDirectory || expectedSha) checkouts = { ...checkouts, 'ice-halos': { directory: sourceDirectory, sha: expectedSha } };
+    for (const id of Object.keys(checkouts)) if (!trustedSources.some(source => source.id === id)) throw new Error(`Unknown manuscript source: ${id}`);
+    const guides = [];
+    for (const name of (await readdir(join(projectRoot, 'src/content/articles'))).filter(path => path.endsWith('.md'))) {
       const guide = matter(await readFile(join(projectRoot, 'src/content/articles', name), 'utf8'));
-      const record = contentSources.find((s) => s.id === guide.data.sourceId);
-      if (record) { const route = `/writing/articles/${basename(name, '.md')}/`; wiki.set(record.title, route); wiki.set(basename(name, '.md'), route); historic.set(record.url, route); }
+      const record = contentSources.find(source => source.id === guide.data.sourceId);
+      guides.push({ id: guide.data.sourceId, ...record, routeId: basename(name, '.md') });
+    }
+    const candidates = [], snapshots = [];
+    for (const config of trustedSources) {
+      const checkout = checkouts[config.id] ?? {};
+      let source = checkout.directory, expected = checkout.sha, temporary = false;
+      if (expected && !/^[0-9a-f]{40}$/.test(expected)) throw new Error('Invalid source SHA');
+      if (!source) {
+        if (!expected) expected = parseMainRef(git(['ls-remote', '--refs', config.repository, 'refs/heads/main'], projectRoot));
+        source = await mkdtemp(join(tmpdir(), 'wonderloom-writing-lab-'));
+        temporarySources.push(source); temporary = true;
+        git(['init', '-q', source], projectRoot);
+        git(['remote', 'add', 'origin', config.repository], source);
+        git(['fetch', '--depth=1', 'origin', expected], source);
+        git(['checkout', '--detach', expected], source);
+      }
+      source = await realpath(resolve(source));
+      let origin;
+      try { origin = git(['remote', 'get-url', 'origin'], source).trim().replace(/\.git$/, ''); }
+      catch { throw new Error(`Source origin missing: ${config.id}`); }
+      if (origin !== config.repository) throw new Error(`Source origin mismatch: ${config.id}`);
+      if (git(['status', '--porcelain'], source).trim()) throw new Error('Manuscript source must be a clean checkout');
+      const sourceSha = git(['rev-parse', 'HEAD'], source).trim();
+      if (!/^[0-9a-f]{40}$/.test(sourceSha) || (expected && sourceSha !== expected)) throw new Error('Source SHA mismatch');
+      const entries = git(['ls-tree', '-r', '-z', sourceSha], source).split('\0').filter(Boolean).map(row => { const [header, path] = row.split('\t'); return { path, mode: header.split(' ')[0] }; });
+      const tracked = new Set(entries.filter(entry => entry.mode === '100644' || entry.mode === '100755').map(entry => entry.path));
+      const snapshot = { config, source, sourceSha, tracked, temporary };
+      snapshots.push(snapshot);
+      const local = [];
+      for (const path of [...tracked].filter(path => path.endsWith('.md')).sort()) {
+        const file = await safeFile(source, path, tracked);
+        const bytes = await readFile(file), committed = git(['show', `${sourceSha}:${path}`], source, null);
+        if (!bytes.equals(committed)) throw new Error(`Manuscript differs from committed blob: ${path}`);
+        const parsed = matter(bytes.toString());
+        if (parsed.data.type !== 'directors-cut' || parsed.data.status !== 'published') continue;
+        const chapter = chapterFrom(file, parsed.data), title = parsed.content.match(/^#\s+(.+)$/m)?.[1]?.trim();
+        if (!title) throw new Error(`Published manuscript lacks H1: ${path}`);
+        local.push({ ...snapshot, file, path, raw: parsed.content, data: parsed.data, chapter, ...manuscriptIdentity(config, chapter), title });
+      }
+      local.sort((a, b) => compareChapters(a.chapter, b.chapter));
+      if (!local.length) throw new Error(`No published directors-cut manuscripts: ${config.id}`);
+      candidates.push(...local);
+    }
+    if (new Set(candidates.map(article => article.id)).size !== candidates.length) throw new Error('Duplicate author route');
+    if (new Set(candidates.map(article => article.contentSourceId)).size !== candidates.length) throw new Error('Duplicate author source identity');
+    const historic = new Map();
+    for (const record of contentSources) {
+      const guide = guides.find(guide => guide.id === record.id);
+      setUnique(historic, historicalKey(record.url), guide ? `/writing/articles/${guide.routeId}/` : record.url, 'Historical URL');
     }
     for (const article of candidates) {
-      const route = `/writing/articles/${article.id}/`;
-      for (const alias of [basename(article.file, '.md'), article.title, article.path.replace(/\.md$/, ''), String(article.data.published ?? '').replace(/^\[\[|\]\]$/g, '')]) if (alias) wiki.set(alias, route);
-      if (article.data.url) historic.set(article.data.url, route);
+      const upgrade = article.config.guideUpgrades?.[article.chapter];
+      const guide = guides.find(guide => guide.routeId === article.id);
+      const manual = contentSources.find(source => source.id === article.contentSourceId);
+      if (upgrade) {
+        if (!guide?.url || guide.id !== upgrade.sourceId || article.data.url !== guide.url) throw new Error(`Guide upgrade historical identity mismatch: ${article.id}`);
+      } else if (manual || (guide && (guide.id !== article.contentSourceId || article.config.routeOverrides?.[article.chapter] !== article.id))) throw new Error(`Unapproved guide/source replacement: ${article.id}`);
+      if (article.data.url) setUnique(historic, historicalKey(article.data.url), `/writing/articles/${article.id}/`, 'Historical URL');
     }
-    const resolveWiki = (target) => { const [name, fragment] = target.split('#'); const route = wiki.get(name.replace(/\.md$/, '')); return route ? route + (fragment ? `#${slug(fragment)}` : '') : undefined; };
-    const resolveExternal = (url) => { const [base, fragment] = url.split('#'); const route = historic.get(base); return route ? route + (fragment ? `#${fragment}` : '') : undefined; };
+    const wikis = new Map();
+    for (const { config } of snapshots) {
+      const wiki = new Map();
+      for (const guide of guides) for (const alias of [guide.title, guide.routeId].filter(Boolean)) setUnique(wiki, alias, `/writing/articles/${guide.routeId}/`, 'Wiki alias');
+      for (const entry of trustedSources) for (const alias of entry.aliases ?? []) setUnique(wiki, alias, `/writing/${entry.seriesId}/`, 'Wiki alias');
+      // Unqualified manuscript names resolve only inside their owning source.
+      for (const article of candidates.filter(article => article.config.id === config.id)) {
+        for (const alias of [basename(article.file, '.md'), article.title, article.path.replace(/\.md$/, ''), String(article.data.published ?? '').replace(/^\[\[|\]\]$/g, '')]) if (alias) setUnique(wiki, alias, `/writing/articles/${article.id}/`, 'Wiki alias');
+      }
+      wikis.set(config.id, wiki);
+    }
     stage = await mkdtemp(join(tmpdir(), 'wonderloom-publication-'));
-    const stageRoots = ['generated', 'assets', 'provenance'].map((p) => join(stage, p));
+    const stageRoots = ['generated', 'assets', 'provenance'].map(path => join(stage, path));
     await mkdir(join(stageRoots[0], 'articles'), { recursive: true });
-    await mkdir(join(stageRoots[2]), { recursive: true });
-    const manifest = { sourceRepository: sourceUrl, sourceBranch: expectedSha ? 'main' : 'local-checkout', sourceSha, articles: [] };
+    await mkdir(stageRoots[2], { recursive: true });
+    const sources = snapshots.map(({ config, sourceSha }) => ({ id: config.id, seriesId: config.seriesId, sourceRepository: config.repository, sourceSha }));
+    const primary = sources.find(source => source.id === 'ice-halos');
+    // Keep the halo freshness/deployment protocol's top-level keys compatible.
+    const manifest = { ...(primary ? { sourceRepository: primary.sourceRepository, sourceSha: primary.sourceSha } : {}), sources, articles: [] };
     for (const article of candidates) {
+      const { config, source, sourceSha, tracked, temporary } = article;
+      const wiki = wikis.get(config.id);
+      const resolveWiki = target => { const [name, fragment] = target.split('#'); const route = wiki.get(name.replace(/\.md$/, '')); return route ? route + (fragment ? `#${slug(fragment)}` : '') : undefined; };
+      const resolveExternal = url => { let key; try { key = historicalKey(url); } catch { return undefined; } const route = historic.get(key); const fragment = new URL(url).hash; return route ? route + fragment : undefined; };
       let output = rewriteLinks(normalizeMathFences(stripPublicationScaffolding(article.raw)), resolveWiki, resolveExternal);
       const tree = parseMarkdown(output), images = [], edits = [], resources = [];
-      visit(tree, 'image', (node) => { images.push(node); });
+      visit(tree, 'image', node => { images.push(node); });
       visit(tree, 'imageReference', () => { throw new Error('Reference images require explicit conversion support'); });
-      visit(tree, 'html', (node) => { if (/<(?:img|video|audio|iframe)\b/i.test(node.value)) throw new Error('Embedded media must use Markdown images'); });
+      visit(tree, 'html', node => { if (/<(?:img|video|audio|iframe)\b/i.test(node.value)) throw new Error('Embedded media must use Markdown images'); });
       for (const node of images) {
         if (/^[a-z]+:|^\/\//i.test(node.url)) throw new Error(`External article image must be imported to the source repository: ${node.url}`);
         const assetPath = relative(source, resolve(dirname(article.file), decodeURIComponent(node.url)));
         const file = await safeFile(source, assetPath, tracked);
         const committed = git(['show', `${sourceSha}:${assetPath}`], source, null);
         let body = await readFile(file);
-        if (temporarySource && committed.toString().startsWith(pointerHeader)) {
+        if (temporary && committed.toString().startsWith(pointerHeader)) {
           body = execFileSync('git', ['-c', 'core.hooksPath=/dev/null', 'lfs', 'smudge', '--', assetPath], { cwd: source, input: committed, maxBuffer: 64 * 1024 * 1024, timeout: 120000, env: { ...process.env, GIT_LFS_SKIP_SMUDGE: '0', GIT_TERMINAL_PROMPT: '0' }, stdio: ['pipe', 'pipe', 'pipe'] });
         }
         validateAssetBytes(body, committed);
         const sha256 = hash(body), extension = extname(file).toLowerCase(), info = imageSize(body);
         if (!info.width || !info.height) throw new Error(`Invalid image dimensions: ${assetPath}`);
-        const path = `original/${sha256}${extension}`;
+        // Preserve already-published halo asset URLs; new sources own a namespace.
+        const path = `${config.id === 'ice-halos' ? '' : `${config.id}/`}original/${sha256}${extension}`;
         await mkdir(dirname(join(stageRoots[1], path)), { recursive: true });
         await writeFile(join(stageRoots[1], path), body);
         const url = `/writing-lab-assets/${path}`;
@@ -124,27 +190,36 @@ export async function syncWritingLab({ sourceDirectory = process.env.WRITING_LAB
         edits.push({ start: node.position.start.offset, end: node.position.end.offset, value: `\n\n<figure><img src="${url}" alt="${escapeHtml(node.alt ?? '')}" width="${info.width}" height="${info.height}" loading="lazy" decoding="async" /><figcaption>${node.alt ? `${escapeHtml(node.alt)} · ` : ''}<a href="${url}">查看原图</a></figcaption></figure>\n\n` });
       }
       output = applyEdits(output, edits);
-      const textNode = parseMarkdown(stripPublicationScaffolding(article.raw)).children.find((n) => n.type === 'paragraph');
-      const getText = (n) => n.value ?? (n.children ?? []).map(getText).join('');
+      const textNode = parseMarkdown(stripPublicationScaffolding(article.raw)).children.find(node => node.type === 'paragraph');
+      const getText = node => node.value ?? (node.children ?? []).map(getText).join('');
       const summary = textNode ? getText(textNode).slice(0, 180) : '作者稿全文。';
-      const record = { id: article.id, chapter: article.chapter, title: article.title, historicalUrl: article.data.url, sourcePath: article.path, sourceDigest: hash(git(['show', `${sourceSha}:${article.path}`], source, null)), sourceUrl: `${sourceUrl}/blob/${sourceSha}/${article.path.split('/').map(encodeURIComponent).join('/')}`, sourceSha, summary, resources };
+      const record = { id: article.id, manuscriptSourceId: config.id, seriesId: config.seriesId, contentSourceId: article.contentSourceId, guideSourceId: config.guideUpgrades?.[article.chapter]?.sourceId, chapter: article.chapter, title: article.title, historicalUrl: article.data.url, sourcePath: article.path, sourceDigest: hash(git(['show', `${sourceSha}:${article.path}`], source, null)), sourceUrl: `${config.repository}/blob/${sourceSha}/${article.path.split('/').map(encodeURIComponent).join('/')}`, sourceSha, summary, resources };
       manifest.articles.push(record);
-      // JSON string values are valid YAML scalars and escape newlines/backslashes correctly.
       const frontmatter = Object.entries(record).filter(([, value]) => value !== undefined).map(([key, value]) => `${key}: ${JSON.stringify(value)}`).join('\n');
       await writeFile(join(stageRoots[0], 'articles', `${article.id}.md`), `---\n${frontmatter}\n---\n${output}`);
     }
     await writeFile(join(stageRoots[0], 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
-    const provenance = { sourceRepository: sourceUrl, sourceSha, articleCount: manifest.articles.length, resourceCount: new Set(manifest.articles.flatMap((a) => a.resources.map((r) => r.sha256))).size };
+    const provenance = { ...(primary ? { sourceRepository: primary.sourceRepository, sourceSha: primary.sourceSha } : {}), sources: sources.map(source => {
+      const articles = manifest.articles.filter(article => article.manuscriptSourceId === source.id);
+      return { ...source, articleCount: articles.length, resourceCount: new Set(articles.flatMap(article => article.resources.map(resource => resource.sha256))).size };
+    }), articleCount: manifest.articles.length, resourceCount: new Set(manifest.articles.flatMap(article => article.resources.map(resource => resource.sha256))).size };
     await writeFile(join(stageRoots[2], 'source.json'), JSON.stringify(provenance, null, 2) + '\n');
     await mkdir(stageRoots[1], { recursive: true });
-    // Stage under each destination filesystem before atomic directory rename.
-    const { cp } = await import('node:fs/promises');
     for (let index = 0; index < roots.length; index++) { await mkdir(dirname(roots[index]), { recursive: true }); await cp(stageRoots[index], `${roots[index]}.staging`, { recursive: true }); await rename(`${roots[index]}.staging`, roots[index]); }
-    console.log(`Writing-Lab sync: ${sourceSha} · ${provenance.articleCount} articles · ${provenance.resourceCount} assets`);
+    console.log(`Writing-Lab sync: ${sources.map(source => `${source.id}@${source.sourceSha}`).join(', ')} · ${provenance.articleCount} articles · ${provenance.resourceCount} assets`);
     return manifest;
   } catch (error) {
     for (const root of roots) { await rm(root, { recursive: true, force: true }); await rm(`${root}.staging`, { recursive: true, force: true }); }
     throw error;
-  } finally { if (stage) await rm(stage, { recursive: true, force: true }); if (temporarySource) await rm(temporarySource, { recursive: true, force: true }); }
+  } finally {
+    if (stage) await rm(stage, { recursive: true, force: true });
+    for (const source of temporarySources) await rm(source, { recursive: true, force: true });
+  }
 }
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) syncWritingLab().catch((error) => { console.error(`Writing-Lab sync failed: ${error.message}`); process.exitCode = 1; });
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  Promise.resolve().then(() => syncWritingLab({
+    sourceDirectory: process.env.WRITING_LAB_SOURCE_DIR,
+    expectedSha: process.env.WRITING_LAB_SOURCE_SHA,
+    checkouts: process.env.WRITING_LAB_CHECKOUTS ? JSON.parse(process.env.WRITING_LAB_CHECKOUTS) : {},
+  })).catch(error => { console.error(`Writing-Lab sync failed: ${error.message}`); process.exitCode = 1; });
+}
