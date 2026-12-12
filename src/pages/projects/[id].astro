@@ -19,6 +19,9 @@ const connections = relatedRelations(work.id).map((relation) => ({ relation, oth
 const related = entry.data.relatedSeries.map((ref) => requireEntry(catalogue.seriesById, ref.id, entry.id));
 const { demo, ladder } = entry.data;
 const source = entry.data.links.find((link) => new URL(link.url, Astro.site).hostname === 'github.com');
+const spectral = entry.id === 'cerulea' ? catalogue.authorArticlesById.get('spectral-rendering') : undefined;
+const skyHeading = spectral ? (await render(spectral)).headings.find(heading => heading.depth === 2 && heading.text === '3 蓝天的颜色') : undefined;
+const spectralReturn = `/writing/articles/spectral-rendering/${skyHeading ? `#${skyHeading.slug}` : ''}`;
 ---
 <BaseLayout title={`${entry.data.title} · Wonderloom`} description={entry.data.summary}>
   <div class="loom-content site-shell project-page">
@@ -56,6 +59,7 @@ const source = entry.data.links.find((link) => new URL(link.url, Astro.site).hos
               <h3><span class="physics-step-number" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>{step.title}</h3>
               <p>{step.text}</p>
               <ResearchFigure id={step.media} />
+              {entry.id === 'cerulea' && index === 0 && <p class="article-site-note"><a href={spectralReturn}>{spectral ? '返回《光谱渲染的几个例子》' : '阅读《光谱渲染的几个例子》导读'}{skyHeading && '第 3 节，接着读彩虹'}</a></p>}
             </li>)}
           </ol>
         </section>}

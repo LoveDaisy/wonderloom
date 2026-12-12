@@ -31,9 +31,10 @@ for (const config of manuscriptSources) {
   assert.equal(published.resourceCount, new Set(articles.flatMap(article => article.resources.map(resource => resource.sha256))).size);
 }
 const primary = manifest.sources.find(source => source.id === 'ice-halos');
+assert(primary, 'missing primary manuscript source: ice-halos');
 for (const key of ['sourceSha', 'sourceRepository']) {
-  assert.equal(manifest[key], primary?.[key]);
-  assert.equal(provenance[key], primary?.[key], 'halo freshness protocol mismatch');
+  assert.equal(manifest[key], primary[key]);
+  assert.equal(provenance[key], primary[key], 'halo freshness protocol mismatch');
 }
 assert.equal(new Set(manifest.articles.map(article => article.id)).size, manifest.articles.length, 'duplicate generated routes');
 const math = text => { const values = []; visit(parseMarkdown(text), node => { if (node.type === 'math' || node.type === 'inlineMath') values.push([node.type, node.value]); }); return values; };
@@ -42,7 +43,12 @@ for (const article of manifest.articles) {
   assert(source, `${article.id}: unknown source`);
   assert.equal(article.sourceSha, source.sourceSha);
   assert.equal(article.seriesId, source.seriesId);
-  assert.equal(article.sourceUrl, `${source.sourceRepository}/blob/${source.sourceSha}/${article.sourcePath.split('/').map(encodeURIComponent).join('/')}`);
+  if (source.localOnly) {
+    assert.equal(article.localOnly, true);
+    assert.match(article.sourceUrl, /^\/writing-lab\/preview-sources\/[a-z0-9-]+\/[a-f0-9]{64}\.txt$/);
+    const original = await readFile(join(root, 'dist', article.sourceUrl));
+    assert.equal(digest(original), article.sourceDigest, `${article.id}: local source trace mismatch`);
+  } else assert.equal(article.sourceUrl, `${source.sourceRepository}/blob/${source.sourceSha}/${article.sourcePath.split('/').map(encodeURIComponent).join('/')}`);
   const parsed = matter(await readFile(join(root, 'src/generated/writing-lab/articles', `${article.id}.md`), 'utf8'));
   for (const [key, value] of Object.entries(article)) assert.deepEqual(parsed.data[key], value, `${article.id}: metadata differs: ${key}`);
   const html = await readFile(join(root, 'dist/writing/articles', article.id, 'index.html'), 'utf8');

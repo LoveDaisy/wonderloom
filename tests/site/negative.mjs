@@ -43,7 +43,9 @@ try {
 
   await mustReject('dist/about/index.html', /<h1\b[^>]*>[\s\S]*?<\/h1>/, /expected exactly one h1/);
   await mustReject('dist/about/index.html', /(<h1\b)/, /expected exactly one h1/, '<h1>Duplicate</h1>$1');
-  await mustReject('dist/about/index.html', /<link rel="canonical"[^>]+>/, /unexpected canonical URL/);
+  const preview = JSON.parse(await readFile(local('src/generated/writing-lab/manifest.json'), 'utf8')).sources.some(source => source.localOnly);
+  if (preview) await mustReject('dist/about/index.html', /<meta name="robots"[^>]+>/, /must be noindex/);
+  else await mustReject('dist/about/index.html', /<link rel="canonical"[^>]+>/, /unexpected canonical URL/);
   await mustReject('dist/404.html', /<meta name="robots"[^>]+>/, /must be noindex/);
   await mustReject('dist/about/index.html', /href="\/writing\/"/, /missing target/, 'href="/missing-structural-target/"');
   await mustReject('dist/about/index.html', /href="\/writing\/"/, /missing anchor/, 'href="/writing/#missing-anchor"');
@@ -194,7 +196,8 @@ try {
 
   const config = await readFile(original('src/content.config.ts'), 'utf8');
   assert.match(config, /url: z\.string\(\)\.refine\(isProjectLinkTarget/, 'project links must use shared URL contract');
-  for (const field of ['sourceUrl', 'historicalUrl']) assert.match(config, new RegExp(`${field}: publicUrl`), `${field} must stay HTTPS-only`);
+  assert.match(config, /historicalUrl: publicUrl/, 'historical URL must stay HTTPS-only');
+  assert.match(config, /isManuscriptSourceUrl\(value.sourceUrl, value.localOnly\)/, 'source URL must use the shared publication/preview boundary');
   for (const accepted of ['https://example.com/demo/', 'https:/\\example.com/demo/', '/projects/example/demo/']) assert.equal(isProjectLinkTarget(accepted), true);
   for (const rejected of ['//evil.example/demo', '/\\evil.example', 'javascript:alert(1)', 'http://example.com/', '']) assert.equal(isProjectLinkTarget(rejected), false);
   assert.equal(check().status, 0, 'restored fixture failed site check');

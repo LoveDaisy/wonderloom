@@ -12,6 +12,7 @@ import { slug } from 'github-slugger';
 import { manuscriptIdentity, compareChapters } from '../src/data/article-identities.ts';
 import { manuscriptSources } from '../src/data/manuscript-sources.ts';
 import { contentSources } from '../src/data/content-sources.ts';
+import { insertSectionNotes } from './lib/writing-lab/section-notes.mjs';
 import { applyEdits, escapeHtml, normalizeMathFences, parseMarkdown, rewriteLinks, stripPublicationScaffolding } from './lib/writing-lab/convert.mjs';
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -50,31 +51,45 @@ function setUnique(map, key, route, context) {
   if (map.has(key) && map.get(key) !== route) throw new Error(`${context} conflict: ${key}`);
   map.set(key, route);
 }
-function validateRegistry(sources) {
+function validateRegistry(sources, localPreview) {
   const ids = new Set(), series = new Set(), prefixes = new Set();
-  if (!sources.length) throw new Error('Empty trusted manuscript registry');
+  if (!sources.some(source => source.id === 'ice-halos' && !source.localOnly && source.seriesId === 'ice-halos')) throw new Error('Missing primary manuscript source: ice-halos');
   for (const source of sources) {
-    for (const value of [source.id, source.seriesId, source.routePrefix, ...Object.values(source.routeOverrides ?? {}), ...Object.values(source.guideUpgrades ?? {}).flatMap(value => [value.routeId, value.sourceId])]) {
+    if (!!source.seriesId === !!source.standalone) throw new Error('Source must declare either a series or standalone manuscripts');
+    const entries = Object.entries(source.standalone ?? {});
+    if (source.standalone && !entries.length) throw new Error('Empty standalone source');
+    if (!source.seriesId && (source.aliases?.length || source.guideUpgrades || source.routeOverrides)) throw new Error('Standalone sources cannot declare series aliases or chapter overrides');
+    for (const [path] of entries) if (path.startsWith('/') || path.split('/').some(part => part === '..' || part === '.') || !path.endsWith('.md')) throw new Error('Invalid standalone source path');
+    for (const value of [source.id, source.seriesId, source.routePrefix, ...Object.values(source.routeOverrides ?? {}), ...Object.values(source.guideUpgrades ?? {}).flatMap(value => [value.routeId, value.sourceId]), ...entries.flatMap(([, entry]) => [entry.routeId, entry.sourceId, entry.guideSourceId])].filter(value => value !== undefined)) {
       if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value)) throw new Error(`Invalid source identifier: ${value}`);
     }
-    const url = new URL(source.repository);
-    if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash || source.repository.endsWith('/') || source.repository.endsWith('.git')) throw new Error('Trusted repository must be a canonical HTTPS URL');
-    if (ids.has(source.id) || series.has(source.seriesId) || prefixes.has(source.routePrefix)) throw new Error('Duplicate trusted source, series or route prefix');
-    ids.add(source.id); series.add(source.seriesId); prefixes.add(source.routePrefix);
+    if (source.localOnly) {
+      if (!localPreview || source.repository) throw new Error('Local-only sources require the isolated preview API and no public repository');
+    } else {
+      const url = new URL(source.repository);
+      if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash || source.repository.endsWith('/') || source.repository.endsWith('.git')) throw new Error('Trusted repository must be a canonical HTTPS URL');
+    }
+    if (ids.has(source.id) || (source.seriesId && series.has(source.seriesId)) || prefixes.has(source.routePrefix)) throw new Error('Duplicate trusted source, series or route prefix');
+    ids.add(source.id); if (source.seriesId) series.add(source.seriesId); prefixes.add(source.routePrefix);
     for (const chapter of [...Object.keys(source.routeOverrides ?? {}), ...Object.keys(source.guideUpgrades ?? {})]) manuscriptIdentity(source, chapter);
   }
 }
 
 // The function is pure with respect to environment configuration. Only the CLI
 // reads checkout pointers; callers cannot discover/authorize a repository via env.
-export async function syncWritingLab({ sourceDirectory, expectedSha, checkouts = {}, trustedSources = manuscriptSources, outputRoot = projectRoot } = {}) {
+export async function syncWritingLab({ sourceDirectory, expectedSha, checkouts = {}, trustedSources = manuscriptSources, outputRoot = projectRoot, localPreview = false, sectionNotes = {} } = {}) {
+  outputRoot = resolve(outputRoot);
+  if (localPreview) {
+    const canonical = await realpath(outputRoot);
+    if (canonical === projectRoot || canonical.startsWith(`${projectRoot}/`) || await readFile(join(canonical, '.wonderloom-local-preview'), 'utf8') !== 'local-only\n') throw new Error('Preview requires a marked isolated site outside the delivery tree');
+  }
   const roots = ['src/generated/writing-lab', 'public/writing-lab-assets', 'public/writing-lab'].map(path => join(outputRoot, path));
   const temporarySources = [];
   let stage;
   // Failed runs cannot leave an apparently valid previous generated snapshot.
   for (const root of roots) { await rm(root, { recursive: true, force: true }); await rm(`${root}.staging`, { recursive: true, force: true }); }
   try {
-    validateRegistry(trustedSources);
+    validateRegistry(trustedSources, localPreview);
     if (sourceDirectory || expectedSha) checkouts = { ...checkouts, 'ice-halos': { directory: sourceDirectory, sha: expectedSha } };
     for (const id of Object.keys(checkouts)) if (!trustedSources.some(source => source.id === id)) throw new Error(`Unknown manuscript source: ${id}`);
     const guides = [];
@@ -88,6 +103,7 @@ export async function syncWritingLab({ sourceDirectory, expectedSha, checkouts =
       const checkout = checkouts[config.id] ?? {};
       let source = checkout.directory, expected = checkout.sha, temporary = false;
       if (expected && !/^[0-9a-f]{40}$/.test(expected)) throw new Error('Invalid source SHA');
+      if (config.localOnly && (!source || !expected)) throw new Error('Preview source requires a fixed local checkout and SHA');
       if (!source) {
         if (!expected) expected = parseMainRef(git(['ls-remote', '--refs', config.repository, 'refs/heads/main'], projectRoot));
         source = await mkdtemp(join(tmpdir(), 'wonderloom-writing-lab-'));
@@ -98,10 +114,12 @@ export async function syncWritingLab({ sourceDirectory, expectedSha, checkouts =
         git(['checkout', '--detach', expected], source);
       }
       source = await realpath(resolve(source));
-      let origin;
-      try { origin = git(['remote', 'get-url', 'origin'], source).trim().replace(/\.git$/, ''); }
-      catch { throw new Error(`Source origin missing: ${config.id}`); }
-      if (origin !== config.repository) throw new Error(`Source origin mismatch: ${config.id}`);
+      if (!config.localOnly) {
+        let origin;
+        try { origin = git(['remote', 'get-url', 'origin'], source).trim().replace(/\.git$/, ''); }
+        catch { throw new Error(`Source origin missing: ${config.id}`); }
+        if (origin !== config.repository) throw new Error(`Source origin mismatch: ${config.id}`);
+      }
       if (git(['status', '--porcelain'], source).trim()) throw new Error('Manuscript source must be a clean checkout');
       const sourceSha = git(['rev-parse', 'HEAD'], source).trim();
       if (!/^[0-9a-f]{40}$/.test(sourceSha) || (expected && sourceSha !== expected)) throw new Error('Source SHA mismatch');
@@ -115,12 +133,15 @@ export async function syncWritingLab({ sourceDirectory, expectedSha, checkouts =
         const bytes = await readFile(file), committed = git(['show', `${sourceSha}:${path}`], source, null);
         if (!bytes.equals(committed)) throw new Error(`Manuscript differs from committed blob: ${path}`);
         const parsed = matter(bytes.toString());
-        if (parsed.data.type !== 'directors-cut' || parsed.data.status !== 'published') continue;
-        const chapter = chapterFrom(file, parsed.data), title = parsed.content.match(/^#\s+(.+)$/m)?.[1]?.trim();
+        if (parsed.data.type !== 'directors-cut' || parsed.data.status !== (config.localOnly ? 'preview' : 'published')) continue;
+        if (config.standalone && !Object.hasOwn(config.standalone, path)) throw new Error(`Unregistered standalone manuscript: ${path}`);
+        const chapter = config.seriesId ? chapterFrom(file, parsed.data) : undefined;
+        const identityKey = chapter ?? path, title = parsed.content.match(/^#\s+(.+)$/m)?.[1]?.trim();
         if (!title) throw new Error(`Published manuscript lacks H1: ${path}`);
-        local.push({ ...snapshot, file, path, raw: parsed.content, data: parsed.data, chapter, ...manuscriptIdentity(config, chapter), title });
+        local.push({ ...snapshot, file, path, raw: parsed.content, data: parsed.data, chapter, identityKey, ...manuscriptIdentity(config, identityKey), title });
       }
-      local.sort((a, b) => compareChapters(a.chapter, b.chapter));
+      if (config.seriesId) local.sort((a, b) => compareChapters(a.chapter, b.chapter));
+      if (config.standalone && Object.keys(config.standalone).some(path => !local.some(article => article.path === path))) throw new Error(`Missing standalone manuscript: ${config.id}`);
       if (!local.length) throw new Error(`No published directors-cut manuscripts: ${config.id}`);
       candidates.push(...local);
     }
@@ -132,11 +153,12 @@ export async function syncWritingLab({ sourceDirectory, expectedSha, checkouts =
       setUnique(historic, historicalKey(record.url), guide ? `/writing/articles/${guide.routeId}/` : record.url, 'Historical URL');
     }
     for (const article of candidates) {
-      const upgrade = article.config.guideUpgrades?.[article.chapter];
+      const standalone = article.config.standalone?.[article.path];
+      const upgrade = article.config.guideUpgrades?.[article.chapter] ?? (standalone?.guideSourceId ? { sourceId: standalone.guideSourceId } : undefined);
       const guide = guides.find(guide => guide.routeId === article.id);
       const manual = contentSources.find(source => source.id === article.contentSourceId);
       if (upgrade) {
-        if (!guide?.url || guide.id !== upgrade.sourceId || article.data.url !== guide.url) throw new Error(`Guide upgrade historical identity mismatch: ${article.id}`);
+        if (!guide?.url || guide.id !== upgrade.sourceId || article.contentSourceId !== upgrade.sourceId || article.data.url !== guide.url) throw new Error(`Guide upgrade historical identity mismatch: ${article.id}`);
       } else if (manual || (guide && (guide.id !== article.contentSourceId || article.config.routeOverrides?.[article.chapter] !== article.id))) throw new Error(`Unapproved guide/source replacement: ${article.id}`);
       if (article.data.url) setUnique(historic, historicalKey(article.data.url), `/writing/articles/${article.id}/`, 'Historical URL');
     }
@@ -144,7 +166,7 @@ export async function syncWritingLab({ sourceDirectory, expectedSha, checkouts =
     for (const { config } of snapshots) {
       const wiki = new Map();
       for (const guide of guides) for (const alias of [guide.title, guide.routeId].filter(Boolean)) setUnique(wiki, alias, `/writing/articles/${guide.routeId}/`, 'Wiki alias');
-      for (const entry of trustedSources) for (const alias of entry.aliases ?? []) setUnique(wiki, alias, `/writing/${entry.seriesId}/`, 'Wiki alias');
+      for (const entry of trustedSources.filter(entry => entry.seriesId)) for (const alias of entry.aliases ?? []) setUnique(wiki, alias, `/writing/${entry.seriesId}/`, 'Wiki alias');
       // Unqualified manuscript names resolve only inside their owning source.
       for (const article of candidates.filter(article => article.config.id === config.id)) {
         for (const alias of [basename(article.file, '.md'), article.title, article.path.replace(/\.md$/, ''), String(article.data.published ?? '').replace(/^\[\[|\]\]$/g, '')]) if (alias) setUnique(wiki, alias, `/writing/articles/${article.id}/`, 'Wiki alias');
@@ -155,7 +177,7 @@ export async function syncWritingLab({ sourceDirectory, expectedSha, checkouts =
     const stageRoots = ['generated', 'assets', 'provenance'].map(path => join(stage, path));
     await mkdir(join(stageRoots[0], 'articles'), { recursive: true });
     await mkdir(stageRoots[2], { recursive: true });
-    const sources = snapshots.map(({ config, sourceSha }) => ({ id: config.id, seriesId: config.seriesId, sourceRepository: config.repository, sourceSha }));
+    const sources = snapshots.map(({ config, sourceSha }) => ({ id: config.id, ...(config.seriesId ? { seriesId: config.seriesId } : {}), ...(config.localOnly ? { localOnly: true, inputRevision: config.inputRevision } : { sourceRepository: config.repository }), sourceSha }));
     const primary = sources.find(source => source.id === 'ice-halos');
     // Keep the halo freshness/deployment protocol's top-level keys compatible.
     const manifest = { ...(primary ? { sourceRepository: primary.sourceRepository, sourceSha: primary.sourceSha } : {}), sources, articles: [] };
@@ -165,6 +187,7 @@ export async function syncWritingLab({ sourceDirectory, expectedSha, checkouts =
       const resolveWiki = target => { const [name, fragment] = target.split('#'); const route = wiki.get(name.replace(/\.md$/, '')); return route ? route + (fragment ? `#${slug(fragment)}` : '') : undefined; };
       const resolveExternal = url => { let key; try { key = historicalKey(url); } catch { return undefined; } const route = historic.get(key); const fragment = new URL(url).hash; return route ? route + fragment : undefined; };
       let output = rewriteLinks(normalizeMathFences(stripPublicationScaffolding(article.raw)), resolveWiki, resolveExternal);
+      output = insertSectionNotes(output, sectionNotes[article.id]);
       const tree = parseMarkdown(output), images = [], edits = [], resources = [];
       visit(tree, 'image', node => { images.push(node); });
       visit(tree, 'imageReference', () => { throw new Error('Reference images require explicit conversion support'); });
@@ -179,7 +202,12 @@ export async function syncWritingLab({ sourceDirectory, expectedSha, checkouts =
           body = execFileSync('git', ['-c', 'core.hooksPath=/dev/null', 'lfs', 'smudge', '--', assetPath], { cwd: source, input: committed, maxBuffer: 64 * 1024 * 1024, timeout: 120000, env: { ...process.env, GIT_LFS_SKIP_SMUDGE: '0', GIT_TERMINAL_PROMPT: '0' }, stdio: ['pipe', 'pipe', 'pipe'] });
         }
         validateAssetBytes(body, committed);
-        const sha256 = hash(body), extension = extname(file).toLowerCase(), info = imageSize(body);
+        const sha256 = hash(body), info = imageSize(body);
+        const extensions = { png: '.png', jpg: '.jpg', jpeg: '.jpg', gif: '.gif', webp: '.webp', svg: '.svg', avif: '.avif' };
+        if (!extensions[info.type]) throw new Error(`Unsupported image format: ${assetPath}`);
+        // Halo URLs are a published compatibility contract; reject a mismatch.
+        const extension = config.id === 'ice-halos' ? extname(file).toLowerCase() : extensions[info.type];
+        if (config.id === 'ice-halos' && !(extension === extensions[info.type] || info.type === 'jpg' && extension === '.jpeg')) throw new Error(`Published halo image extension mismatch: ${assetPath}`);
         if (!info.width || !info.height) throw new Error(`Invalid image dimensions: ${assetPath}`);
         // Preserve already-published halo asset URLs; new sources own a namespace.
         const path = `${config.id === 'ice-halos' ? '' : `${config.id}/`}original/${sha256}${extension}`;
@@ -187,13 +215,19 @@ export async function syncWritingLab({ sourceDirectory, expectedSha, checkouts =
         await writeFile(join(stageRoots[1], path), body);
         const url = `/writing-lab-assets/${path}`;
         resources.push({ sourcePath: assetPath, original: url, display: url, sha256, bytes: body.length, width: info.width, height: info.height, type: info.type });
-        edits.push({ start: node.position.start.offset, end: node.position.end.offset, value: `\n\n<figure><img src="${url}" alt="${escapeHtml(node.alt ?? '')}" width="${info.width}" height="${info.height}" loading="lazy" decoding="async" /><figcaption>${node.alt ? `${escapeHtml(node.alt)} · ` : ''}<a href="${url}">查看原图</a></figcaption></figure>\n\n` });
+        const alt = node.alt?.trim() || `${article.title} · 配图 ${images.indexOf(node) + 1}`;
+        edits.push({ start: node.position.start.offset, end: node.position.end.offset, value: `\n\n<figure><img src="${url}" alt="${escapeHtml(alt)}" width="${info.width}" height="${info.height}" loading="lazy" decoding="async" /><figcaption>${node.alt ? `${escapeHtml(node.alt)} · ` : ''}<a href="${url}">查看原图</a></figcaption></figure>\n\n` });
       }
       output = applyEdits(output, edits);
       const textNode = parseMarkdown(stripPublicationScaffolding(article.raw)).children.find(node => node.type === 'paragraph');
       const getText = node => node.value ?? (node.children ?? []).map(getText).join('');
       const summary = textNode ? getText(textNode).slice(0, 180) : '作者稿全文。';
-      const record = { id: article.id, manuscriptSourceId: config.id, seriesId: config.seriesId, contentSourceId: article.contentSourceId, guideSourceId: config.guideUpgrades?.[article.chapter]?.sourceId, chapter: article.chapter, title: article.title, historicalUrl: article.data.url, sourcePath: article.path, sourceDigest: hash(git(['show', `${sourceSha}:${article.path}`], source, null)), sourceUrl: `${config.repository}/blob/${sourceSha}/${article.path.split('/').map(encodeURIComponent).join('/')}`, sourceSha, summary, resources };
+      const localSourceUrl = `/writing-lab/preview-sources/${config.id}/${hash(Buffer.from(article.path))}.txt`;
+      if (config.localOnly) {
+        await mkdir(dirname(join(stageRoots[2], localSourceUrl.replace('/writing-lab/', ''))), { recursive: true });
+        await writeFile(join(stageRoots[2], localSourceUrl.replace('/writing-lab/', '')), git(['show', `${sourceSha}:${article.path}`], source, null));
+      }
+      const record = { id: article.id, manuscriptSourceId: config.id, seriesId: config.seriesId, contentSourceId: article.contentSourceId, guideSourceId: config.guideUpgrades?.[article.chapter]?.sourceId ?? config.standalone?.[article.path]?.guideSourceId, chapter: article.chapter, localOnly: config.localOnly, title: article.title, historicalUrl: article.data.url, sourcePath: article.path, sourceDigest: hash(git(['show', `${sourceSha}:${article.path}`], source, null)), sourceUrl: config.localOnly ? localSourceUrl : `${config.repository}/blob/${sourceSha}/${article.path.split('/').map(encodeURIComponent).join('/')}`, sourceSha, summary, resources };
       manifest.articles.push(record);
       const frontmatter = Object.entries(record).filter(([, value]) => value !== undefined).map(([key, value]) => `${key}: ${JSON.stringify(value)}`).join('\n');
       await writeFile(join(stageRoots[0], 'articles', `${article.id}.md`), `---\n${frontmatter}\n---\n${output}`);

@@ -24,6 +24,9 @@
 .article-prose th[align='right'] { text-align: right; }
 .article-prose .katex { font-size: var(--type-math); }
 .article-prose .katex-display { padding-block: .2em; }
+.article-site-note { margin-block: var(--article-block-space); padding: 15px 20px; border-left: 2px solid var(--line); background: var(--wash); color: var(--muted); font: var(--type-ui)/var(--leading-ui) var(--sans); }
+.article-site-note p + p { margin-top: var(--article-block-space); }
+.article-site-note a { color: var(--link); }
 .article-prose .footnotes { margin-top: 52px; padding-top: 15px; border-top: 1px solid var(--line); color: var(--muted); font: var(--type-caption)/var(--leading-caption) var(--sans); }
 .article-prose .footnotes li + li { margin-top: 8px; }
 
