@@ -32,14 +32,12 @@ import { createHash } from 'node:crypto';
 import { syncWritingLab, validateAssetBytes } from '../../scripts/sync-writing-lab.mjs';
 import { withChapterSources } from '../../src/data/content-sources.ts';
 import { parseMainRef, isCurrent, freshnessGate } from '../../scripts/check-deployment.mjs';
-import { seriesAliases } from '../../src/data/article-identities.ts';
 
 test('math, tables, code and unrelated prose retain exact bytes', () => {
   const body = '\n矩阵 $\\begin{pmatrix}a & b\\\\c & d\\end{pmatrix}$，$x_i \\times y_j$。\n\n$$\nA_{ij}=\\frac{1}{2}\n$$\n\n| A | B |\n|---|---|\n| 1 | 2 |\n\n`[[known]]`\n\n~~~md\n[[known]]\n~~~\n';
   assert.equal(rewriteLinks(body, () => '/known/', () => undefined), body);
   assert.equal(stripPublicationScaffolding('# Title\n\ntags: [[tag]]\n' + body), body.trim() + '\n');
   assert.equal(rewriteLinks('<!-- [[known]] -->\n\n[link [[known]]](https://example.test)', () => '/known/', () => undefined), '<!-- [[known]] -->\n\n[link [[known]]](https://example.test)');
-  assert.equal(rewriteLinks('[[Halo Notes]]', (name) => seriesAliases.get(name), () => undefined), '[Halo Notes](/writing/ice-halos/)');
 });
 
 test('math fences sharing lines with formulas normalize to standalone display blocks', () => {
@@ -60,6 +58,21 @@ test('math fence normalization promotes self-closed display lines and leaves quo
   const nodes = [];
   visit(parseMarkdown(normalized), (node) => { if (node.type === 'code') nodes.push(node.value); });
   assert.deepEqual(nodes, ['$$未闭合\n~~~带尾注不算闭栏\n仍属代码块', '$$indented$$']);
+});
+
+test('historical hard-break suffixes and lazy quoted display math preserve TeX without swallowing following prose', () => {
+  const source = '$$a=b$$\\\n\n$$\\left[\\begin{array}{c}\n  x \\\\ y\n    \\end{array}\\right]$$\\\n\n正文 $z$。\n\n> $$a(x+y)=ax+\nay$$\\\n> $$b(x+y)=bx+\nby$$\n\n后文。\n';
+  const normalized = normalizeMathFences(source), math = [];
+  visit(parseMarkdown(normalized), node => { if (node.type === 'math' || node.type === 'inlineMath') math.push([node.type, node.value]); });
+  assert.deepEqual(math, [['math', 'a=b'], ['math', '\\left[\\begin{array}{c}\n  x \\\\ y\n    \\end{array}\\right]'], ['inlineMath', 'z'], ['math', 'a(x+y)=ax+\nay'], ['math', 'b(x+y)=bx+\nby']]);
+  assert(normalized.endsWith('\n\n后文。\n'));
+  assert.equal(normalizeMathFences(normalized), normalized);
+});
+
+test('multiple balanced inline double-dollar expressions on one line are not collapsed into one display block', () => {
+  for (const source of ['$$a$$ + $$b$$', '> $$a$$ and $$b$$', '$$a$$, then $b$, then $$c$$']) {
+    assert.equal(normalizeMathFences(source), source);
+  }
 });
 
 test('strict ref parser and deployment convergence cover stale, reordered and rewritten refs', async () => {
@@ -103,7 +116,7 @@ test('clean snapshots generate deterministically, accept future articles, and fa
     await writeFile(file, document());
     await writeFile(join(source, '10-future/img/test.png'), Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jS1cAAAAASUVORK5CYII=', 'base64'));
     await mkdir(join(source, '11-draft')); await writeFile(join(source, '11-draft/draft.md'), document('draft'));
-    run(['init', '-q']); run(['config', 'user.email', 'test@example.test']); run(['config', 'user.name', 'Test']);
+    run(['init', '-q']); run(['remote', 'add', 'origin', 'https://github.com/LoveDaisy/ice_halo_notes']); run(['config', 'user.email', 'test@example.test']); run(['config', 'user.name', 'Test']);
     const commit = () => { run(['add', '.']); run(['commit', '-qm', 'fixture']); };
     commit();
     const sha = run(['rev-parse', 'HEAD']);
@@ -142,18 +155,18 @@ test('chapter sources derive from published manuscripts without any registration
   assert.equal(chapterToSourceId('0'), 'halo-0');
   const manual = [{ id: 'halo-origin', title: '绘光：冰晕模拟的故事', url: 'https://zhuanlan.test/origin' }];
   const merged = withChapterSources(manual, [
-    { chapter: '8.1', title: 'T8.1', historicalUrl: 'https://zhuanlan.test/8-1' },
-    { chapter: '12', title: 'T12' },
+    { contentSourceId: 'halo-8-1', title: 'T8.1', historicalUrl: 'https://zhuanlan.test/8-1' },
+    { contentSourceId: 'halo-12', title: 'T12' },
   ]);
   assert.deepEqual(merged.get('halo-8-1'), { id: 'halo-8-1', title: 'T8.1', url: 'https://zhuanlan.test/8-1' });
   assert.ok(!merged.has('halo-12'), 'manuscripts without a published URL must not produce records');
   assert.equal(merged.get('halo-origin')?.title, '绘光：冰晕模拟的故事');
   const guideRoutes = withChapterSources(manual, [
-    { chapter: '0', title: 'T0', historicalUrl: 'https://zhuanlan.test/0' },
-    { chapter: '6', title: 'T6', historicalUrl: 'https://zhuanlan.test/6' },
+    { contentSourceId: 'halo-0', title: 'T0', historicalUrl: 'https://zhuanlan.test/0' },
+    { contentSourceId: 'halo-6', title: 'T6', historicalUrl: 'https://zhuanlan.test/6' },
   ]);
   assert.ok(guideRoutes.has('halo-0') && guideRoutes.has('halo-6'), 'hypothetical halo-0/halo-6 guide references must resolve');
-  assert.throws(() => withChapterSources([{ id: 'halo-11', title: 'x', url: 'https://zhuanlan.test/x' }], [{ chapter: '11', title: 'T11', historicalUrl: 'https://zhuanlan.test/11' }]), /conflicting source id/);
+  assert.throws(() => withChapterSources([{ id: 'halo-11', title: 'x', url: 'https://zhuanlan.test/x' }], [{ contentSourceId: 'halo-11', title: 'T11', historicalUrl: 'https://zhuanlan.test/11' }]), /conflicting source id/);
 });
 
 test('a newly published chapter with a fresh URL needs no registration', async () => {
@@ -163,7 +176,7 @@ test('a newly published chapter with a fresh URL needs no registration', async (
   try {
     await mkdir(join(source, '11-future'), { recursive: true });
     await writeFile(join(source, '11-future/演练章节.md'), document);
-    run(['init', '-q']); run(['config', 'user.email', 'test@example.test']); run(['config', 'user.name', 'Test']);
+    run(['init', '-q']); run(['remote', 'add', 'origin', 'https://github.com/LoveDaisy/ice_halo_notes']); run(['config', 'user.email', 'test@example.test']); run(['config', 'user.name', 'Test']);
     run(['add', '.']); run(['commit', '-qm', 'fixture']);
     const sha = run(['rev-parse', 'HEAD']);
     const manifest = await syncWritingLab({ sourceDirectory: source, expectedSha: sha, outputRoot: output });
@@ -175,7 +188,7 @@ test('a newly published chapter with a fresh URL needs no registration', async (
     const generated = await readFile(join(output, 'src/generated/writing-lab/articles/halo-11.md'), 'utf8');
     assert(generated.includes('historicalUrl: "https://zhuanlan.zhihu.com/p/9999999999"'));
     assert(!generated.includes('historicalSourceId'));
-    const merged = withChapterSources([], manifest.articles.map((a) => ({ chapter: a.chapter, title: a.title, historicalUrl: a.historicalUrl })));
+    const merged = withChapterSources([], manifest.articles);
     assert.deepEqual(merged.get('halo-11'), { id: 'halo-11', title: '现代冰晕研究漫谈(11): 演练章节', url: 'https://zhuanlan.zhihu.com/p/9999999999' });
   } finally { await rm(directory, { recursive: true, force: true }); }
 });

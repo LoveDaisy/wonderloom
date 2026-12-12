@@ -3,7 +3,8 @@ import { home } from '../data/home';
 import { relations, readingPaths, topics, type WorkId } from '../data/content-network';
 import { contentSources, sourceById, withChapterSources, type SourceRecord } from '../data/content-sources';
 import { sourceEvidence } from '../data/source-evidence';
-import { compareChapters } from '../data/article-identities.ts';
+import { compareChapters, manuscriptIdentity } from '../data/article-identities.ts';
+import { manuscriptSources } from '../data/manuscript-sources.ts';
 
 export type WorkKind = '文章' | '系列' | '项目';
 export type CatalogueWork = { id: WorkId; kind: WorkKind; title: string; summary: string; href: string; topics: string[] };
@@ -32,8 +33,9 @@ export function chapterLabel(chapter: string) {
 }
 
 export function authorArticleDescription(entry: CollectionEntry<'authorArticles'>) {
+  if (entry.data.seriesId !== 'ice-halos') return entry.data.summary;
   const title = entry.data.title.replace(/^现代冰晕研究漫谈[（(][^）)]*[）)][:：]\s*/, '');
-  return `《现代冰晕研究漫谈》${chapterLabel(entry.data.chapter)}：${title}。阅读全文。`;
+  return `《现代冰晕研究漫谈》${chapterLabel(entry.data.chapter!)}：${title}。阅读全文。`;
 }
 
 function validateSources() {
@@ -85,20 +87,30 @@ export function getCatalogue() {
 async function buildCatalogue() {
   const [series, projects, articles, authorArticles] = await Promise.all([getCollection('series'), getCollection('projects'), getCollection('articles'), getCollection('authorArticles')]);
   validateSources();
-  // Halo chapter sources derive at runtime from the author manuscripts
-  // (withChapterSources); the merged map stays scoped to this catalogue pass —
-  // page-level helpers keep resolving against the manual registry only.
-  const sourceByIdMerged = withChapterSources(contentSources, authorArticles.map((entry) => ({ chapter: entry.data.chapter, title: entry.data.title, historicalUrl: entry.data.historicalUrl })));
+  const sourceByIdMerged = withChapterSources(contentSources, authorArticles.map(entry => entry.data));
   const seriesById = new Map(series.map((entry) => [entry.id, entry]));
   const projectsById = new Map(projects.map((entry) => [entry.id, entry]));
   const articlesById = new Map(articles.map((entry) => [entry.id, entry]));
   const authorArticlesById = new Map(authorArticles.map((entry) => [entry.id, entry]));
+  for (const author of authorArticles) {
+    const source = manuscriptSources.find(source => source.id === author.data.manuscriptSourceId);
+    if (!source || source.seriesId !== author.data.seriesId) throw new Error(`Unknown author source/series: ${author.id}`);
+    const identity = manuscriptIdentity(source, author.data.chapter ?? author.data.sourcePath);
+    if (identity.id !== author.id || identity.contentSourceId !== author.data.contentSourceId || !!source.localOnly !== !!author.data.localOnly) throw new Error(`Author identity mismatch: ${author.id}`);
+    const parent = author.data.seriesId ? requireEntry(seriesById, author.data.seriesId, author.id) : undefined;
+    const guide = articlesById.get(author.id);
+    if (guide) {
+      const historical = sourceById.get(guide.data.sourceId);
+      if (author.data.contentSourceId !== guide.data.sourceId || (historical && (author.data.guideSourceId !== guide.data.sourceId || historical.url !== author.data.historicalUrl))) throw new Error(`Author guide identity mismatch: ${author.id}`);
+    }
+    if (parent && !parent.data.authorFeed && !parent.data.chapters.some(chapter => chapter.sourceId === author.data.contentSourceId)) throw new Error(`Author absent from series: ${author.id}`);
+  }
   for (const entry of series) {
     const labels = entry.data.chapters.map((chapter) => chapter.label);
     if (new Set(labels).size !== labels.length) throw new Error(`Duplicate chapter labels in ${entry.id}`);
     if (entry.data.authorFeed) {
-      if (entry.id !== 'ice-halos') throw new Error(`Series ${entry.id}: unknown author feed`);
-      if (!authorArticles.length) throw new Error('Ice halos: author feed is empty');
+      if (!manuscriptSources.some(source => source.seriesId === entry.id)) throw new Error(`Series ${entry.id}: unknown author feed`);
+      if (!authorArticles.some(author => author.data.seriesId === entry.id)) throw new Error(`Series ${entry.id}: author feed is empty`);
     } else for (const chapter of entry.data.chapters) requireSource(chapter.sourceId, entry.id);
   }
   for (const entry of projects) for (const ref of entry.data.relatedSeries) requireEntry(seriesById, ref.id, entry.id);
@@ -122,8 +134,8 @@ async function buildCatalogue() {
 
 export function seriesChapters(entry: CollectionEntry<'series'>, authorArticles: CollectionEntry<'authorArticles'>[], articles: CollectionEntry<'articles'>[]) {
   if (entry.data.authorFeed) {
-    return authorArticles.slice().sort((left, right) => compareChapters(left.data.chapter, right.data.chapter)).map((author) => ({
-      label: author.data.chapter, chapterLabel: chapterLabel(author.data.chapter),
+    return authorArticles.filter(author => author.data.seriesId === entry.id).sort((left, right) => compareChapters(left.data.chapter!, right.data.chapter!)).map((author) => ({
+      label: author.data.chapter!, chapterLabel: chapterLabel(author.data.chapter!),
       title: author.data.title, href: articleUrl(author), internal: true,
     }));
   }

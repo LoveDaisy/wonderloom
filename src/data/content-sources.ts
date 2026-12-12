@@ -1,14 +1,12 @@
-import { chapterToSourceId } from './article-identities.ts';
-
 export type SourceRecord = {
   id: string;
   title: string;
   url: string;
 };
 
-// 人工条目（写作仓之外的公开文章）标题与 URL 的唯一权威。站内导读及系列目录只保存
-// sourceId。作者稿章节（halo-N）的 title/url 权威是写作仓 frontmatter，运行时由
-// src/lib/content.ts 从 authorArticles collection 派生，不在本文件登记。
+// 人工条目标题与历史 URL 的唯一权威。站内导读及系列目录只保存 sourceId。
+// 新作者稿来源由 src/lib/content.ts 从 authorArticles 派生，不在本文件逐章登记；
+// 既有导读升级全文时保留这里的历史记录，不以作者稿的新标题覆盖。
 export const contentSources: SourceRecord[] = [
   { id: 'halo-origin', title: '绘光：冰晕模拟的故事', url: 'https://zhuanlan.zhihu.com/p/38975467' },
   { id: 'calendar-1', title: '重新发明农历 (1) - 重要的自然周期', url: 'https://zhuanlan.zhihu.com/p/16466051322' },
@@ -27,18 +25,20 @@ export const contentSources: SourceRecord[] = [
 export const sourceIds = contentSources.map((source) => source.id) as [string, ...string[]];
 export const sourceById = new Map(contentSources.map((source) => [source.id, source]));
 
-// Halo chapter sources derive at runtime from the author manuscripts — the
-// writing repository frontmatter is their single authority. A halo-N id in the
-// manual registry is a conflict, not a merge; manuscripts without a published
-// URL produce no record, and `requireSource` fails loudly if one is referenced.
-// Duplicate derived ids are structurally excluded by sync's Duplicate author
-// route check (scripts/sync-writing-lab.mjs) — do not add a second guard here.
-export function withChapterSources(manual: SourceRecord[], manuscripts: { chapter: string; title: string; historicalUrl?: string }[]): Map<string, SourceRecord> {
+// New identities derive from manuscripts. Explicit guide upgrades retain the
+// independent historical record rather than overwriting its title/evidence.
+export function withChapterSources(manual: SourceRecord[], manuscripts: { contentSourceId: string; guideSourceId?: string; title: string; historicalUrl?: string }[]): Map<string, SourceRecord> {
   const merged = new Map(manual.map((source) => [source.id, source]));
+  const seen = new Set<string>();
   for (const manuscript of manuscripts) {
+    const id = manuscript.contentSourceId;
+    if (seen.has(id)) throw new Error(`Content sources: conflicting source id "${id}"`);
+    seen.add(id);
     if (!manuscript.historicalUrl) continue;
-    const id = chapterToSourceId(manuscript.chapter);
-    if (merged.has(id)) throw new Error(`Content sources: conflicting source id "${id}" (manual registry entry or duplicate derived chapter)`);
+    if (merged.has(id)) {
+      if (manuscript.guideSourceId === id && merged.get(id)!.url === manuscript.historicalUrl) continue;
+      throw new Error(`Content sources: conflicting source id "${id}"`);
+    }
     merged.set(id, { id, title: manuscript.title, url: manuscript.historicalUrl });
   }
   return merged;

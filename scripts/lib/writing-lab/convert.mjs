@@ -6,6 +6,17 @@ import { visit } from 'unist-util-visit';
 
 // Parse for source ranges only. Never stringify the author's Markdown.
 export const parseMarkdown = (text) => unified().use(remarkParse).use(remarkMath).use(remarkGfm).parse(text);
+// Asset selection and generation must see the same math grammar. Positions in
+// the returned nodes address `markdown`, never the caller's pre-normalized text.
+// Keep image-like syntax inside math/code opaque, and fail closed on media we
+// cannot convert. Callers may edit only the exact returned string.
+export function selectManuscriptImages(text) {
+  const markdown = normalizeMathFences(text), tree = parseMarkdown(markdown), images = [];
+  visit(tree, 'image', node => { images.push(node); });
+  visit(tree, 'imageReference', () => { throw new Error('Reference images require explicit conversion support'); });
+  visit(tree, 'html', node => { if (/<(?:img|video|audio|iframe)\b/i.test(node.value)) throw new Error('Embedded media must use Markdown images'); });
+  return { markdown, images };
+}
 export function applyEdits(text, edits) {
   let boundary = text.length;
   for (const { start, end, value = '' } of edits.sort((a, b) => b.start - a.start)) {
@@ -44,7 +55,7 @@ export function rewriteLinks(markdown, resolveWiki, resolveExternal) {
         edits.push({ start: node.position.start.offset + position, end: node.position.start.offset + position + node.url.length, value: replacement });
       }
     }
-    if (node.type !== 'text' || ['link', 'image', 'linkReference'].includes(parent?.type)) return;
+    if (!resolveWiki || node.type !== 'text' || ['link', 'image', 'linkReference'].includes(parent?.type)) return;
     const raw = markdown.slice(node.position.start.offset, node.position.end.offset);
     for (const match of raw.matchAll(/(!?)\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g)) {
       if (match.index && raw[match.index - 1] === '\\') continue;
@@ -58,34 +69,40 @@ export function rewriteLinks(markdown, resolveWiki, resolveExternal) {
   return applyEdits(markdown, edits);
 }
 export const escapeHtml = (value) => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
-// remark-math only recognizes flow-math `$$` fences standing alone on their
-// line. Manuscripts in the Obsidian/Zhihu convention share the line with the
-// formula (`$$x$$`, or a fence line ending in `.$$`), which makes the parser
-// drop the opening line as fence meta and swallow the following prose into one
-// math node. Stand every top-level `$$`-delimited block on its own display
-// fences; TeX bytes stay untouched. An unpaired `$$` on a line is a flow fence
-// sharing its line with the formula; a balanced pair stays inline math unless
-// the whole line is `$$formula$$`, which reads as display. Indented code (4+
-// spaces), blockquotes and fenced code are never rewritten. Idempotent on
-// already-canonical input.
+// remark-math requires standalone display fences. Historical exports may share
+// a fence with TeX, append a Markdown hard-break after it, or use lazy quote
+// continuation lines. Normalize those delimiters, never the TeX. Inline math,
+// indented/fenced code and already canonical quotes stay unchanged.
 export function normalizeMathFences(markdown) {
-  let codeFence = null;
-  return markdown.split('\n').map((line) => {
+  let codeFence = null, mathPrefix = null;
+  return markdown.split('\n').map(line => {
+    const quote = line.match(/^ {0,3}(?:> ?)+/)?.[0] ?? '';
+    const unquoted = quote ? line.slice(quote.length) : line;
+    if (mathPrefix !== null) {
+      const prefix = mathPrefix;
+      // Markdown's optional trailing hard-break is outside the closing fence.
+      const closing = unquoted.match(/^(.*?)\$\$\\?\s*$/);
+      if (closing) {
+        mathPrefix = null;
+        return closing[1].trim() ? `${prefix}${closing[1]}\n${prefix}$$` : `${prefix}$$`;
+      }
+      return prefix && !quote ? prefix + line : line;
+    }
     if (codeFence !== null) {
-      if (new RegExp(`^ {0,3}${codeFence[0]}{${codeFence.length},}\\s*$`).test(line)) codeFence = null;
+      if (new RegExp(`^ {0,3}${codeFence[0]}{${codeFence.length},}\\s*$`).test(unquoted)) codeFence = null;
       return line;
     }
-    if (/^ {4,}/.test(line)) return line;
-    const opener = line.match(/^ {0,3}(`{3,}|~{3,})/);
+    if (/^ {4,}/.test(unquoted)) return line;
+    const opener = unquoted.match(/^ {0,3}(`{3,}|~{3,})/);
     if (opener) { codeFence = opener[1]; return line; }
-    if (/^ {0,3}>/.test(line)) return line;
-    const indent = line.match(/^ */)[0];
-    const body = line.trim();
-    if (body === '$$' || !body.includes('$$')) return line;
+    const prefix = quote + unquoted.match(/^ */)[0], body = unquoted.trim();
+    if (!body.startsWith('$$')) return line;
     const fenceCount = (body.match(/\$\$/g) ?? []).length;
-    if (fenceCount === 1 && body.startsWith('$$')) return `${indent}$$\n${body.slice(2)}`;
-    if (fenceCount === 1 && body.endsWith('$$')) return `${indent}${body.slice(0, -2)}\n${indent}$$`;
-    if (fenceCount === 2 && body.startsWith('$$') && body.endsWith('$$')) return `${indent}$$\n${body.slice(2, -2)}\n${indent}$$`;
-    return line;
+    const complete = body.match(/^\$\$(.+?)\$\$\\?$/);
+    if (complete && fenceCount === 2) return `${prefix}$$\n${prefix}${complete[1]}\n${prefix}$$`;
+    // Other balanced pairs belong to prose, not display blocks.
+    if (fenceCount !== 1) return line;
+    mathPrefix = prefix;
+    return body === '$$' ? line : `${prefix}$$\n${prefix}${body.slice(2)}`;
   }).join('\n');
 }

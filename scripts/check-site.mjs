@@ -99,7 +99,7 @@ for (const file of pages) {
   const expectedCanonical = new URL(route, productionOrigin).href;
   const canonical = html.match(/<link rel="canonical" href="([^"]+)"/);
   const ogUrl = html.match(/<meta property="og:url" content="([^"]+)"/);
-  if (name === '404.html') {
+  if (name === '404.html' || manifest.sources.some(source => source.localOnly)) {
     assert.match(html, /<meta name="robots" content="noindex, nofollow"/, `${name}: must be noindex`);
     assert.equal(canonical, null, `${name}: noindex page must not have a canonical URL`);
     assert.equal(ogUrl, null, `${name}: noindex page must not have og:url`);
@@ -239,7 +239,7 @@ for (const [index, group] of writingGroups.entries()) {
   });
 }
 function chaptersFor(entry) {
-  if (entry.data.authorFeed) return [...authors].sort((a, b) => compareChapters(a.chapter, b.chapter)).map(article => ({ label: article.chapter, href: workUrl(`article:${article.id}`) }));
+  if (entry.data.authorFeed) return authors.filter(author => author.seriesId === entry.id).sort((a, b) => compareChapters(a.chapter, b.chapter)).map(article => ({ label: article.chapter, href: workUrl(`article:${article.id}`) }));
   return entry.data.chapters.map(chapter => {
     const guide = guides.find(guide => guide.data.sourceId === chapter.sourceId);
     const source = sources.get(chapter.sourceId);
@@ -310,11 +310,15 @@ for (const id of new Set([...guides.map(guide => guide.id), ...authors.map(autho
     assert(!external && !html.includes('完整文章仍发布在知乎'), `${id}: full text must not claim external-only publication`);
     const sourceLine = html.match(/<p class="article-source-line">[\s\S]*?<\/p>/)?.[0] ?? '';
     assert.deepEqual(links(sourceLine), [author.historicalUrl, author.sourceUrl].filter(Boolean), `${id}: author source boundary differs from manifest`);
-    assert(links(html).includes('/writing/ice-halos/#chapters'), `${id}: return-to-series link missing`);
+    if (author.seriesId) assert(links(html).includes(`/writing/${author.seriesId}/#chapters`), `${id}: return-to-series link missing`);
+    else {
+      assert(!html.includes('article-series-return') && !html.includes('article-pagination'), `${id}: standalone must not invent series/chapter navigation`);
+      assert(html.includes('href="/writing/"'), `${id}: standalone has no writing index return`);
+    }
     if (!guide) {
       assert(!/<header class="loom-reading-opening">[\s\S]*?<h1>[\s\S]*?<\/h1><p>/.test(html), `${id}: automatic summary precedes manuscript`);
       const description = decode(html.match(/<meta name="description" content="([^"]*)"/)?.[1] ?? '');
-      assert.equal((description.match(/现代冰晕研究漫谈/g) ?? []).length, 1, `${id}: metadata must not repeat the series title`);
+      if (author.seriesId === 'ice-halos') assert.equal((description.match(/现代冰晕研究漫谈/g) ?? []).length, 1, `${id}: metadata must not repeat the series title`);
     }
   } else {
     assert(!html.includes('id="article-full"'), `${id}: external guide must not claim local full text`);
@@ -322,8 +326,8 @@ for (const id of new Set([...guides.map(guide => guide.id), ...authors.map(autho
     assert.deepEqual(links(external), [sources.get(guide.data.sourceId)?.url], `${id}: external source link differs from content`);
   }
   const direct = relations.some(relation => relation.from === `article:${id}` || relation.to === `article:${id}`);
-  const relationId = author && !direct ? 'series:ice-halos' : `article:${id}`;
-  if (author && !direct) assert(section(html, 'related-works'), `${id}: series continuation missing`);
+  const relationId = author?.seriesId && !direct ? `series:${author.seriesId}` : `article:${id}`;
+  if (author && !direct && relations.some(relation => relation.from === relationId || relation.to === relationId)) assert(section(html, 'related-works'), `${id}: series continuation missing`);
   assertRelations(html, relationId);
 }
 console.log(`Checked ${pages.length} pages and ${checked} local links/assets; data-driven catalogue, ${authors.length} author chapters, source boundaries and demos passed.`);

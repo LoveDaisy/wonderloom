@@ -1,0 +1,72 @@
+# Writing-Lab 来源接入
+
+## 生产边界
+
+`src/data/manuscript-sources.ts` 是**公开作者稿来源的唯一准入表**。当前仅启用现有冰晕仓；尚未登记第二个真实公开来源。`/writing/articles/spectral-rendering/` 的生产状态仍是导读，知乎历史发表版本仍为 `24312022`。本次没有改导读正文、历史来源证据、人工关系或正式视觉样式。
+
+每个来源明确指定仓库和身份方式：系列用 `seriesId` / `routePrefix`，独立单篇用 `standalone` 的文件路径白名单。章节身份是 `(来源, 系列, 规范化章号)`；`03` 规范化为 `3`，不再把另一系列第 03 章映射到 `halo-3`。系列目录沿用 `03-名称/作者稿.md`，只导入 `type: directors-cut` 且 `status: published` 的已跟踪稿件，并先检查下述发布否决标记。独立单篇同样要求已发表状态，但不解析目录章号，不要求或虚构系列；每个文件显式映射 `{ routeId, sourceId?, guideSourceId? }`，其中 `guideSourceId` 升级既有导读时同样核对原 URL。声明缺文件、未登记的已发表稿与混用系列/单篇配置都直接失败。
+
+- **发布否决优先于正向状态。** `publish` / `authoritative` 出现时必须为布尔 `true`；`migration_candidate` 出现时必须为布尔 `false`；任何 `migration_status` 字段都表明仍携带迁移状态，不能进入生产（包括 `candidate-only`）。空值、字符串形式的真假也不当作授权。无这些字段的既有已发表稿兼容保留。过滤发生在身份解析及图片读取之前；被否决稿的独占资产不复制，失败/重同步也不残留旧资产。来源只剩否决稿时失败，而不是产出空的成功记录。
+- `routeOverrides` 保留既有稳定路由（冰晕第 0、6 篇）；普通新章节无需人工登记。
+- `guideUpgrades` 是已有外部导读升级全文的显式许可，绑定章号、旧 `routeId` 与原 `sourceId`。稿件的 `url` 必须与原人工来源 URL **逐字一致**。仅设相同路由或碰巧使用相同知乎 URL 不构成升级授权。
+- 升级后同一页面同时保留本站导读与作者全文；作者稿 H1 决定当前标题，历史来源记录及独立 `source-evidence.ts` 不被覆盖。原主题、阅读路径、关系和项目链接仍按旧作品 ID 解析。
+- 系列作者稿必须属于站内存在的系列：系列可选自动 `authorFeed`（按来源系列过滤），也可使用已有人工章节目录。后者须包含该稿的 `contentSourceId`；单篇样板不补造未发表章节。独立单篇没有 `seriesId` / `chapter`，面包屑返回文章索引，也不显示系列分页。
+
+## 固定输入、链接与来源追溯
+
+旧的 `WRITING_LAB_SOURCE_DIR` / `WRITING_LAB_SOURCE_SHA` 仍专指冰晕。多来源可用 `WRITING_LAB_CHECKOUTS`，JSON 对象的键必须已在准入表内：
+
+```sh
+# 以下仅说明结构；不要把占位符作为真实来源配置。
+WRITING_LAB_CHECKOUTS='{"<已登记来源ID>":{"directory":"<干净检出目录>","sha":"<40位提交SHA>"}}' npm run build
+```
+
+环境变量只能选择检出位置与提交，不能登记或发现新来源。检出必须干净，`origin` 必须匹配准入表的 HTTPS URL（允许 `.git` 后缀）；SSH origin 请使用另一个 HTTPS 检出，不修改原始写作仓。未给目录时，仅从已登记的仓库拉取指定 SHA；未指定 SHA 时解析其 `main`。**复验务必为每个来源同时固定目录与 SHA，并在 check/build/test:site 使用相同输入。**
+
+同步器核对稿件与提交 blob、图片 blob 或 LFS OID/大小；拒绝未跟踪、符号链接和逃逸图片、外链图片以及不支持的媒体。只有整个来源集合成功后才交付生成目录；任一失败会清掉本轮及陈旧生成物，不退回上一次成功全文。
+
+- `manifest.json.sources[]` 与公开 `/writing-lab/source.json.sources[]` 分别记录每个来源的仓库、系列、SHA；公开记录另含各来源篇数和资源数。
+- 每篇记录 `manuscriptSourceId`、`seriesId`、`contentSourceId`、源路径/摘要哈希、固定提交的源稿 URL，以及图片源路径、SHA-256、字节数、原始尺寸与类型。
+- 新来源图片位于 `/writing-lab-assets/<来源ID>/original/<内容哈希>.<扩展名>`。冰晕已发表的 `/writing-lab-assets/original/…` 地址保持兼容。
+- 顶层 `sourceSha` / `sourceRepository` 继续指向冰晕，供既有自动更新、部署新鲜度检查和 staleness 协议使用；**不能把这两个兼容字段当成全部来源的版本**。
+- 无前缀 wikilink 的**稿件名**只解析本来源作者稿；既有人工导读的标题/路由名，以及已登记系列的显式 `aliases`，则是所有来源共享的受控别名（不是只限本来源）。同一标题、完整路径或显式别名指向两个路由直接失败；不同章节可以有同名文件，短文件名有歧义时必须用完整源内路径，实际引用歧义短名会报错。未知词保持可读文本，不猜其他仓的同名稿。相对 Markdown 稿件链接只解析到本来源本轮已选择的稿件，保留 query/fragment；目标未选中则失败，不猜公开地址。独立单篇不能声明系列别名。历史 URL 在全部稿件和人工来源间检查冲突；冲突直接报错，不采用后写覆盖。
+- 主来源 `ice-halos` 必须存在且仍为正式冰晕系列；缺失时在任何网络/来源读取前失败，并清除陈旧生成物。顶层兼容字段不可静默消失。
+- 新来源图片扩展名按检测到的字节格式生成（如 `.jpg` 实为 PNG 则交付 `.png`）。已发表冰晕 URL 不改名；若发现其扩展名/内容不符则报错，不能悄悄改变既有地址。
+- 已移除无运行时消费者的 `compatibilityRoutes`、`seriesAliases` 导出；路由身份仍只由 `manuscriptIdentity` 实现，别名解析仍只由同步器维护。
+
+生成目录仍只读且不提交，不能靠手改生成稿修复来源问题。
+
+## 可复跑的本地演练
+
+依赖只需本站正常开发依赖和 git，不读取 Writing-Lab、vault 或其他工作树，不访问虚构的远端。样例使用保留域名 `example.test`、自建临时 git 历史、合成文字与自行生成的几何 SVG（非研究图）。
+
+```sh
+nvm use
+npm ci
+npm run test:content
+# OUTPUT 是既有父目录下一个尚不存在的目录；请放在本地忽略的台账 artifacts 内。
+node scripts/drill-manuscript-source.mjs --output "$OUTPUT"
+```
+
+脚本创建独立的 `guide/`、`full/` 站点副本，分别运行 `check`、`build`、`test:site`，保留每个命令日志与 `evidence.json`。`guide/` 不登记第二来源，原地址保持导读；`full/` 仅在副本中登记合成系列第 03 章，在同一原址展示合成全文，并与合成冰晕第 03 章共存。两份站点都复用当前本站依赖，不是 git worktree；不要发布演练副本。
+
+```sh
+npm --prefix "$OUTPUT/full" run preview -- --port 4322
+npm --prefix "$OUTPUT/guide" run preview -- --port 4323
+# Astro 7 预览为后台服务，验完分别停止：
+npm --prefix "$OUTPUT/full" run preview -- stop
+npm --prefix "$OUTPUT/guide" run preview -- stop
+```
+
+浏览器复核两端的 `/writing/articles/spectral-rendering/`：桌面 1440px、窄屏 390px（另探 320px）。核原导读、全文/外部边界、行内和独立公式、图片完整显示及原图、源稿固定 SHA、移动目录锚点、返回本系列再进入第 03 章，以及 Cerulea / Umbrelume 两项目关联。保留截图与 DOM/链接探针；无横向溢出不等于人工审美验收。本地 Chromium 不代表真机 Safari/WebKit 已验收。
+
+`test:content` 常驻用例还覆盖：同名同号隔离、独立源提交前进、重复路由、历史 URL 冲突、未授权导读替换、未知源、错误 origin/SHA、草稿和 note、失败后无陈旧产物，以及现有数学转换/LFS/新增冰晕章节/部署协议。`test:site` 继续独立核对页面与目录声明，且用隔离反例和新增章节/番外正例检查闸门。
+
+## 将来启用真实第二来源的最少步骤
+
+1. **先获得公开和接入授权。** 核对真实仓库公开状态、固定提交、作者稿 frontmatter、图片公开依据；不从正在并行的工作树或私人 vault 直接发布。
+2. 在准入表加真实来源与系列身份，为第 `3` 章绑定 `guideUpgrades: { '3': { routeId: 'spectral-rendering', sourceId: 'spectral-rendering' } }`。源稿 `url` 保持 `https://zhuanlan.zhihu.com/p/24312022`。使用真实系列页与已发表章节目录，不复制演练中的虚构系列，不改现有导读/证据/关系。
+3. 将真实来源加入 CI 的固定检出与 `WRITING_LAB_CHECKOUTS`，让同一批所有检查与构建使用每源同一 SHA。**发布前还必须扩展部署新鲜度闸到全部已启用来源**，并接入新仓自动更新通知；当前 workflow/staleness 只监控冰晕，本轮没有声称已支持第二来源的自动部署防陈旧覆盖。不要仅登记准入表就直接部署。
+4. 使用真实输入重跑 `npm run check`、`npm run build`、`npm run test:site` 和上述桌面/窄屏浏览器复核；记录每个源 SHA 与站点版本。正常 `npm run test:content` 无需真实源环境变量。确认冰晕全部现有篇目、旧地址、阅读路径和两项目关联仍在，再按正常 PR/部署流程发布并做公网复验。
+
+生产来源未就绪时无需任何占位登记，保持当前导读就是合法终态。未发表真实材料的本机验收走[隔离私有预览](local-manuscript-preview.md)，不使用上述生产准入步骤，也不修改生产白名单。

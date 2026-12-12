@@ -64,7 +64,9 @@ npm run preview
 
 详情内容通过 Astro collections 校验。首页与项目/系列关联必须引用存在的条目，否则构建失败。路由统一由 `src/lib/content.ts` 生成。
 
-网站导读属于本站编辑文案，不是原始文章正文。冰晕全文由 `npm run sync:content` 从写作仓单向生成；生成物被忽略，正文仍只在 Writing-Lab 编辑。开发时必须提供干净的 `WRITING_LAB_SOURCE_DIR`，CI 固定检出 `main` 的单一 SHA，并验证正文、资源和 manifest 使用同一 SHA。
+网站导读属于本站编辑文案，不是原始文章正文。作者全文由 `npm run sync:content` 从明确登记的公开写作仓单向生成；生成物被忽略，正文仍只在 Writing-Lab 编辑。开发复验为每个来源固定干净检出目录与 SHA，CI 当前固定冰晕 `main` 的单一 SHA，并验证正文、资源和 manifest 使用同一 SHA。
+
+可信来源、系列/章节身份、保留旧导读地址的全文升级及本地合成演练见[Writing-Lab 来源接入](docs/manuscript-sources.md)。生产仍仅启用冰晕；第二来源未就绪前，`spectral-rendering` 保持现有导读。
 
 内容组织原则、迁移边界和后续候选见[内容蓝图](docs/content-blueprint.md)。文章标题、URL 与来源证据的单一权威和核验方式见[内容和素材来源](docs/content-sources.md)。
 

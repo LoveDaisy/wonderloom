@@ -3,6 +3,7 @@ import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 import { mediaIds } from './data/media';
 import { sourceIds } from './data/content-sources';
+import { isManuscriptSourceUrl } from './data/manuscript-source-link';
 import { isProjectLinkTarget } from './data/project-link';
 
 const publicUrl = z.url().refine((value) => new URL(value).protocol === 'https:', 'Use an HTTPS public source');
@@ -56,9 +57,14 @@ const articles = defineCollection({
 const authorArticles = defineCollection({
   loader: glob({ pattern: '*.md', base: './src/generated/writing-lab/articles' }),
   schema: z.object({
-    id: z.string(), chapter: z.string().regex(/^\d+(?:\.\d+)?$/), title: z.string(), historicalUrl: publicUrl.optional(), sourcePath: z.string(),
-    sourceUrl: publicUrl, sourceSha: z.string().regex(/^[0-9a-f]{40}$/), summary: z.string(),
+    id: z.string(), manuscriptSourceId: z.string(), seriesId: z.string().optional(), contentSourceId: z.string(), guideSourceId: z.string().optional(),
+    chapter: z.string().regex(/^\d+(?:\.\d+)?$/).optional(), title: z.string(), historicalUrl: publicUrl.optional(), sourcePath: z.string(),
+    localOnly: z.literal(true).optional(),
+    sourceUrl: z.string(), sourceSha: z.string().regex(/^[0-9a-f]{40}$/), summary: z.string(),
     resources: z.array(z.object({ original: z.string(), display: z.string(), sha256: z.string().length(64), width: z.number().int().positive(), height: z.number().int().positive(), type: z.string() })),
+  }).superRefine((value, context) => {
+    if (!!value.seriesId !== !!value.chapter) context.addIssue({ code: 'custom', message: 'Chapter and series must be present together' });
+    if (!isManuscriptSourceUrl(value.sourceUrl, value.localOnly)) context.addIssue({ code: 'custom', message: 'Invalid manuscript source URL' });
   }),
 });
 

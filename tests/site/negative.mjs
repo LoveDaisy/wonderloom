@@ -43,7 +43,9 @@ try {
 
   await mustReject('dist/about/index.html', /<h1\b[^>]*>[\s\S]*?<\/h1>/, /expected exactly one h1/);
   await mustReject('dist/about/index.html', /(<h1\b)/, /expected exactly one h1/, '<h1>Duplicate</h1>$1');
-  await mustReject('dist/about/index.html', /<link rel="canonical"[^>]+>/, /unexpected canonical URL/);
+  const preview = JSON.parse(await readFile(local('src/generated/writing-lab/manifest.json'), 'utf8')).sources.some(source => source.localOnly);
+  if (preview) await mustReject('dist/about/index.html', /<meta name="robots"[^>]+>/, /must be noindex/);
+  else await mustReject('dist/about/index.html', /<link rel="canonical"[^>]+>/, /unexpected canonical URL/);
   await mustReject('dist/404.html', /<meta name="robots"[^>]+>/, /must be noindex/);
   await mustReject('dist/about/index.html', /href="\/writing\/"/, /missing target/, 'href="/missing-structural-target/"');
   await mustReject('dist/about/index.html', /href="\/writing\/"/, /missing anchor/, 'href="/writing/#missing-anchor"');
@@ -87,7 +89,7 @@ try {
   await mustReject(authorPage, /(<p class="article-source-line">)[\s\S]*?<\/p>/, /author source boundary differs from manifest/, '$1</p>');
   const withToc = (await Promise.all(manifest.articles.map(async article => ({ id: article.id, html: await readFile(local(`dist/writing/articles/${article.id}/index.html`), 'utf8') })))).find(article => article.html.includes('class="article-toc article-toc-desktop"'));
   if (withToc) await mustReject(`dist/writing/articles/${withToc.id}/index.html`, /<nav class="article-toc article-toc-desktop"[\s\S]*?<\/nav>/, /article TOC missing/);
-  if (author.resources.length) await mustReject(authorPage, /<a href="\/writing-lab-assets\/original\/[^"]+">[\s\S]*?<\/a>/, /original-image link missing/);
+  if (author.resources.length) await mustReject(authorPage, /<a href="\/writing-lab-assets\/(?:[^/]+\/)?original\/[^"]+">[\s\S]*?<\/a>/, /original-image link missing/);
 
   // One representative of the shared project/exhibit template.
   const projectFiles = await readdir(local('src/content/projects'));
@@ -161,9 +163,10 @@ try {
   // without updating gate code, network membership or any manual registry.
   const changed = new Map();
   const remember = async path => { if (!changed.has(path)) changed.set(path, await readFile(path, 'utf8')); return changed.get(path); };
-  const sorted = [...manifest.articles].sort((a, b) => compareChapters(a.chapter, b.chapter));
+  const haloArticles = manifest.articles.filter(article => article.seriesId === 'ice-halos');
+  const sorted = [...haloArticles].sort((a, b) => compareChapters(a.chapter, b.chapter));
   const next = String(Number(sorted.at(-1).chapter.split('.')[0]) + 1);
-  const additions = [next, `${next}.1`].map(chapter => ({ ...author, id: `halo-${chapter.replace('.', '-')}`, chapter }));
+  const additions = [next, `${next}.1`].map(chapter => ({ ...author, id: `halo-${chapter.replace('.', '-')}`, contentSourceId: `halo-${chapter.replace('.', '-')}`, chapter }));
   const template = await readFile(local(`dist/writing/articles/${author.id}/index.html`), 'utf8');
   try {
     await remember(manifestPath);
@@ -178,11 +181,11 @@ try {
     const listItem = seriesHtml.match(/<ol class="loom-thread-list">(<li>[\s\S]*?<\/li>)/)?.[1];
     assert(listItem, 'chapter evolution fixture missing');
     const addedItems = additions.map(article => listItem.replace(/href="[^"]+"/, `href="/writing/articles/${article.id}/"`).replace(/(<span class="loom-thread-number">)[\s\S]*?<\/span>/, `$1第 ${article.chapter} 篇${article.chapter.includes('.') ? ' · 番外' : ''}</span>`)).join('');
-    await writeFile(seriesPage, seriesHtml.replace(`${manifest.articles.length} 篇文章`, `${manifest.articles.length + additions.length} 篇文章`).replace(/(<ol class="loom-thread-list">[\s\S]*?)(<\/ol>)/, `$1${addedItems}$2`));
+    await writeFile(seriesPage, seriesHtml.replace(`${haloArticles.length} 篇文章`, `${haloArticles.length + additions.length} 篇文章`).replace(/(<ol class="loom-thread-list">[\s\S]*?)(<\/ol>)/, `$1${addedItems}$2`));
     for (const path of ['dist/index.html', 'dist/writing/index.html']) {
       const file = local(path);
       const html = await remember(file);
-      await writeFile(file, html.replaceAll(`已写 ${manifest.articles.length} 篇`, `已写 ${manifest.articles.length + additions.length} 篇`));
+      await writeFile(file, html.replaceAll(`已写 ${haloArticles.length} 篇`, `已写 ${haloArticles.length + additions.length} 篇`));
     }
     const evolved = check();
     assert.equal(evolved.status, 0, `new chapter/supplement broke data-driven gate: ${evolved.stderr}`);
@@ -193,7 +196,8 @@ try {
 
   const config = await readFile(original('src/content.config.ts'), 'utf8');
   assert.match(config, /url: z\.string\(\)\.refine\(isProjectLinkTarget/, 'project links must use shared URL contract');
-  for (const field of ['sourceUrl', 'historicalUrl']) assert.match(config, new RegExp(`${field}: publicUrl`), `${field} must stay HTTPS-only`);
+  assert.match(config, /historicalUrl: publicUrl/, 'historical URL must stay HTTPS-only');
+  assert.match(config, /isManuscriptSourceUrl\(value.sourceUrl, value.localOnly\)/, 'source URL must use the shared publication/preview boundary');
   for (const accepted of ['https://example.com/demo/', 'https:/\\example.com/demo/', '/projects/example/demo/']) assert.equal(isProjectLinkTarget(accepted), true);
   for (const rejected of ['//evil.example/demo', '/\\evil.example', 'javascript:alert(1)', 'http://example.com/', '']) assert.equal(isProjectLinkTarget(rejected), false);
   assert.equal(check().status, 0, 'restored fixture failed site check');
