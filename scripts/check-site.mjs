@@ -255,6 +255,40 @@ function assertRelations(html, workId, excluded = new Set()) {
   assert.deepEqual(actual, expected, `${workId}: direct relationships differ from data`);
   for (const id of expected) assert(links(related).includes(workUrl(id)), `${workId}: direct relationship route missing ${id}`);
 }
+function assertArticleLoom(html, workId) {
+  const edges = relations.filter(edge => edge.from === workId || edge.to === workId);
+  const related = section(html, 'related-works');
+  const ids = new Set([workId, ...edges.map(edge => edge.from === workId ? edge.to : edge.from)]);
+  const located = new Map();
+  // Independently reconstruct the first real path membership and original station.
+  for (const path of readingPaths) for (const [index, step] of path.steps.entries()) {
+    if (ids.has(step.workId) && !located.has(step.workId)) located.set(step.workId, { path, station: index + 1 });
+  }
+  const shouldMap = edges.length > 0 && located.has(workId) && located.size > 1;
+  assert.equal(related.includes('data-article-loom'), shouldMap, `${workId}: local loom availability differs from real paths`);
+  if (!shouldMap) return;
+  assert(related.includes(`data-current="${workId}"`), `${workId}: loom must identify the article, not its series`);
+  assert(related.includes('id="related-works-title">这篇文章的直接关联</h2>'), `${workId}: direct relation hierarchy changed`);
+  const rows = [...related.matchAll(/class="ar-row" data-id="([^"]+)" data-lane="(\d+)" data-station="(\d+)"/g)];
+  assert.deepEqual(rows.map(([, id]) => id), [...located.keys()], `${workId}: local loom includes missing or unrelated works`);
+  const usedPaths = [...new Set([...located.values()].map(({ path }) => path))];
+  for (const [, id, lane, station] of rows) {
+    const actual = located.get(id);
+    assert.equal(Number(station), actual.station, `${workId}: real local station changed`);
+    assert.equal(Number(lane), usedPaths.indexOf(actual.path), `${workId}: local path membership changed`);
+  }
+  const pathNav = related.match(/<nav class="ar-paths"[\s\S]*?<\/nav>/)?.[0] ?? '';
+  assert.deepEqual(links(pathNav), usedPaths.map(path => `/explore/paths/${path.id}/`), `${workId}: local path routes differ`);
+  const list = related.match(/<details class="ar-all" open>[\s\S]*?<\/details>/)?.[0] ?? '';
+  const items = [...list.matchAll(/<li data-relation="([^"]+)"[^>]*>([\s\S]*?)<\/li>/g)];
+  assert.deepEqual(items.map(([, id]) => id), edges.map(edge => edge.from === workId ? edge.to : edge.from), `${workId}: complete no-JS relation list missing`);
+  for (const [index, [, id, item]] of items.entries()) {
+    assert.deepEqual(links(item), [workUrl(id)], `${workId}: fallback relationship route changed`);
+    assert.equal(htmlText(item.match(/<p>([\s\S]*?)<\/p>/)?.[1] ?? ''), edges[index].explanation, `${workId}: full relationship explanation changed`);
+  }
+  const outside = related.match(/<div class="ar-outside">[\s\S]*?<\/ul><\/div>/)?.[0] ?? '';
+  assert.deepEqual(links(outside), [...ids].filter(id => !located.has(id)).map(workUrl), `${workId}: non-path relations must stay available without invented stations`);
+}
 function assertSeriesState(row, entry, chapters, context) {
   const status = htmlText(row.match(/<span class="(?:loom-series-status|cy-question-count)">([\s\S]*?)<\/span>/)?.[1] ?? '');
   if (chapters.length > 1) assert(status.includes(`已写 ${chapters.length} 篇`), `${context}: count differs from source`);
@@ -329,5 +363,7 @@ for (const id of new Set([...guides.map(guide => guide.id), ...authors.map(autho
   const relationId = author?.seriesId && !direct ? `series:${author.seriesId}` : `article:${id}`;
   if (author && !direct && relations.some(relation => relation.from === relationId || relation.to === relationId)) assert(section(html, 'related-works'), `${id}: series continuation missing`);
   assertRelations(html, relationId);
+  if (relationId === `article:${id}`) assertArticleLoom(html, relationId);
+  else assert(!section(html, 'related-works').includes('data-article-loom'), `${id}: borrowed series relations must not be plotted as article edges`);
 }
 console.log(`Checked ${pages.length} pages and ${checked} local links/assets; data-driven catalogue, ${authors.length} author chapters, source boundaries and demos passed.`);

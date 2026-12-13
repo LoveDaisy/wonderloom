@@ -70,6 +70,11 @@ try {
   await mustReject('dist/writing/index.html', /本站全文/, /hosted series state missing/);
   await mustReject('dist/writing/index.html', /(<span class="loom-series-status">单篇探索<\/span>)/, /single exploration must not use tally strip/, '<span class="cy-ticks" aria-hidden="true"><i></i></span>$1');
   await mustReject('dist/projects/index.html', /<article class="loom-project-row"[\s\S]*?<\/article>/, /visible project identities\/order changed/);
+  const localLoom = 'dist/writing/articles/spectral-rendering/index.html';
+  await mustReject(localLoom, /(<li data-relation="[^"]+"[^>]*>[\s\S]*?<p>)[\s\S]*?<\/p>/, /full relationship explanation changed/, '$1Truncated reason</p>');
+  await mustReject(localLoom, /(<div class="ar-row"[^>]*data-station=")\d+/, /real local station changed/, '$199');
+  await mustReject(localLoom, /(<div class="ar-row" data-id=")[^"]+/, /local loom includes missing or unrelated works/, '$1project:lumice-integral');
+  await mustReject(localLoom, /(<details class="ar-all") open/, /complete no-JS relation list missing/, '$1');
 
   const manifestPath = local('src/generated/writing-lab/manifest.json');
   const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));

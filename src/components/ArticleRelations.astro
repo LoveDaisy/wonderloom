@@ -1,0 +1,71 @@
+---
+import { readingPaths, type Relation, type WorkId } from '../data/content-network';
+import { getCatalogue, readingPathUrl, requireEntry } from '../lib/content';
+import NotebookRelations from './NotebookRelations.astro';
+
+interface Props { relations: Relation[]; currentId: WorkId; }
+const { relations, currentId } = Astro.props;
+const { worksById } = await getCatalogue();
+const neighbours = relations.map((relation) => ({
+  work: requireEntry(worksById, relation.from === currentId ? relation.to : relation.from, 'Article relation'),
+  explanation: relation.explanation,
+}));
+const included = new Set([currentId, ...neighbours.map(({ work }) => work.id)]);
+// A work appears once, on its first declared path. Never turn a companion into a station.
+const placed = new Set<WorkId>();
+const paths = readingPaths.flatMap((path) => {
+  const steps = path.steps.flatMap(({ workId }, index) => {
+    if (!included.has(workId) || placed.has(workId)) return [];
+    placed.add(workId);
+    return [{ work: requireEntry(worksById, workId, 'Article local path'), station: index + 1 }];
+  });
+  return steps.length ? [{ ...path, steps, total: path.steps.length }] : [];
+});
+const nodes = paths.flatMap((path, lane) => path.steps.map((step) => ({ ...step, lane })));
+const outside = neighbours.filter(({ work }) => !placed.has(work.id));
+const hasMap = placed.has(currentId) && nodes.length > 1;
+const currentPath = paths.find((path) => path.steps.some(({ work }) => work.id === currentId));
+const currentStation = currentPath?.steps.find(({ work }) => work.id === currentId)?.station;
+const initial = neighbours.find(({ work }) => placed.has(work.id));
+const laneLabel = (lane: number) => paths.length === 1 ? '主线' : paths.length === 2 ? lane ? '右线' : '左线' : '经线';
+const action = (id: WorkId) => id.startsWith('project:') ? '打开这个项目' : id.startsWith('series:') ? '进入这个系列' : '读这篇文章';
+---
+{hasMap && initial ? <section class="ar" id="related-works" aria-labelledby="related-works-title" data-article-loom data-current={currentId}>
+  <header class="ar-heading">
+    <h2 id="related-works-title">这篇文章的直接关联</h2>
+    <p>你在「{currentPath!.title}」的第 {currentStation} 站。这里有 {neighbours.length} 条直接联系。</p>
+  </header>
+  <div class="ar-enhancement">
+    <div class="ar-key" aria-label="读图说明"><span><i class="ar-key-current"></i>本文</span><span><i class="ar-key-order"></i>沿线按站序读</span><span><i class="ar-key-relation"></i>弧线、交线是直接联系</span></div>
+    <div class="ar-layout">
+      <div class="ar-map-wrap">
+        <nav class="ar-paths" aria-label="图中的阅读路径">{paths.map((path, lane) => <a href={readingPathUrl(path.id)}>
+          <span>{laneLabel(lane)} · {path.title}</span>
+          <small>图中第 {path.steps.map(({ station }) => station).join('、')} 站 / 共 {path.total} 站</small>
+        </a>)}</nav>
+        <p class="ar-hint">点选作品，看它为什么与本文相连。</p>
+        <div class="ar-map" data-lanes={paths.length} aria-label="按路径顺序排列的局部图">
+          <svg class="ar-svg" aria-hidden="true"></svg>
+          {nodes.map(({ work, station, lane }) => <div class="ar-row" data-id={work.id} data-lane={lane} data-station={station}>
+            <button class="ar-work" type="button" data-select={work.id} aria-controls="article-relation-panel" aria-pressed={work.id === initial.work.id ? 'true' : 'false'} aria-current={work.id === currentId ? 'location' : undefined}>
+              <span class="ar-number">{station}</span>
+              <span><span class="ar-title">{work.title}</span><small>{work.id === currentId ? '正在读' : `${paths.length > 1 ? `${laneLabel(lane)} · ` : ''}查看联系`}</small></span>
+            </button>
+          </div>)}
+        </div>
+        {outside.length > 0 && <div class="ar-outside"><h3>路径以外的直接关联</h3><ul>{outside.map(({ work, explanation }) => <li><a href={work.href}>{work.title}</a><p>{explanation}</p></li>)}</ul></div>}
+      </div>
+      <aside class="ar-panel" id="article-relation-panel" aria-live="polite" aria-atomic="true">
+        <p class="ar-panel-label">为什么相连</p>
+        <h3 data-panel-title>{initial.work.title}</h3>
+        <p data-panel-why>{initial.explanation}</p>
+        <a data-panel-link href={initial.work.href}>{action(initial.work.id)}</a>
+        <p class="ar-panel-foot">朱色实心点始终是本文；朱色轮廓与线标出当前查看的联系。</p>
+      </aside>
+    </div>
+  </div>
+  <details class="ar-all" open><summary>全部 {neighbours.length} 条直接关联与理由</summary>
+    <ul>{neighbours.map(({ work, explanation }) => <li data-relation={work.id} data-action={action(work.id)}><a href={work.href} data-work-id={work.id}>{work.title}</a><p>{explanation}</p></li>)}</ul>
+  </details>
+</section> : <NotebookRelations relations={relations} currentId={currentId} title="这篇文章的直接关联" />}
+<script>import '../scripts/article-loom';</script>
