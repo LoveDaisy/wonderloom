@@ -141,8 +141,11 @@ export async function previewManuscripts(config, outputDirectory, { verify = tru
     trustedSources.push({ id: specification.id, routePrefix: specification.id, localOnly: true, inputRevision: revision ?? evidence.inputs.filter(record => record.sourceId === specification.id).map(record => record.sha256).join(','), ...(specification.series ? { seriesId: specification.series.id, aliases: specification.series.aliases ?? [], guideUpgrades, routeOverrides } : { standalone }) });
     checkouts[specification.id] = { directory: snapshot, sha };
   }
+  const omittedSeries = manuscriptSources
+    .filter(source => source.seriesId && !registeredSources.some(active => active.seriesId === source.seriesId))
+    .map(source => `src/content/series/${source.seriesId}.md`);
   for (const path of ['src', 'scripts', 'tests', 'docs', 'public', 'package.json', 'package-lock.json', 'astro.config.mjs', 'tsconfig.json', '.nvmrc']) {
-    await cp(join(project, path), join(site, path), { recursive: true, filter: path => !['src/generated', 'public/writing-lab', 'public/writing-lab-assets'].some(excluded => path === join(project, excluded)) });
+    await cp(join(project, path), join(site, path), { recursive: true, filter: path => ![...omittedSeries, 'src/generated', 'public/writing-lab', 'public/writing-lab-assets'].some(excluded => path === join(project, excluded)) });
   }
   for (const series of previewSeries) {
     const { id, aliases, ...metadata } = series;

@@ -2,9 +2,9 @@
 
 ## 生产边界
 
-`src/data/manuscript-sources.ts` 是**公开内容来源的唯一准入表**。当前仅启用现有冰晕仓；尚未登记第二个真实公开来源。`/writing/articles/spectral-rendering/` 的生产状态仍是导读，知乎历史发表版本仍为 `24312022`。历史公开快照的独立版本契约、四篇实际最小发布输入和未启用接入演练见[六篇历史色彩文章](historical-colour-publication.md)；原写作仓、候选和导读正文保持只读。
+`src/data/manuscript-sources.ts` 是**公开内容来源的唯一准入表**。冰晕系列从公开作者稿生成。色彩三章沿用导读 URL，其中 `spectral-rendering` 对应知乎 24312022。彩虹为独立单篇。四篇正文来自[历史公开版](historical-colour-publication.md)，原写作仓、候选和导读正文保持只读。
 
-每个来源明确指定仓库和身份方式：系列用 `seriesId` / `routePrefix`，独立单篇用 `standalone` 的文件路径白名单。章节身份是 `(来源, 系列, 规范化章号)`；`03` 规范化为 `3`，不再把另一系列第 03 章映射到 `halo-3`。系列目录沿用 `03-名称/作者稿.md`，只导入 `type: directors-cut` 且 `status: published` 的已跟踪稿件，并先检查下述发布否决标记。独立单篇同样要求已发表状态，但不解析目录章号，不要求或虚构系列；每个文件显式映射 `{ routeId, sourceId?, guideSourceId? }`，其中 `guideSourceId` 升级既有导读时同样核对原 URL。声明缺文件、未登记的已发表稿与混用系列/单篇配置都直接失败。
+每个来源明确指定仓库和身份方式：系列用 `seriesId` / `routePrefix`，独立单篇用 `standalone` 的文件路径白名单。章节身份是 `(来源, 系列, 规范化章号)`；`03` 规范化为 `3`，不再把另一系列第 03 章映射到 `halo-3`。系列目录沿用 `03-名称/作者稿.md`，默认只导入 `type: directors-cut` 且 `status: published` 的已跟踪稿件，并先检查下述发布否决标记。独立单篇同样要求已发表状态，但不解析目录章号，不要求或虚构系列；每个文件显式映射 `{ routeId, sourceId?, guideSourceId? }`，其中 `guideSourceId` 升级既有导读时同样核对原 URL。声明缺文件、未登记的已发表稿与混用系列/单篇配置都直接失败。
 
 - 默认仍只接受 `directors-cut`。来源显式声明 `publicationKind: 'historical-publication'` 时，仅接受同名 `type` 且 `status: published` 的机械历史公开输入，不能混入导演稿；同一组 veto 完全生效。页面和生成清单携带版本身份并交叉核验。状态字段只是内容选择条件，不替代独立公开/图片证据与准入审核。
 - **发布否决优先于正向状态。** `publish` / `authoritative` 出现时必须为布尔 `true`；`migration_candidate` 出现时必须为布尔 `false`；任何 `migration_status` 字段都表明仍携带迁移状态，不能进入生产（包括 `candidate-only`）。空值、字符串形式的真假也不当作授权。无这些字段的既有已发表稿兼容保留。过滤发生在身份解析及图片读取之前；被否决稿的独占资产不复制，失败/重同步也不残留旧资产。来源只剩否决稿时失败，而不是产出空的成功记录。

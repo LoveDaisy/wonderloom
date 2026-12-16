@@ -42,7 +42,7 @@ npm run preview
 - 首页：以具体问题进入内容，而非按日期自动排列；可进入两条人工阅读路径。
 - 探索：冰晕、光谱渲染、色彩科学三主题，以及可直接点击的关系图和等价关系列表。
 - 项目：Lumice（本地软件）、Lumice Integral、Cerulea 与 Umbrelume（研究代码）的介绍、源码和明确的关联；后两项提供在线演示的站内嵌入入口。
-- 文章：现代冰晕研究漫谈的 published 作者稿（随公开写作仓更新，其中第 0、6 篇保留本站导读）、以及其他系列和单篇导读。
+- 文章：现代冰晕研究漫谈的 published 作者稿（随公开写作仓更新，其中第 0、6 篇保留本站导读）、色彩空间与光谱渲染三章、独立彩虹的历史公开版，以及其他系列和单篇导读。
 - 关于：作者与 Wonderloom 名字的来历。
 - 自定义 404 页面。
 
@@ -64,9 +64,9 @@ npm run preview
 
 详情内容通过 Astro collections 校验。首页与项目/系列关联必须引用存在的条目，否则构建失败。路由统一由 `src/lib/content.ts` 生成。
 
-网站导读属于本站编辑文案，不是原始文章正文。作者全文由 `npm run sync:content` 从明确登记的公开写作仓单向生成；生成物被忽略，正文仍只在 Writing-Lab 编辑。开发复验为每个来源固定干净检出目录与 SHA，CI 当前固定冰晕 `main` 的单一 SHA，并验证正文、资源和 manifest 使用同一 SHA。
+网站导读属于本站编辑文案，不是原始文章正文。作者全文由 `npm run sync:content` 从明确登记的公开写作仓单向生成；生成物被忽略，作者稿仍只在 Writing-Lab 编辑，历史公开版从核验过的快照机械导出。开发复验为每个来源固定干净检出目录与 SHA，CI 分别固定三个来源的 `main`，验证各自正文、资源和 manifest 使用对应 SHA。
 
-可信来源、系列/章节身份、保留旧导读地址的全文升级及本地合成演练见[Writing-Lab 来源接入](docs/manuscript-sources.md)。生产仍仅启用冰晕；第二来源未就绪前，`spectral-rendering` 保持现有导读。
+可信来源、系列/章节身份、保留旧导读地址的全文升级及本地合成演练见[Writing-Lab 来源接入](docs/manuscript-sources.md)。[历史公开版](docs/historical-colour-publication.md)保留三篇原导读地址，单篇彩虹使用独立地址。
 
 内容组织原则、迁移边界和后续候选见[内容蓝图](docs/content-blueprint.md)。文章标题、URL 与来源证据的单一权威和核验方式见[内容和素材来源](docs/content-sources.md)。
 

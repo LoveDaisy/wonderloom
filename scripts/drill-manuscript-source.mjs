@@ -25,14 +25,18 @@ export async function drillManuscriptSource(outputDirectory) {
   for (const state of ['guide', 'full']) {
     const site = join(root, state);
     await mkdir(site);
+    const omittedSeries = manuscriptSources
+      .filter(source => source.seriesId && ![halo].some(active => active.seriesId === source.seriesId))
+      .map(source => `src/content/series/${source.seriesId}.md`);
     for (const path of ['src', 'scripts', 'tests', 'docs', 'public', 'package.json', 'package-lock.json', 'astro.config.mjs', 'tsconfig.json', '.nvmrc']) {
-      await cp(join(project, path), join(site, path), { recursive: true, filter: path => !['src/generated', 'public/writing-lab', 'public/writing-lab-assets'].some(excluded => path === join(project, excluded)) });
+      await cp(join(project, path), join(site, path), { recursive: true, filter: path => ![...omittedSeries, 'src/generated', 'public/writing-lab', 'public/writing-lab-assets'].some(excluded => path === join(project, excluded)) });
     }
     await symlink(join(project, 'node_modules'), join(site, 'node_modules'), 'dir');
     const checkouts = { [halo.id]: { directory: haloDir, sha: haloSha } };
+    const registry = join(site, 'src/data/manuscript-sources.ts');
+    const selected = state === 'full' ? [halo, colourFixtureSource] : [halo];
+    await writeFile(registry, `${await readFile(registry, 'utf8')}\n// Synthetic drill only.\nmanuscriptSources.splice(0, manuscriptSources.length, ...(${JSON.stringify(selected, null, 2)} satisfies ManuscriptSource[]));\n`);
     if (state === 'full') {
-      const registry = join(site, 'src/data/manuscript-sources.ts');
-      await writeFile(registry, `${await readFile(registry, 'utf8')}\n// Synthetic drill only; this copy is not publishable.\nmanuscriptSources.push(${JSON.stringify(colourFixtureSource, null, 2)});\n`);
       checkouts[colourFixtureSource.id] = { directory: colourDir, sha: colourSha };
       await writeFile(join(site, `src/content/series/${colourFixtureSource.seriesId}.md`), `---\ntitle: 第二来源接入演练（合成）\nquestion: 同为第 03 章能否保持独立？\nsummary: 仅用于本地演练的合成系列，不是公开作者作品。\ntopic: 合成样例\nmedia: spectrum\nreadingNote: 本演练只提供第 03 章，不虚构第 01、02 章。\nchapters:\n  - label: "03"\n    sourceId: spectral-rendering\n---\n这是隔离副本中的合成系列。\n`);
     }

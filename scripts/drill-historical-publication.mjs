@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { digest, confinedFile } from './prepare-historical-publication.mjs';
-import { historicalColourSources, historicalColourSeries } from '../ops/historical-colour-integration.mjs';
+import { manuscriptSources } from '../src/data/manuscript-sources.ts';
 const project = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const json = value => JSON.stringify(value, null, 2) + '\n';
 export async function verifyHistoricalPackages(packages, recipe) {
@@ -38,7 +38,10 @@ export async function drillHistoricalPublication({ packages, haloDirectory, halo
   await mkdir(output);
   // Reserved origins exist ONLY in the isolated formal-integration drill, never
   // in the production allowlist; every checkout is supplied, so no network fetch.
-  const sources = historicalColourSources({ colourRepository: 'https://example.test/colour-history', rainbowRepository: 'https://example.test/rainbow-history' });
+  const ids = new Set(recipe.articles.map(article => article.package).filter(Boolean));
+  const sources = manuscriptSources.filter(source => ids.has(source.id))
+    .map(source => ({ ...source, repository: `https://example.test/${source.id}` }));
+  assert.equal(sources.length, ids.size, 'Every historical package must have a registered source');
   const run = async (command, args, cwd, env, log) => {
     const result = spawnSync(command, args, { cwd, env, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
     if (log) await writeFile(join(output, log), result.stdout + result.stderr);
@@ -58,16 +61,14 @@ export async function drillHistoricalPublication({ packages, haloDirectory, halo
   const site = join(output, 'site'); await mkdir(site);
   for (const path of ['.github', 'src', 'scripts', 'tests', 'ops', 'docs', 'public', 'package.json', 'package-lock.json', 'astro.config.mjs', 'tsconfig.json', '.nvmrc']) await cp(join(project, path), join(site, path), { recursive: true, filter: path => !['src/generated', 'public/writing-lab', 'public/writing-lab-assets'].some(excluded => path === join(project, excluded)) });
   await writeFile(join(output, 'checkouts.json'), json(checkouts));
-  // Fixture tests deliberately run against the shipping, unenabled registry.
-  // Actual packages then run through check/build/site with the exact activation.
   const base = { ...process.env };
   for (const key of ['WRITING_LAB_SOURCE_DIR', 'WRITING_LAB_SOURCE_SHA', 'WRITING_LAB_CHECKOUTS']) delete base[key];
   await run('npm', ['ci'], site, base, 'ci.log');
-  await run('npm', ['run', 'test:content'], site, base, 'test-content.log');
   const registry = join(site, 'src/data/manuscript-sources.ts');
-  await writeFile(registry, `${await readFile(registry, 'utf8')}\n// Local formal-integration drill only: not public repository assertions.\nmanuscriptSources.push(...(${JSON.stringify(sources, null, 2)} satisfies ManuscriptSource[]));\n`);
-  await writeFile(join(site, 'src/content/series/colour-space-spectral-rendering.md'), historicalColourSeries);
-  await run('npm', ['run', 'test:content'], site, base, 'test-content-enabled.log');
+  // Substitute only the origins in the disposable copy. Keep the real section notes and series.
+  const origins = Object.fromEntries(sources.map(source => [source.id, source.repository]));
+  await writeFile(registry, `${await readFile(registry, 'utf8')}\nconst drillOrigins: Record<string, string> = ${JSON.stringify(origins)};\nfor (const source of manuscriptSources) if (Object.hasOwn(drillOrigins, source.id)) source.repository = drillOrigins[source.id];\n`);
+  await run('npm', ['run', 'test:content'], site, base, 'test-content.log');
   for (const command of ['check', 'build', 'test:site']) {
     const env = { ...base, WRITING_LAB_CHECKOUTS: JSON.stringify(checkouts) };
     await run('npm', ['run', command], site, env, `${command.replace(':', '-')}.log`);
