@@ -31,7 +31,7 @@ const continuations = relatedRelations(work.id).filter((relation) => !chapterWor
     </section>
     <section class="loom-split loom-series-chapters" id="chapters" aria-labelledby="chapters-title">
       <div class="loom-section-heading"><h2 id="chapters-title">顺着问题往下读</h2><p>{entry.data.readingNote}</p></div>
-      <div><p class="loom-chapter-count">{chapters.length} 篇文章</p><ol class="loom-thread-list">{chapters.map((chapter) => <li><a href={chapter.href}><span class="loom-thread-node" aria-hidden="true"></span><span class="loom-thread-number">{chapter.chapterLabel}</span><span class="loom-thread-title">{chapter.title}</span><span class="loom-thread-action">{chapter.internal ? '读本站全文' : '去知乎阅读'}</span></a></li>)}</ol></div>
+      <div><p class="loom-chapter-count">{chapters.length} 篇文章</p><ol class="loom-thread-list">{chapters.map((chapter) => <li><a href={chapter.href}><span class="loom-thread-node" aria-hidden="true"></span><span class="loom-thread-number">{chapter.chapterLabel}</span><span class="loom-thread-title">{chapter.title}</span><span class="loom-thread-action">{chapter.internal ? '读本站全文' : '阅读原出处'}</span></a></li>)}</ol></div>
     </section>
     <NotebookRelations relations={continuations} currentId={work.id} title="把理解放进程序" />
   </div>

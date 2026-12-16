@@ -147,6 +147,16 @@ export async function previewManuscripts(config, outputDirectory, { verify = tru
   for (const path of ['src', 'scripts', 'tests', 'docs', 'public', 'package.json', 'package-lock.json', 'astro.config.mjs', 'tsconfig.json', '.nvmrc']) {
     await cp(join(project, path), join(site, path), { recursive: true, filter: path => ![...omittedSeries, 'src/generated', 'public/writing-lab', 'public/writing-lab-assets'].some(excluded => path === join(project, excluded)) });
   }
+  // A comparison preview may replace a site-owned publication ONLY in this
+  // noindex disposable copy. Never leave two competing full bodies in a route.
+  for (const specification of config.sources) for (const document of specification.documents) {
+    const path = join(site, 'src/content/articles', `${document.routeId}.md`);
+    const existing = await readFile(path, 'utf8').catch(error => { if (error.code === 'ENOENT') return undefined; throw error; });
+    if (existing && matter(existing).data.fullText) {
+      const { sourceId, summary } = matter(existing).data;
+      await writeFile(path, matter.stringify('本机对照预览。\n', { sourceId, summary }));
+    }
+  }
   for (const series of previewSeries) {
     const { id, aliases, ...metadata } = series;
     assert(!previewSeries.some(other => other !== series && other.id === id), 'Duplicate preview series');

@@ -42,11 +42,11 @@ npm run preview
 - 首页：以具体问题进入内容，而非按日期自动排列；可进入两条人工阅读路径。
 - 探索：冰晕、光谱渲染、色彩科学三主题，以及可直接点击的关系图和等价关系列表。
 - 项目：Lumice（本地软件）、Lumice Integral、Cerulea 与 Umbrelume（研究代码）的介绍、源码和明确的关联；后两项提供在线演示的站内嵌入入口。
-- 文章：现代冰晕研究漫谈的 published 作者稿（随公开写作仓更新，其中第 0、6 篇保留本站导读）、色彩空间与光谱渲染三章、独立彩虹的历史公开版，以及其他系列和单篇导读。
+- 文章：现代冰晕研究漫谈的 published 作者稿（随公开写作仓更新，其中第 0、6 篇保留本站导读）、色彩空间与光谱渲染三章、独立彩虹、白平衡与相机颜色六篇完整图文，以及其他系列和单篇导读。
 - 关于：作者与 Wonderloom 名字的来历。
 - 自定义 404 页面。
 
-冰晕作者稿从公开 Writing-Lab 的 `directors-cut + published` 文稿机械生成；知乎仅保留为历史发表版本。未发表稿、第三方照片和未确认公开的源码不会自动进入网站。Cerulea 与 Umbrelume 的在线演示分别发布在各自项目的独立 GitHub Pages 站点，本站只提供 iframe 包裹页，不复制演示代码或数据；Lumice bench 仍是性能看板，不是在线模拟器。本站没有独立的实验室页面。
+冰晕作者稿从公开 Writing-Lab 的 `directors-cut + published` 文稿机械生成；历史发表信息保留作来源记录，页面不设置制式版本入口。未发表稿、第三方照片和未确认公开的源码不会自动进入网站。Cerulea 与 Umbrelume 的在线演示分别发布在各自项目的独立 GitHub Pages 站点，本站直达各自的在线演示，不生成 iframe 包裹页，也不复制演示代码或数据；Lumice bench 仍是性能看板，不是在线模拟器。本站没有独立的实验室页面。
 
 ## 内容与样式分离
 
@@ -54,7 +54,8 @@ npm run preview
 |---|---|
 | 项目介绍、题图与演示配置 | `src/content/projects/*.md` |
 | 项目索引顺序 | `src/data/projects.ts` |
-| 系列导读、章节顺序与原文链接 | `src/content/series/*.md` |
+| 系列导读、章节顺序与来源 | `src/content/series/*.md` |
+| 六篇色彩全文与其他导读 | `src/content/articles/*.md`；选定配图在 `public/article-assets/` |
 | 首页精选与出现顺序 | `src/data/home.ts` |
 | 网站身份和导航 | `src/data/site.ts` |
 | 图片及说明 | `src/assets/`、`src/data/media.ts` |
@@ -64,9 +65,11 @@ npm run preview
 
 详情内容通过 Astro collections 校验。首页与项目/系列关联必须引用存在的条目，否则构建失败。路由统一由 `src/lib/content.ts` 生成。
 
-网站导读属于本站编辑文案，不是原始文章正文。作者全文由 `npm run sync:content` 从明确登记的公开写作仓单向生成；生成物被忽略，作者稿仍只在 Writing-Lab 编辑，历史公开版从核验过的快照机械导出。开发复验为每个来源固定干净检出目录与 SHA，CI 分别固定三个来源的 `main`，验证各自正文、资源和 manifest 使用对应 SHA。
+Wonderloom 从建站起就是第一发表平台，新作先在本站发布，再按需向外分发。旧文按作者授权整理，保留原首发事实与必要引用；缺失材料可重写、重算和重绘，重要条件在文中说明，原始研究精确复现单列。
 
-可信来源、系列/章节身份、保留旧导读地址的全文升级及本地合成演练见[Writing-Lab 来源接入](docs/manuscript-sources.md)。[历史公开版](docs/historical-colour-publication.md)保留三篇原导读地址，单篇彩虹使用独立地址。
+六篇色彩文章当前唯一可编辑正式稿在本站，不再同步色彩历史包，也不复制第二套可编辑正文。冰晕全文仍从已登记的公开作者稿单向生成，CI 固定该来源的目录与 SHA，正文、资源和 manifest 使用同一提交。站内稿若与生成全文占用同一路由，构建直接失败。
+
+零散篇与小系列默认共享内容仓，成熟独立系列按需拆仓，地址保持稳定。本次不迁移或改写外部作者仓。详见[正式色彩文章与计算条件](docs/colour-publication.md)、[公开来源同步](docs/manuscript-sources.md)；[历史公开包](docs/historical-colour-publication.md)只记录上一版归档边界。
 
 内容组织原则、迁移边界和后续候选见[内容蓝图](docs/content-blueprint.md)。文章标题、URL 与来源证据的单一权威和核验方式见[内容和素材来源](docs/content-sources.md)。
 

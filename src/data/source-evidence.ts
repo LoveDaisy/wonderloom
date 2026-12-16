@@ -84,6 +84,14 @@ export const sourceEvidence: SourceEvidence[] = [
     "verifiedAt": "2026-10-19"
   },
   {
+    "sourceId": "mie-rainbow",
+    "title": "用米氏散射计算彩虹颜色",
+    "url": "https://zhuanlan.zhihu.com/p/570602471",
+    "snapshot": "Writing/articles/用米氏散射计算彩虹颜色.md",
+    "sha256": "20822045ccb20f024a1f6eaee124650ce7f4027e740cd61e95ffe2bad1ea0c59",
+    "verifiedAt": "2026-12-16"
+  },
+  {
     "sourceId": "white-balance",
     "title": "色温、白平衡与色彩恒常性",
     "url": "https://zhuanlan.zhihu.com/p/27165715",

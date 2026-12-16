@@ -17,10 +17,10 @@ Node 精确版本见 `.nvmrc`。不更改全局默认版本。依赖版本与 lo
 
 ## 内容与布局
 
-- `src/content/`：网站专属项目、系列与单篇导读。`src/generated/writing-lab/` 是构建时从指定公开 Writing-Lab 的 published 作者稿机械生成的只读产物，绝不手改或提交；outline、note、草稿不导入。
+- `src/content/`：网站专属项目、系列、导读与正式全文。首批六篇色彩文章的唯一编辑正文在 `src/content/articles/`，用 `fullText: true`、标题和修订日期声明；不要再从外仓同步同一路由正文。`src/generated/writing-lab/` 是构建时从指定公开 Writing-Lab 的 published 作者稿机械生成的只读产物，绝不手改或提交；outline、note、草稿不导入。
 - `src/data/home.ts`：首页策展顺序与开场文案。使用内容 ID，不复制详情正文。`src/data/writing.ts` 保存正式文章索引的展示分组。
 - `src/data/content-sources.ts`：人工条目标题与历史 URL 的唯一权威；导读和系列章节只保存 `sourceId`。新作者稿来源从稿件派生；显式升级的既有导读保留人工历史记录及 `source-evidence.ts` 独立核验，不覆盖历史标题/URL。
-- `src/data/manuscript-sources.ts`：可信公开写作仓与系列的唯一准入表，生产启用冰晕、色彩三章和独立彩虹。章号必须按来源/系列区分，既有导读升级须显式绑定并核对历史 URL；本地合成演练与未来启用步骤见 `docs/manuscript-sources.md`。历史公开快照用独立 `historical-publication` 身份，机械交付包、逐图白名单与隔离演练见 `docs/historical-colour-publication.md`，不得伪装导演剪辑版。不登记尚未核实的真实或虚构公开源。
+- `src/data/manuscript-sources.ts`：公开作者稿同步的唯一准入表，当前生产仅同步冰晕，原 13 篇与资产地址保持兼容。章号按来源/系列区分，升级导读须显式绑定历史 URL；不登记未经核实的来源。色彩六篇的旧文重写、新计算、配图和发布边界见 `docs/colour-publication.md`，旧历史包只作存档，不覆盖正式稿。
 - `src/data/content-network.ts`：主题、阅读路径和人工关系；不得从共享标签自动推导关系。
 - `src/data/media.ts`：图片元数据，来源记录在 `docs/content-sources.md`。
 - `src/lib/content.ts`：引用解析和路由的唯一实现；缺少引用直接失败。作者稿的稳定路由规则在 `src/data/article-identities.ts`。
@@ -28,6 +28,8 @@ Node 精确版本见 `.nvmrc`。不更改全局默认版本。依赖版本与 lo
 - `docs/design/notebook-language.md`：旧视觉方案的历史记录；其中正文宽度、行高、全文/来源边界、图像完整性与窄屏可读等**阅读与内容规则**继续有效。`src/styles/tokens.css` 是正式材料与字阶的实现值；正文不包含样式类名。
 
 不虚构项目、发表状态或演示链接。不能因有本地仓库就假设它公开。Lumice bench 是性能看板，不是在线 Demo。第三方照片不默认复用，科学图不得裁掉坐标轴/图例或用滤镜改变含义。
+
+Wonderloom 从建站起就是第一发表平台；旧文保留原首发事实，本站修订日期不冒充旧文首发日期。零散篇和小系列默认共享内容仓，成熟独立系列按需再拆，迁仓保持 URL 稳定。旧文缺图可重算重绘并说明条件，不以精确复现原研究作发表门槛。原始研究复现单列，正文只承担其计算条件下的结论；保留必要署名，清除平台导流、缺图占位和制式版本入口。
 
 内容组织、迁移边界和后续候选见 `docs/content-blueprint.md`；来源细节见 `docs/content-sources.md`。
 

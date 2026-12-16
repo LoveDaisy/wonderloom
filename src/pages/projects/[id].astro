@@ -20,7 +20,8 @@ const connections = relatedRelations(work.id).map((relation) => ({ relation, oth
 const related = entry.data.relatedSeries.map((ref) => requireEntry(catalogue.seriesById, ref.id, entry.id));
 const { demo, ladder } = entry.data;
 const source = entry.data.links.find((link) => new URL(link.url, Astro.site).hostname === 'github.com');
-const spectral = entry.id === 'cerulea' ? catalogue.authorArticlesById.get('spectral-rendering') : undefined;
+const spectralEntry = catalogue.articlesById.get('spectral-rendering');
+const spectral = entry.id === 'cerulea' ? (spectralEntry?.data.fullText ? spectralEntry : catalogue.authorArticlesById.get('spectral-rendering')) : undefined;
 const spectralReturn = spectral
   ? articleSectionUrl(spectral.id, (await render(spectral)).headings, '3 蓝天的颜色')
   : '/writing/articles/spectral-rendering/';

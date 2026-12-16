@@ -4,9 +4,9 @@
 
 公开文章分两轨。写作仓《现代冰晕研究漫谈》的章节（halo-N）不做人工登记：title/url 的唯一权威是写作仓 frontmatter，构建时由 [`src/lib/content.ts`](../src/lib/content.ts) 从 `authorArticles` collection 运行时派生（无发表 URL 的稿件不产生来源记录）。其余人工条目（写作仓之外的公开文章）的稳定 `sourceId`、核验后的标题和 URL 仅维护在 [`src/data/content-sources.ts`](../src/data/content-sources.ts)。系列目录和单篇导读只引用 `sourceId`，不在多处手写标题或链接。
 
-独立核验映射在 [`src/data/source-evidence.ts`](../src/data/source-evidence.ts)：12 条人工条目均独立读取已发表快照的标题与 URL，保存快照相对定位、核验日期和 SHA-256；构建会对照两份数据，缺失来源或不一致的标题/URL 会失败。作者稿章节不进入该映射——其来源由生成 manifest 的 source SHA 追溯（公网 `/writing-lab/source.json` 可查），知乎标题/URL 仅是历史发表证据。
+独立核验映射在 [`src/data/source-evidence.ts`](../src/data/source-evidence.ts)：13 条人工条目均独立读取已发表快照的标题与 URL，保存快照相对定位、核验日期和 SHA-256；构建会对照两份数据，缺失来源或不一致的标题/URL 会失败。作者稿章节不进入该映射——其来源由生成 manifest 的 source SHA 追溯（公网 `/writing-lab/source.json` 可查），知乎标题/URL 仅是历史发表证据。
 
-核验日期：2026-10-17（首版）及 2026-10-19（本轮内容网络）。本站导读为针对网站撰写的编辑摘要，不冒充原文；章节内容通过明确标注的知乎链接阅读。Writing-Lab 的导演剪辑版不等于已发表版本，标题与链接依据主 vault `Writing/articles` 已发表快照核对。
+历史核验日期为 2026-10-17／19，独立彩虹于 2026-12-16 补入人工历史记录。导读不冒充全文。当前六篇色彩文章在本站独立读完，唯一编辑正文、旧文修订、新图条件与配图署名见[正式稿说明](colour-publication.md)；历史标题、URL 与快照散列保留在后台来源记录，不作为制式页面入口。Writing-Lab 的候选、私有稿和机器快照保持原有身份，只读取选定材料整理站点稿。
 
 ## 内容
 

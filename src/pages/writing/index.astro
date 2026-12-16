@@ -10,15 +10,16 @@ const seriesRows = catalogue.reading.map(entry => ({ entry, chapters: seriesChap
   <div class="loom-content site-shell writing-page">
     <header class="loom-opening"><div><h1>沿着一个问题，<br />走得远一点。</h1></div><p class="loom-opening-aside">有些理解，要算过、写过程序才站得住。这里记下推导的来路，也留下还没走完的问题。</p></header>
     <section class="loom-split writing-series" id="series" aria-labelledby="series-title">
-      <div class="loom-section-heading"><h2 id="series-title">成组的探索</h2><p>先从完整的一组问题读起。冰晕系列的作者稿全文就在这里；历法与山川保留原发表入口。</p></div>
+      <div class="loom-section-heading"><h2 id="series-title">成组的探索</h2><p>先从完整的一组问题读起。冰晕与色彩系列的全文就在这里；历法与山川保留原发表入口。</p></div>
       <div>{seriesRows.map(({ entry, chapters }) => <article class="loom-series-row"><span class="loom-series-name">{entry.data.topic}</span><div><h3><a href={seriesUrl(entry)}>{entry.data.title}</a></h3><p>{entry.data.summary}</p></div><div class="loom-series-count">{chapters.length > 1 && <span class="cy-ticks" aria-hidden="true">{chapters.map(() => <i></i>)}</span>}<span class="loom-series-status">{chapters.length > 1 ? `已写 ${chapters.length} 篇` : '单篇探索'}{entry.data.authorFeed && ' · 本站全文'}</span><a href={seriesUrl(entry)}>{entry.data.authorFeed ? '读本站全文系列' : chapters.length > 1 ? '查看系列与来源' : '读这篇探索'}</a></div></article>)}</div>
     </section>
     {writingGroups.map((group, index) => <section class="loom-split writing-group" id={`writing-group-${index}`} aria-labelledby={`group-title-${index}`}>
       <div class="loom-section-heading"><h2 id={`group-title-${index}`}>{group.title}</h2><p>{group.note}</p></div>
       <ul class="loom-entry-list">{group.ids.map((id) => {
         const work = requireEntry(catalogue.worksById, id, 'Writing index');
-        const hosted = catalogue.authorArticlesById.has(id.slice('article:'.length));
-        const action = hosted ? '读全文' : '读导读 · 知乎全文';
+        const articleId = id.slice('article:'.length);
+        const hosted = catalogue.authorArticlesById.has(articleId) || catalogue.articlesById.get(articleId)?.data.fullText;
+        const action = hosted ? '读全文' : '读导读与来源';
         return <li data-reading-state={hosted ? 'full' : 'guide'}><div><h3><a href={work.href}>{work.title}</a></h3><p>{work.summary}</p></div><a class="loom-entry-action" href={work.href} aria-label={`${action}：${work.title}`}>{action}</a></li>;
       })}</ul>
     </section>)}

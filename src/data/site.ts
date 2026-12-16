@@ -4,7 +4,6 @@ export const site = {
   author: '章佳杰',
   description: '把问题拆开，再重新理解。章佳杰的项目、系列文章与探索记录。',
   github: 'https://github.com/LoveDaisy',
-  zhihu: 'https://www.zhihu.com/column/OpticPhantasm',
   navigation: [
     { label: '首页', href: '/' },
     { label: '文章', href: '/writing/' },
