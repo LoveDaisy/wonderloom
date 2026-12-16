@@ -30,6 +30,10 @@ test('preview copies an image visible only after historical math normalization',
     assert.equal(article.resources.length, 1);
     assert.equal(result.evidence.inputs[0].images.length, 1);
     assert.deepEqual(await readFile(join(result.root, 'source-fixture-images/03-fixture/img/test.svg')), await readFile(join(result.site, 'public', article.resources[0].original)));
+    const registry = await readFile(join(result.site, 'src/data/manuscript-sources.ts'), 'utf8');
+    assert(registry.includes('// Disposable preview only: replace the entire registry with the selected registered and local-only sources; not publishable.'));
+    assert(registry.includes('manuscriptSources.splice(0, manuscriptSources.length,'));
+    assert.deepEqual(result.manifest.sources.map(source => source.id), ['ice-halos', 'fixture-images']);
   });
 });
 

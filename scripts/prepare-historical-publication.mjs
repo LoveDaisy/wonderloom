@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { lstat, mkdir, readFile, realpath, writeFile } from 'node:fs/promises';
-import { dirname, join, resolve, relative } from 'node:path';
+import { dirname, extname, join, resolve, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import matter from 'gray-matter';
 import { imageSize } from 'image-size';
@@ -84,6 +84,8 @@ export async function prepareHistoricalPublication({ recipe, snapshots, fallback
       if (allowed) {
         assert(figure.evidence && Object.keys(figure.evidence).length, 'Missing rights evidence');
         assert(/^[a-zA-Z0-9_.-]+\.(?:png|jpg)$/.test(figure.outputName));
+        const extension = { png: '.png', jpg: '.jpg', jpeg: '.jpg' }[info.type];
+        assert(extension && extname(figure.outputName) === extension, `${article.id} F${figure.number}: output extension must match detected ${info.type} image encoding`);
         const assetPath = join(dirname(article.output), 'img', figure.outputName);
         const path = join(output, 'packages', article.package, assetPath);
         await mkdir(dirname(path), { recursive: true }); await writeFile(path, bytes);

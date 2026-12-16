@@ -156,7 +156,7 @@ export async function previewManuscripts(config, outputDirectory, { verify = tru
   await symlink(join(project, 'node_modules'), join(site, 'node_modules'), 'dir');
   // Only this disposable copy sees local-only sources. Production CLI rejects them.
   const registry = join(site, 'src/data/manuscript-sources.ts');
-  await writeFile(registry, `${await readFile(registry, 'utf8')}\n// Local-only preview; not publishable.\nmanuscriptSources.splice(0, manuscriptSources.length, ...(${JSON.stringify(trustedSources, null, 2)} satisfies ManuscriptSource[]));\n`);
+  await writeFile(registry, `${await readFile(registry, 'utf8')}\n// Disposable preview only: replace the entire registry with the selected registered and local-only sources; not publishable.\nmanuscriptSources.splice(0, manuscriptSources.length, ...(${JSON.stringify(trustedSources, null, 2)} satisfies ManuscriptSource[]));\n`);
   const manifest = await syncWritingLab({ checkouts, trustedSources, outputRoot: site, localPreview: true, sectionNotes });
   evidence.sources = manifest.sources;
   for (const [url, bytes] of linkedInputs) {

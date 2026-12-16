@@ -148,8 +148,9 @@ export async function syncWritingLab({ sourceDirectory, expectedSha, checkouts =
         local.push({ ...snapshot, file, path, raw: parsed.content, data: parsed.data, chapter, identityKey, ...manuscriptIdentity(config, identityKey), title });
       }
       if (config.seriesId) local.sort((a, b) => compareChapters(a.chapter, b.chapter));
-      if (config.standalone && Object.keys(config.standalone).some(path => !local.some(article => article.path === path))) throw new Error(`Missing standalone manuscript: ${config.id}`);
-      if (!local.length) throw new Error(`No published directors-cut manuscripts: ${config.id}`);
+      const selectionKind = config.localOnly ? 'preview directors-cut' : `published ${config.publicationKind ?? 'directors-cut'}`;
+      if (config.standalone && Object.keys(config.standalone).some(path => !local.some(article => article.path === path))) throw new Error(`Missing standalone manuscript: ${config.id} (${selectionKind})`);
+      if (!local.length) throw new Error(`No ${selectionKind} manuscripts: ${config.id}`);
       candidates.push(...local);
     }
     if (new Set(candidates.map(article => article.id)).size !== candidates.length) throw new Error('Duplicate author route');

@@ -58,6 +58,12 @@ test('changed snapshots, images, symlinks, and candidates fail closed; no COMPLE
   await assert.rejects(run('candidate', r), /Only frozen public/);
   for (const name of ['changed', 'image', 'symlink', 'candidate']) assert(!(await readdir(join(root, name))).includes('COMPLETE.json'));
 }));
+test('export rejects a distributed PNG mislabeled as JPG before writing that asset', () => setup(async ({ root, snapshots, recipe }) => {
+  recipe.articles[0].figures[0].outputName = 'one.jpg';
+  const output = join(root, 'mislabeled');
+  await assert.rejects(prepareHistoricalPublication({ recipe, snapshots, output }), /123 F1: output extension must match detected png image encoding/);
+  assert.deepEqual(await readdir(output), [], 'mislabeled bytes or success credential were written');
+}));
 test('aligned public equations change delimiters only, and withheld articles never enter packages', () => setup(async ({ root, snapshots, recipe, raw }) => {
   const original = raw.replace('保持原字节。', '$\\begin{aligned} a &= b \\\\ c &= d \\end{aligned} \\\\$紧接正文。');
   await writeFile(join(snapshots, 'articles/snapshot.md'), original);
@@ -68,6 +74,23 @@ test('aligned public equations change delimiters only, and withheld articles nev
   assert.equal(audit.articles[0].restoredSha256, recipe.articles[0].snapshotSha256);
   await assert.rejects(readFile(join(output, 'packages/synthetic-history/synthetic.md')));
 }));
+test('empty sources identify the source and actual published or preview edition', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'wonderloom-empty-edition-'));
+  const halo = manuscriptSources.find(source => source.id === 'ice-halos');
+  try {
+    const haloDir = join(root, 'halo'), empty = join(root, 'empty');
+    const haloSha = await createSource(haloDir, halo, [{}]);
+    const emptySha = await createSource(empty, { repository: 'https://example.test/empty' }, [{ status: 'draft' }]);
+    for (const fields of [{}, { publicationKind: 'historical-publication' }, { localOnly: true }]) {
+      const config = { id: 'empty-source', routePrefix: 'empty-source', seriesId: 'empty-series', ...(fields.localOnly ? {} : { repository: 'https://example.test/empty' }), ...fields };
+      const outputRoot = join(root, fields.localOnly ? 'preview' : fields.publicationKind ?? 'directors');
+      if (fields.localOnly) { await mkdir(outputRoot); await writeFile(join(outputRoot, '.wonderloom-local-preview'), 'local-only\n'); }
+      const kind = fields.localOnly ? 'preview directors-cut' : `published ${fields.publicationKind ?? 'directors-cut'}`;
+      await assert.rejects(syncWritingLab({ trustedSources: [halo, config], outputRoot, localPreview: Boolean(fields.localOnly), checkouts: { [halo.id]: { directory: haloDir, sha: haloSha }, [config.id]: { directory: empty, sha: emptySha } } }), { message: `No ${kind} manuscripts: empty-source` });
+      await assert.rejects(readFile(join(outputRoot, 'src/generated/writing-lab/manifest.json')), { code: 'ENOENT' });
+    }
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
 test('historical identity is source-opt-in and every production veto still wins', async () => {
   const historical = { type: 'historical-publication', status: 'published' };
   assert(!isPublishedManuscript(historical));
@@ -96,7 +119,7 @@ test('historical identity is source-opt-in and every production veto still wins'
     await assert.rejects(syncWritingLab(options()), /lacks frozen snapshot provenance/);
     await writeFile(join(history, 'article.md'), frozen.replace('status: published', 'status: published\npublish: false'));
     sha = commitFixture(history);
-    await assert.rejects(syncWritingLab(options()), /Missing standalone/);
+    await assert.rejects(syncWritingLab(options()), /Missing standalone manuscript: synthetic-history \(published historical-publication\)/);
     assert.equal(fixtureGit(history, ['status', '--porcelain']), '');
   } finally { await rm(root, { recursive: true, force: true }); }
 });

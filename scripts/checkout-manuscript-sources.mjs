@@ -30,6 +30,7 @@ export async function checkoutManuscriptSources(root, { sources = manuscriptSour
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   assert(process.argv.length === 3, 'Usage: node scripts/checkout-manuscript-sources.mjs <new directory>');
+  for (const key of ['GITHUB_ENV', 'GITHUB_OUTPUT']) assert(typeof process.env[key] === 'string' && process.env[key].trim(), `CI-only checkout step requires a non-empty ${key} output path`);
   const { checkouts, snapshots } = await checkoutManuscriptSources(process.argv[2]);
   await appendFile(process.env.GITHUB_ENV, `WRITING_LAB_CHECKOUTS=${JSON.stringify(checkouts)}\n`);
   const website = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();

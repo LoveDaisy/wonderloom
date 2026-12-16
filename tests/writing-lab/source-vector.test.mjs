@@ -3,6 +3,7 @@ import test from 'node:test';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { checkoutManuscriptSources } from '../../scripts/checkout-manuscript-sources.mjs';
 import { isCurrent, readCurrent, sourceVector } from '../../scripts/check-deployment.mjs';
 import { evaluateWithFacts, run } from '../../scripts/check-source-staleness.mjs';
@@ -26,6 +27,22 @@ test('all-source checkout pins main once, checks out that SHA, and supplies the 
       assert(calls.some(args => args.join(' ') === `-C ${dir} checkout --detach ${a}`));
       assert(calls.some(args => args.join(' ') === `-C ${dir} lfs pull`));
     }
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
+test('CI checkout CLI rejects missing, empty or blank output paths before any checkout work', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'wonderloom-ci-output-'));
+  try {
+    for (const key of ['GITHUB_ENV', 'GITHUB_OUTPUT']) for (const value of [undefined, '', '   ']) {
+      const env = { ...process.env, GITHUB_ENV: join(root, 'env'), GITHUB_OUTPUT: join(root, 'outputs') };
+      if (value === undefined) delete env[key]; else env[key] = value;
+      const result = spawnSync(process.execPath, [new URL('../../scripts/checkout-manuscript-sources.mjs', import.meta.url).pathname, join(root, 'must-not-create')], { env, encoding: 'utf8' });
+      assert.notEqual(result.status, 0);
+      assert(result.stderr.includes(`CI-only checkout step requires a non-empty ${key} output path`), result.stderr);
+      assert(!result.stderr.includes('ERR_INVALID_ARG_TYPE'));
+      await assert.rejects(readFile(join(root, 'env')), { code: 'ENOENT' });
+      await assert.rejects(readFile(join(root, 'outputs')), { code: 'ENOENT' });
+    }
+    await assert.rejects(readFile(join(root, 'must-not-create')), { code: 'ENOENT' });
   } finally { await rm(root, { recursive: true, force: true }); }
 });
 test('unchanged halo cannot conceal another source advancing; omitted, duplicate or wrong repositories fail', () => {
