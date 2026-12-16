@@ -5,8 +5,9 @@ import { spawnSync } from 'node:child_process';
 import { cp, mkdir, readFile, symlink, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { contentSources } from '../src/data/content-sources.ts';
 import { manuscriptSources } from '../src/data/manuscript-sources.ts';
-import { colourFixtureSource, createSource, spectralUrl } from '../tests/writing-lab/fixtures.mjs';
+import { colourFixtureSource, createSource, fixtureBody, spectralUrl } from '../tests/writing-lab/fixtures.mjs';
 
 const project = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export async function drillManuscriptSource(outputDirectory) {
@@ -20,19 +21,28 @@ export async function drillManuscriptSource(outputDirectory) {
     title: `现代冰晕研究漫谈(${Number(chapter)}): 合成演练`, url: `https://example.test/halo/${chapter}`,
     body: '这是合成冰晕正文，不是真实稿件。$x_i$。\n\n## 合成小节\n\n[[Halo Notes]]\n\n![合成图](img/test.svg)\n',
   })));
-  const colourSha = await createSource(colourDir, colourFixtureSource, [{ url: spectralUrl, imageColour: '#b5412f' }]);
+  // The loom displays the current article title. Hold it constant to isolate the guide upgrade.
+  const spectral = contentSources.find(entry => entry.id === 'spectral-rendering');
+  const colourSha = await createSource(colourDir, colourFixtureSource, [{
+    title: spectral.title, url: spectralUrl, imageColour: '#b5412f',
+    body: fixtureBody + '\n## 3 蓝天的颜色\n\n合成回链目标。\n',
+  }]);
   const evidence = { synthetic: true, haloSha, colourSha, states: {} };
   for (const state of ['guide', 'full']) {
     const site = join(root, state);
     await mkdir(site);
+    const omittedSeries = manuscriptSources
+      .filter(source => source.seriesId && source.seriesId !== halo.seriesId)
+      .map(source => `src/content/series/${source.seriesId}.md`);
     for (const path of ['src', 'scripts', 'tests', 'docs', 'public', 'package.json', 'package-lock.json', 'astro.config.mjs', 'tsconfig.json', '.nvmrc']) {
-      await cp(join(project, path), join(site, path), { recursive: true, filter: path => !['src/generated', 'public/writing-lab', 'public/writing-lab-assets'].some(excluded => path === join(project, excluded)) });
+      await cp(join(project, path), join(site, path), { recursive: true, filter: path => ![...omittedSeries, 'src/generated', 'public/writing-lab', 'public/writing-lab-assets'].some(excluded => path === join(project, excluded)) });
     }
     await symlink(join(project, 'node_modules'), join(site, 'node_modules'), 'dir');
     const checkouts = { [halo.id]: { directory: haloDir, sha: haloSha } };
+    const registry = join(site, 'src/data/manuscript-sources.ts');
+    const selected = state === 'full' ? [halo, colourFixtureSource] : [halo];
+    await writeFile(registry, `${await readFile(registry, 'utf8')}\n// Synthetic drill only.\nmanuscriptSources.splice(0, manuscriptSources.length, ...(${JSON.stringify(selected, null, 2)} satisfies ManuscriptSource[]));\n`);
     if (state === 'full') {
-      const registry = join(site, 'src/data/manuscript-sources.ts');
-      await writeFile(registry, `${await readFile(registry, 'utf8')}\n// Synthetic drill only; this copy is not publishable.\nmanuscriptSources.push(${JSON.stringify(colourFixtureSource, null, 2)});\n`);
       checkouts[colourFixtureSource.id] = { directory: colourDir, sha: colourSha };
       await writeFile(join(site, `src/content/series/${colourFixtureSource.seriesId}.md`), `---\ntitle: 第二来源接入演练（合成）\nquestion: 同为第 03 章能否保持独立？\nsummary: 仅用于本地演练的合成系列，不是公开作者作品。\ntopic: 合成样例\nmedia: spectrum\nreadingNote: 本演练只提供第 03 章，不虚构第 01、02 章。\nchapters:\n  - label: "03"\n    sourceId: spectral-rendering\n---\n这是隔离副本中的合成系列。\n`);
     }
@@ -49,6 +59,8 @@ export async function drillManuscriptSource(outputDirectory) {
     if (state === 'full') {
       assert(html.includes('id="article-full"') && !html.includes('id="article-source"'));
       assert(html.includes('这是完全合成的接入演练'));
+      const cerulea = await readFile(join(site, 'dist/projects/cerulea/index.html'), 'utf8');
+      assert(decodeURI(cerulea).includes('/writing/articles/spectral-rendering/#3-蓝天的颜色'));
       assert(html.includes('class="katex"') && !html.includes('katex-error'));
       assert(html.includes('/writing-lab-assets/fixture-colour/original/'));
       assert(html.includes('/writing/fixture-colour-series/#chapters'));

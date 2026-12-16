@@ -95,6 +95,7 @@ async function buildCatalogue() {
   for (const author of authorArticles) {
     const source = manuscriptSources.find(source => source.id === author.data.manuscriptSourceId);
     if (!source || source.seriesId !== author.data.seriesId) throw new Error(`Unknown author source/series: ${author.id}`);
+    if (source.publicationKind !== author.data.publicationKind) throw new Error(`Publication version mismatch: ${author.id}`);
     const identity = manuscriptIdentity(source, author.data.chapter ?? author.data.sourcePath);
     if (identity.id !== author.id || identity.contentSourceId !== author.data.contentSourceId || !!source.localOnly !== !!author.data.localOnly) throw new Error(`Author identity mismatch: ${author.id}`);
     const parent = author.data.seriesId ? requireEntry(seriesById, author.data.seriesId, author.id) : undefined;

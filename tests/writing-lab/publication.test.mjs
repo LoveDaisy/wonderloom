@@ -47,7 +47,7 @@ test('production skips forbidden prose AND unique assets, removes a previously g
       rejected.push({ path, veto, marker, image: await readFile(join(source, chapter + '-fixture/img/test.svg')) });
     }
     let sha = commitFixture(source);
-    const sync = () => syncWritingLab({ sourceDirectory: source, expectedSha: sha, outputRoot });
+    const sync = () => syncWritingLab({ sourceDirectory: source, expectedSha: sha, outputRoot, trustedSources: [halo] });
     assert.equal((await sync()).articles.length, 1 + vetoes.length, 'establish removable stale output');
     for (const record of rejected) {
       const parsed = matter(await readFile(join(source, record.path), 'utf8'));

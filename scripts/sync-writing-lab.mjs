@@ -63,6 +63,8 @@ function validateRegistry(sources, localPreview) {
     for (const value of [source.id, source.seriesId, source.routePrefix, ...Object.values(source.routeOverrides ?? {}), ...Object.values(source.guideUpgrades ?? {}).flatMap(value => [value.routeId, value.sourceId]), ...entries.flatMap(([, entry]) => [entry.routeId, entry.sourceId, entry.guideSourceId])].filter(value => value !== undefined)) {
       if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value)) throw new Error(`Invalid source identifier: ${value}`);
     }
+    if (source.publicationKind !== undefined && source.publicationKind !== 'historical-publication') throw new Error('Invalid publication kind');
+    if (source.localOnly && source.publicationKind) throw new Error('Historical publications cannot use the private preview adapter');
     if (source.localOnly) {
       if (!localPreview || source.repository) throw new Error('Local-only sources require the isolated preview API and no public repository');
     } else {
@@ -137,7 +139,8 @@ export async function syncWritingLab({ sourceDirectory, expectedSha, checkouts =
         // Production vetoes run before identity, links or any asset reads.
         if (config.localOnly
           ? parsed.data.type !== 'directors-cut' || parsed.data.status !== 'preview'
-          : !isPublishedManuscript(parsed.data)) continue;
+          : !isPublishedManuscript(parsed.data, config.publicationKind)) continue;
+        if (config.publicationKind && (!/^[a-f0-9]{64}$/.test(parsed.data.snapshotDigest ?? '') || typeof parsed.data.historicalUpdated !== 'string' || !parsed.data.historicalUpdated.trim())) throw new Error('Historical publication lacks frozen snapshot provenance');
         if (config.standalone && !Object.hasOwn(config.standalone, path)) throw new Error(`Unregistered standalone manuscript: ${path}`);
         const chapter = config.seriesId ? chapterFrom(file, parsed.data) : undefined;
         const identityKey = chapter ?? path, title = parsed.content.match(/^#\s+(.+)$/m)?.[1]?.trim();
@@ -145,8 +148,9 @@ export async function syncWritingLab({ sourceDirectory, expectedSha, checkouts =
         local.push({ ...snapshot, file, path, raw: parsed.content, data: parsed.data, chapter, identityKey, ...manuscriptIdentity(config, identityKey), title });
       }
       if (config.seriesId) local.sort((a, b) => compareChapters(a.chapter, b.chapter));
-      if (config.standalone && Object.keys(config.standalone).some(path => !local.some(article => article.path === path))) throw new Error(`Missing standalone manuscript: ${config.id}`);
-      if (!local.length) throw new Error(`No published directors-cut manuscripts: ${config.id}`);
+      const selectionKind = config.localOnly ? 'preview directors-cut' : `published ${config.publicationKind ?? 'directors-cut'}`;
+      if (config.standalone && Object.keys(config.standalone).some(path => !local.some(article => article.path === path))) throw new Error(`Missing standalone manuscript: ${config.id} (${selectionKind})`);
+      if (!local.length) throw new Error(`No ${selectionKind} manuscripts: ${config.id}`);
       candidates.push(...local);
     }
     if (new Set(candidates.map(article => article.id)).size !== candidates.length) throw new Error('Duplicate author route');
@@ -216,10 +220,12 @@ export async function syncWritingLab({ sourceDirectory, expectedSha, checkouts =
         }
         let key; try { key = historicalKey(url); } catch { return undefined; }
         const route = historic.get(key), fragment = new URL(url).hash;
-        return route ? route + fragment : undefined;
+        // A link to this article's historical edition (e.g. an omitted figure)
+        // must not turn into a circular link to the edition missing that image.
+        return route && route !== `/writing/articles/${article.id}/` ? route + fragment : undefined;
       };
       let output = rewriteLinks(stripPublicationScaffolding(normalizeMathFences(article.raw)), resolveWiki, resolveExternal);
-      output = insertSectionNotes(output, sectionNotes[article.id]);
+      output = insertSectionNotes(output, sectionNotes[article.id] ?? config.sectionNotes?.[article.id]);
       const selection = selectManuscriptImages(output), images = selection.images, edits = [], resources = [];
       output = selection.markdown;
       for (const node of images) {
@@ -257,7 +263,7 @@ export async function syncWritingLab({ sourceDirectory, expectedSha, checkouts =
         await mkdir(dirname(join(stageRoots[2], localSourceUrl.replace('/writing-lab/', ''))), { recursive: true });
         await writeFile(join(stageRoots[2], localSourceUrl.replace('/writing-lab/', '')), git(['show', `${sourceSha}:${article.path}`], source, null));
       }
-      const record = { id: article.id, manuscriptSourceId: config.id, seriesId: config.seriesId, contentSourceId: article.contentSourceId, guideSourceId: config.guideUpgrades?.[article.chapter]?.sourceId ?? config.standalone?.[article.path]?.guideSourceId, chapter: article.chapter, localOnly: config.localOnly, title: article.title, historicalUrl: article.data.url, sourcePath: article.path, sourceDigest: hash(git(['show', `${sourceSha}:${article.path}`], source, null)), sourceUrl: config.localOnly ? localSourceUrl : `${config.repository}/blob/${sourceSha}/${article.path.split('/').map(encodeURIComponent).join('/')}`, sourceSha, summary, resources };
+      const record = { id: article.id, manuscriptSourceId: config.id, seriesId: config.seriesId, contentSourceId: article.contentSourceId, guideSourceId: config.guideUpgrades?.[article.chapter]?.sourceId ?? config.standalone?.[article.path]?.guideSourceId, chapter: article.chapter, localOnly: config.localOnly, title: article.title, ...(config.publicationKind ? { publicationKind: config.publicationKind, historicalSnapshotDigest: article.data.snapshotDigest, historicalUpdated: article.data.historicalUpdated } : {}), historicalUrl: article.data.url, sourcePath: article.path, sourceDigest: hash(git(['show', `${sourceSha}:${article.path}`], source, null)), sourceUrl: config.localOnly ? localSourceUrl : `${config.repository}/blob/${sourceSha}/${article.path.split('/').map(encodeURIComponent).join('/')}`, sourceSha, summary, resources };
       manifest.articles.push(record);
       const frontmatter = Object.entries(record).filter(([, value]) => value !== undefined).map(([key, value]) => `${key}: ${JSON.stringify(value)}`).join('\n');
       await writeFile(join(stageRoots[0], 'articles', `${article.id}.md`), `---\n${frontmatter}\n---\n${output}`);

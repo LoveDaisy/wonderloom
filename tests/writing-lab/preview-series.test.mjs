@@ -29,7 +29,7 @@ test('explicit private selection previews vetoed candidates as an ordered series
     const revision = commitFixture(input);
     // In-progress working prose is deliberately not the selected commit.
     await writeFile(join(input, documents[0].path), '# UNFINISHED WORKING COPY');
-    const result = await previewManuscripts({ checkouts: { 'ice-halos': { directory: halo, sha: haloSha } }, sources: [{ id: 'fixture-preview-series', directory: input, revision, series: { id: 'fixture-colour-series', title: 'Synthetic series', question: 'Synthetic?', summary: 'Synthetic.', topic: 'Synthetic', media: 'spectrum', readingNote: 'Synthetic only.' }, documents }] }, join(root, 'preview'), { verify: false });
+    const result = await previewManuscripts({ checkouts: { 'ice-halos': { directory: halo, sha: haloSha } }, sources: [{ id: 'fixture-preview-series', directory: input, revision, series: { id: 'fixture-colour-series', title: 'Synthetic series', question: 'Synthetic?', summary: 'Synthetic.', topic: 'Synthetic', media: 'spectrum', readingNote: 'Synthetic only.' }, documents }] }, join(root, 'preview'), { verify: false, registeredSources: [manuscriptSources[0]] });
     const articles = result.manifest.articles.filter(article => article.localOnly);
     assert.deepEqual(articles.map(article => [article.id, article.contentSourceId, article.guideSourceId, article.chapter, article.seriesId]), routes.map((route, index) => [route, route, route, String(index + 1), 'fixture-colour-series']));
     for (const [index, article] of articles.entries()) {

@@ -11,6 +11,7 @@ const args = process.argv.slice(2);
 assert(args.length === 2 && args[0] === '--output', 'Usage: npm run test:preview -- --output <new-external-directory>');
 const root = resolve(args[1]);
 await mkdir(root);
+const initialRegistry = structuredClone(manuscriptSources);
 const halo = manuscriptSources.find(source => source.id === 'ice-halos');
 const haloDir = join(root, 'halo');
 const haloSha = await createSource(haloDir, halo, ['0', '03', '6', '8.1'].map(chapter => ({ chapter, name: `合成冰晕${chapter}`, title: `合成冰晕${chapter}`, url: `https://example.test/halo/${chapter}`, body: '合成冰晕正文。\n\n## 合成小节\n\n正文 $x_i$。' })));
@@ -25,7 +26,7 @@ const preview = await previewManuscripts({ checkouts: { [halo.id]: { directory: 
     { afterSection: '4 彩虹的颜色', paragraphs: ['合成单篇入口。'], href: '/writing/articles/fixture-single/', label: '读独立单篇' },
   ] }] },
   { id: 'fixture-preview-single', directory: input, documents: [{ path: 'single.md', routeId: 'fixture-single', historicalUrl: 'https://example.test/single' }] },
-] }, join(root, 'preview'));
+] }, join(root, 'preview'), { registeredSources: [halo] });
 const html = await readFile(join(preview.site, 'dist/writing/articles/spectral-rendering/index.html'), 'utf8');
 const single = await readFile(join(preview.site, 'dist/writing/articles/fixture-single/index.html'), 'utf8');
 const project = await readFile(join(preview.site, 'dist/projects/cerulea/index.html'), 'utf8');
@@ -39,5 +40,5 @@ assert(!single.includes('article-series-return') && !single.includes('article-pa
 assert(preview.manifest.articles.every(article => article.manuscriptSourceId === 'ice-halos' || !article.chapter && !article.seriesId));
 assert.equal(preview.evidence.inputs[0].images.length, 1);
 assert.equal(preview.evidence.inputs[0].omittedImages.length, 1);
-assert.deepEqual(manuscriptSources.map(source => source.id), ['ice-halos']);
+assert.deepEqual(manuscriptSources, initialRegistry);
 console.log('Synthetic standalone/guide-upgrade/section-note/local-only preview passed.');

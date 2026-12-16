@@ -15,7 +15,7 @@ const project = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 const git = (cwd, args, encoding = 'utf8') => execFileSync('git', ['-c', 'core.hooksPath=/dev/null', '-c', 'commit.gpgsign=false', ...args], { cwd, encoding, maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } });
 
-export async function previewManuscripts(config, outputDirectory, { verify = true } = {}) {
+export async function previewManuscripts(config, outputDirectory, { verify = true, registeredSources = manuscriptSources } = {}) {
   const root = resolve(outputDirectory);
   const port = config.port ?? 4327;
   assert(Number.isInteger(port) && port >= 1024 && port <= 65535, 'Invalid preview port');
@@ -26,7 +26,7 @@ export async function previewManuscripts(config, outputDirectory, { verify = tru
   await mkdir(site);
   await writeFile(join(site, '.wonderloom-local-preview'), 'local-only\n');
   const evidence = { localOnly: true, inputs: [], commands: [], sources: [] };
-  const trustedSources = [...manuscriptSources], previewSeries = [];
+  const trustedSources = [...registeredSources], previewSeries = [];
   const checkouts = { ...(config.checkouts ?? {}) }, sectionNotes = {}, linkedInputs = new Map();
   assert(config.sources?.length, 'No explicit preview sources');
   for (const specification of config.sources) {
@@ -141,8 +141,11 @@ export async function previewManuscripts(config, outputDirectory, { verify = tru
     trustedSources.push({ id: specification.id, routePrefix: specification.id, localOnly: true, inputRevision: revision ?? evidence.inputs.filter(record => record.sourceId === specification.id).map(record => record.sha256).join(','), ...(specification.series ? { seriesId: specification.series.id, aliases: specification.series.aliases ?? [], guideUpgrades, routeOverrides } : { standalone }) });
     checkouts[specification.id] = { directory: snapshot, sha };
   }
+  const omittedSeries = manuscriptSources
+    .filter(source => source.seriesId && !registeredSources.some(active => active.seriesId === source.seriesId))
+    .map(source => `src/content/series/${source.seriesId}.md`);
   for (const path of ['src', 'scripts', 'tests', 'docs', 'public', 'package.json', 'package-lock.json', 'astro.config.mjs', 'tsconfig.json', '.nvmrc']) {
-    await cp(join(project, path), join(site, path), { recursive: true, filter: path => !['src/generated', 'public/writing-lab', 'public/writing-lab-assets'].some(excluded => path === join(project, excluded)) });
+    await cp(join(project, path), join(site, path), { recursive: true, filter: path => ![...omittedSeries, 'src/generated', 'public/writing-lab', 'public/writing-lab-assets'].some(excluded => path === join(project, excluded)) });
   }
   for (const series of previewSeries) {
     const { id, aliases, ...metadata } = series;
@@ -156,7 +159,7 @@ export async function previewManuscripts(config, outputDirectory, { verify = tru
   await symlink(join(project, 'node_modules'), join(site, 'node_modules'), 'dir');
   // Only this disposable copy sees local-only sources. Production CLI rejects them.
   const registry = join(site, 'src/data/manuscript-sources.ts');
-  await writeFile(registry, `${await readFile(registry, 'utf8')}\n// Local-only preview; not publishable.\nmanuscriptSources.push(${trustedSources.filter(source => source.localOnly).map(source => JSON.stringify(source, null, 2)).join(',\n')});\n`);
+  await writeFile(registry, `${await readFile(registry, 'utf8')}\n// Disposable preview only: replace the entire registry with the selected registered and local-only sources; not publishable.\nmanuscriptSources.splice(0, manuscriptSources.length, ...(${JSON.stringify(trustedSources, null, 2)} satisfies ManuscriptSource[]));\n`);
   const manifest = await syncWritingLab({ checkouts, trustedSources, outputRoot: site, localPreview: true, sectionNotes });
   evidence.sources = manifest.sources;
   for (const [url, bytes] of linkedInputs) {

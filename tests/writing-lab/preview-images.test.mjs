@@ -19,7 +19,7 @@ async function fixture(body, run, linkOnlyImages) {
     const sha = await createSource(halo, manuscriptSources[0], [{ body: 'Synthetic halo.' }]);
     await createSource(input, { repository: 'https://example.test/synthetic-input' }, [{ body }]);
     const config = { checkouts: { 'ice-halos': { directory: halo, sha } }, sources: [{ id: 'fixture-images', directory: input, documents: [{ path: '03-fixture/相同文件名.md', routeId: 'fixture-images', historicalUrl: 'https://example.test/images', linkOnlyImages }] }] };
-    await run(() => previewManuscripts(config, join(root, 'preview'), { verify: false }), input, config);
+    await run(() => previewManuscripts(config, join(root, 'preview'), { verify: false, registeredSources: [manuscriptSources[0]] }), input, config);
   } finally { await rm(root, { recursive: true, force: true }); }
 }
 
@@ -30,6 +30,10 @@ test('preview copies an image visible only after historical math normalization',
     assert.equal(article.resources.length, 1);
     assert.equal(result.evidence.inputs[0].images.length, 1);
     assert.deepEqual(await readFile(join(result.root, 'source-fixture-images/03-fixture/img/test.svg')), await readFile(join(result.site, 'public', article.resources[0].original)));
+    const registry = await readFile(join(result.site, 'src/data/manuscript-sources.ts'), 'utf8');
+    assert(registry.includes('// Disposable preview only: replace the entire registry with the selected registered and local-only sources; not publishable.'));
+    assert(registry.includes('manuscriptSources.splice(0, manuscriptSources.length,'));
+    assert.deepEqual(result.manifest.sources.map(source => source.id), ['ice-halos', 'fixture-images']);
   });
 });
 
