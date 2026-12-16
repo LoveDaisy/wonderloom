@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import matter from 'gray-matter';
 import { digest, prepareHistoricalPublication, restoreHistoricalBody } from '../../scripts/prepare-historical-publication.mjs';
-import { drillHistoricalPublication, verifyHistoricalPackages } from '../../scripts/drill-historical-publication.mjs';
+import { verifyHistoricalPackages } from '../../scripts/verify-historical-packages.mjs';
 import { isPublishedManuscript } from '../../scripts/lib/writing-lab/publication.mjs';
 import { syncWritingLab } from '../../scripts/sync-writing-lab.mjs';
 import { manuscriptSources } from '../../src/data/manuscript-sources.ts';
@@ -42,7 +42,6 @@ test('changed snapshots, images, symlinks, and candidates fail closed; no COMPLE
   const run = (suffix, r = recipe) => prepareHistoricalPublication({ recipe: r, snapshots, output: join(root, suffix) });
   const forbidden = new URL('../../public/must-not-create-publication-audit', import.meta.url).pathname;
   await assert.rejects(prepareHistoricalPublication({ recipe, snapshots, output: forbidden }), /outside the delivery tree/);
-  await assert.rejects(drillHistoricalPublication({ output: forbidden }), /outside the delivery tree/);
   const escaping = structuredClone(recipe); escaping.articles[0].output = '../escape.md';
   await assert.rejects(run('escape', escaping), /Unsafe publication output/);
   await writeFile(join(snapshots, 'articles/snapshot.md'), raw + 'private addition');

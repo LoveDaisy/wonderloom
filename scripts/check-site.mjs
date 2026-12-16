@@ -10,6 +10,10 @@ import { projectOrder } from '../src/data/projects.ts';
 import { writingGroups } from '../src/data/writing.ts';
 import { sourceById, withChapterSources } from '../src/data/content-sources.ts';
 import { compareChapters } from '../src/data/article-identities.ts';
+import { parseMarkdown } from './lib/writing-lab/convert.mjs';
+import { visit } from 'unist-util-visit';
+import katex from 'katex';
+import { mathOptions } from './lib/writing-lab/math-options.mjs';
 
 // Read the independent build output against its source declarations. Editorial
 // text, catalogue membership and image bytes are not frozen engineering contracts.
@@ -91,6 +95,9 @@ for (const file of pages) {
   const name = relative(root, file);
   assert.equal((html.match(/<h1(?:\s|>)/g) ?? []).length, 1, `${name}: expected exactly one h1`);
   assert(!html.includes('/Users/') && !html.includes('![['), `${name}: local path or wiki image leak`);
+  assert(!/href=["'][^"']*link\.zhihu\.com/i.test(html), `${name}: platform redirect remains`);
+  assert(!/href=["'][^"']*(?:zhihu\.com\/column\/|zhuanlan\.zhihu\.com\/(?:OpticPhantasm)?["'])/.test(html), `${name}: platform column portal remains`);
+  assert(!/知乎发表版本|查看作者源稿|查看历史公开版输入|非导演剪辑版/.test(html), `${name}: version portal remains`);
   assert(/<html[^>]*lang="zh-CN"/.test(html), `${name}: missing language`);
   assert(/<body\b[^>]*class="[^"]*\bsite\b[^"]*"/.test(html) && /<main id="main"/.test(html), `${name}: production page must use the shared site layout`);
   assert(!/href="\/directions\//.test(html), `${name}: production navigation must not enter a retired route`);
@@ -232,10 +239,10 @@ for (const [index, group] of writingGroups.entries()) {
   const rows = [...entries.matchAll(/<li data-reading-state="([^"]+)">([\s\S]*?)<\/li>/g)];
   assert.equal(rows.length, group.ids.length, `${group.title}: reading states missing`);
   rows.forEach(([, state, row], index) => {
-    const hosted = authorsById.has(group.ids[index].split(':')[1]);
+    const hosted = authorsById.has(group.ids[index].split(':')[1]) || guides.find(guide => guide.id === group.ids[index].split(':')[1])?.data.fullText;
     assert.equal(state, hosted ? 'full' : 'guide', 'writing: reading state differs from availability');
     const action = htmlText(row.match(/<a class="loom-entry-action"[^>]*>([\s\S]*?)<\/a>/)?.[1] ?? '');
-    assert(hosted ? /全文/.test(action) && !/知乎/.test(action) : /导读/.test(action) && /知乎/.test(action), 'writing: action must distinguish hosted text from external guide');
+    assert(hosted ? /全文/.test(action) && !/知乎/.test(action) : /导读/.test(action) && /来源/.test(action), 'writing: action must distinguish hosted text from external guide');
   });
 }
 function chaptersFor(entry) {
@@ -326,11 +333,22 @@ for (const id of new Set([...guides.map(guide => guide.id), ...authors.map(autho
   const html = await page(workUrl(`article:${id}`));
   const author = authorsById.get(id);
   const guide = guides.find(guide => guide.id === id);
-  if (guide) assert(section(html, 'article-guide'), `${id}: article guide missing`);
+  const siteFull = guide?.data.fullText;
+  if (guide && !siteFull) assert(section(html, 'article-guide'), `${id}: article guide missing`);
   const external = section(html, 'article-source');
-  if (author) {
+  if (author || siteFull) {
     assert(html.includes('id="article-full"'), `${id}: local full text missing`);
     const prose = html.match(/<article class="article-prose">[\s\S]*?<\/article>/)?.[0] ?? '';
+    if (siteFull) {
+      const document = matter(await readFile(join(project, 'src/content/articles', `${id}.md`), 'utf8'));
+      assert(prose.length > document.content.length / 2, `${id}: full article truncated`);
+      assert.equal((prose.match(/<figure>/g) ?? []).length, (document.content.match(/<figure>/g) ?? []).length, `${id}: article figure lost`);
+      const math = [];
+      visit(parseMarkdown(document.content), node => { if (['math', 'inlineMath'].includes(node.type)) math.push(node); });
+      for (const node of math) katex.renderToString(node.value, { ...mathOptions, displayMode: node.type === 'math', throwOnError: true });
+      assert.equal((prose.match(/<annotation encoding="application\/x-tex">/g) ?? []).length, math.length, `${id}: article formula lost`);
+      assert(!/知乎|zhihu\.com|未收录|缺图|待补|导演剪辑|历史公开版|migration_candidate|publish:\s*false/.test(prose), `${id}: article platform or scaffolding leaked`);
+    }
     const headings = [...prose.matchAll(/<h([1-6])\b[^>]*\bid="([^"]+)"/g)];
     if (headings.length) {
       const expectedToc = headings.filter(([, depth]) => Number(depth) <= 3).map(([, , slug]) => `#${decode(slug)}`);
@@ -339,12 +357,13 @@ for (const id of new Set([...guides.map(guide => guide.id), ...authors.map(autho
       assert(desktop && mobile, `${id}: article TOC missing`);
       for (const toc of [desktop, mobile]) assert.deepEqual(links(toc), expectedToc, `${id}: article TOC differs from headings`);
     }
-    for (const resource of author.resources) assert(links(prose).includes(resource.original), `${id}: manuscript original-image link missing`);
+    for (const resource of author?.resources ?? []) assert(links(prose).includes(resource.original), `${id}: manuscript original-image link missing`);
     assert(!prose.includes('附：成稿前提纲存档'), `${id}: conversion scaffolding leaked`);
     assert(!external && !html.includes('完整文章仍发布在知乎'), `${id}: full text must not claim external-only publication`);
     const sourceLine = html.match(/<p class="article-source-line">[\s\S]*?<\/p>/)?.[0] ?? '';
-    assert.deepEqual(links(sourceLine), [author.historicalUrl, author.sourceUrl].filter(Boolean), `${id}: author source boundary differs from manifest`);
-    if (author.seriesId) assert(links(html).includes(`/writing/${author.seriesId}/#chapters`), `${id}: return-to-series link missing`);
+    assert.deepEqual(links(sourceLine), [], `${id}: version portal remains`);
+    const seriesId = author?.seriesId ?? guide?.data.seriesId;
+    if (seriesId) assert(links(html).includes(`/writing/${seriesId}/#chapters`), `${id}: return-to-series link missing`);
     else {
       assert(!html.includes('article-series-return') && !html.includes('article-pagination'), `${id}: standalone must not invent series/chapter navigation`);
       assert(html.includes('href="/writing/"'), `${id}: standalone has no writing index return`);
@@ -356,12 +375,13 @@ for (const id of new Set([...guides.map(guide => guide.id), ...authors.map(autho
     }
   } else {
     assert(!html.includes('id="article-full"'), `${id}: external guide must not claim local full text`);
-    assert(external.includes('本站提供编辑导读；完整文章仍发布在知乎。'), `${id}: external source boundary missing`);
+    assert(external.includes('本站提供编辑导读；完整文章仍发布在原出处。'), `${id}: external source boundary missing`);
     assert.deepEqual(links(external), [sources.get(guide.data.sourceId)?.url], `${id}: external source link differs from content`);
   }
   const direct = relations.some(relation => relation.from === `article:${id}` || relation.to === `article:${id}`);
-  const relationId = author?.seriesId && !direct ? `series:${author.seriesId}` : `article:${id}`;
-  if (author && !direct && relations.some(relation => relation.from === relationId || relation.to === relationId)) assert(section(html, 'related-works'), `${id}: series continuation missing`);
+  const parentSeriesId = author?.seriesId ?? guide?.data.seriesId;
+  const relationId = parentSeriesId && !direct ? `series:${parentSeriesId}` : `article:${id}`;
+  if ((author || siteFull) && !direct && relations.some(relation => relation.from === relationId || relation.to === relationId)) assert(section(html, 'related-works'), `${id}: series continuation missing`);
   assertRelations(html, relationId);
   if (relationId === `article:${id}`) assertArticleLoom(html, relationId);
   else assert(!section(html, 'related-works').includes('data-article-loom'), `${id}: borrowed series relations must not be plotted as article edges`);

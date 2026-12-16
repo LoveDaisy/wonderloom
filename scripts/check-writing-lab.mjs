@@ -62,7 +62,8 @@ for (const article of manifest.articles) {
   for (const [type, value] of math(parsed.content)) {
     assert.doesNotThrow(() => katex.renderToString(value, { ...mathOptions, displayMode: type === 'math', throwOnError: true }), `${article.id}: unsupported TeX`);
   }
-  assert(html.includes(encodeURI(article.sourceUrl)) || html.includes(article.sourceUrl), `${article.id}: missing source link`);
+  // Provenance stays in the generated manifest/source.json; templates have no version portals.
+  assert(!html.includes('知乎发表版本') && !html.includes('查看作者源稿') && !html.includes('查看历史公开版输入'), `${article.id}: version portal leaked`);
   const directory = checkouts[source.id]?.directory;
   if (directory) {
     const original = await readFile(join(directory, article.sourcePath));

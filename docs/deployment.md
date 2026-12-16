@@ -14,7 +14,7 @@ PR 不上传生产 artifact，也不会部署。PR 的旧检查可被同一 PR �
 
 ### Writing-Lab 作者稿刷新
 
-检查 job 的 `checkout-manuscript-sources.mjs` 只读检出来源准入表中的全部 HTTPS GitHub 仓（含 LFS），各仓只解析一次 `main`，按取得的固定 SHA 检出；生成 `WRITING_LAB_CHECKOUTS` 成对目录/SHA，交给 check/build/test:site。当前来源为 LoveDaisy 下的 `ice_halo_notes`、`colour-history` 和 `rainbow-history`。正文、资源和 `public/writing-lab/source.json.sources[]` 必须共享每源 SHA；任一转换、资源校验、测试或构建失败都会阻止 artifact 上传，线上上一次成功版本保持不变。历史公开版的核验和接入见[发布边界](historical-colour-publication.md)。
+检查 job 的 `checkout-manuscript-sources.mjs` 只读检出来源准入表中的全部 HTTPS GitHub 仓（含 LFS），各仓只解析一次 `main`，按取得的固定 SHA 检出；生成 `WRITING_LAB_CHECKOUTS` 成对目录/SHA，交给 check/build/test:site。当前同步来源为 LoveDaisy 下的 `ice_halo_notes`；六篇色彩正式稿与所需公开配图随站点提交，不再从历史包刷新。正文、资源和 `public/writing-lab/source.json.sources[]` 必须共享每源 SHA；任一转换、资源校验、测试或构建失败都会阻止 artifact 上传，线上上一次成功版本保持不变。正式稿边界与新计算条件见[色彩文章](colour-publication.md)，历史包仅保留归档核验。
 
 源仓可安装 [`ops/writing-lab/notify-wonderloom.yml`](../ops/writing-lab/notify-wonderloom.yml)：在源仓的 `main` 推送后向本仓 `pages.yml` 发送 `workflow_dispatch`。在源仓 Actions secret 中设置 `WONDERLOOM_DISPATCH_TOKEN`，它应是**仅**针对 `LoveDaisy/wonderloom` 的细粒度 PAT 或 GitHub App 凭据，并只有 `Actions: write`（Metadata 自动只读）。不要复制本机 `gh` token，也不要在日志或聊天中粘贴密钥。撤销刷新权限时删除该 secret；通知失败可从 wonderloom 的 Actions 页面在 `main` 手动重跑。
 

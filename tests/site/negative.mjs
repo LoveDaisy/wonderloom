@@ -36,7 +36,7 @@ try {
   await mkdir(local('scripts'), { recursive: true });
   await mkdir(local('src/generated/writing-lab'), { recursive: true });
   await symlink(original('node_modules').pathname, local('node_modules'), 'dir');
-  for (const path of ['dist', 'src/data', 'src/content', 'src/styles']) await cp(original(path), local(path), { recursive: true });
+  for (const path of ['dist', 'src/data', 'src/content', 'src/styles', 'scripts/lib']) await cp(original(path), local(path), { recursive: true });
   for (const path of ['package.json', 'src/generated/writing-lab/manifest.json', 'scripts/check-site.mjs', 'scripts/check-design-tokens.mjs']) await cp(original(path), local(path));
   const baseline = check();
   assert.equal(baseline.status, 0, baseline.stderr);
@@ -71,6 +71,15 @@ try {
   await mustReject('dist/writing/index.html', /(<span class="loom-series-status">单篇探索<\/span>)/, /single exploration must not use tally strip/, '<span class="cy-ticks" aria-hidden="true"><i></i></span>$1');
   await mustReject('dist/projects/index.html', /<article class="loom-project-row"[\s\S]*?<\/article>/, /visible project identities\/order changed/);
   const localLoom = 'dist/writing/articles/spectral-rendering/index.html';
+  const fullSiteArticle = matter(await readFile(local('src/content/articles/spectral-rendering.md'), 'utf8')).data.fullText;
+  if (fullSiteArticle) {
+    await mustReject(localLoom, / id="article-full"/, /local full text missing/);
+    await mustReject(localLoom, /<figure>[\s\S]*?<\/figure>/, /article figure lost/);
+    await mustReject(localLoom, /<annotation encoding="application\/x-tex">[\s\S]*?<\/annotation>/, /article formula lost/);
+    await mustReject(localLoom, /(<article class="article-prose">)/, /article platform or scaffolding leaked/, '$1<a href="https://zhuanlan.zhihu.com/p/24312022">阅读全文</a>');
+  }
+  await mustReject('dist/about/index.html', /(<main id="main"[^>]*>)/, /platform redirect remains/, '$1<a href="https://link.zhihu.com/?target=https%3A%2F%2Fexample.test">Reference</a>');
+  await mustReject('dist/about/index.html', /(<main id="main"[^>]*>)/, /platform column portal remains/, '$1<a href="https://www.zhihu.com/column/OpticPhantasm">Column</a>');
   await mustReject(localLoom, /(<li data-relation="[^"]+"[^>]*>[\s\S]*?<p>)[\s\S]*?<\/p>/, /full relationship explanation changed/, '$1Truncated reason</p>');
   await mustReject(localLoom, /(<div class="ar-row"[^>]*data-station=")\d+/, /real local station changed/, '$199');
   await mustReject(localLoom, /(<div class="ar-row" data-id=")[^"]+/, /local loom includes missing or unrelated works/, '$1project:lumice-integral');
@@ -79,10 +88,11 @@ try {
   const manifestPath = local('src/generated/writing-lab/manifest.json');
   const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
   const articleFiles = await readdir(local('src/content/articles'));
-  const externalId = articleFiles.map(file => file.replace(/\.md$/, '')).find(id => !manifest.articles.some(article => article.id === id));
+  const articleEntries = await Promise.all(articleFiles.map(async file => ({ id: file.replace(/\.md$/, ''), data: matter(await readFile(local(`src/content/articles/${file}`), 'utf8')).data })));
+  const externalId = articleEntries.find(entry => !entry.data.fullText && !manifest.articles.some(article => article.id === entry.id)).id;
   const externalPage = `dist/writing/articles/${externalId}/index.html`;
   await mustReject(externalPage, / id="article-guide"/, /article guide missing/);
-  await mustReject(externalPage, /本站提供编辑导读；完整文章仍发布在知乎。/, /external source boundary missing/);
+  await mustReject(externalPage, /本站提供编辑导读；完整文章仍发布在原出处。/, /external source boundary missing/);
   await mustReject(externalPage, /(<section[^>]*id="article-source"[\s\S]*?<a href=")[^"]+/, /external source link differs from content/, '$1https://example.invalid/other-source');
   const author = manifest.articles.find(article => !articleFiles.includes(`${article.id}.md`));
   const authorPage = `dist/writing/articles/${author.id}/index.html`;
@@ -91,7 +101,7 @@ try {
   await mustReject(`dist/writing/articles/${fallbackAuthor.id}/index.html`, /<section\b[^>]*id="related-works"[\s\S]*?<\/section>/, /series continuation missing/);
   await mustReject(`dist/writing/articles/${fallbackAuthor.id}/index.html`, /(<a\b[^>]*data-work-id=")[^"]+/, /direct relationships differ from data/, '$1project:wrong');
   await mustReject(authorPage, / id="article-full"/, /local full text missing/);
-  await mustReject(authorPage, /(<p class="article-source-line">)[\s\S]*?<\/p>/, /author source boundary differs from manifest/, '$1</p>');
+  await mustReject(authorPage, /(<article class="article-prose">)/, /version portal remains/, '$1<a href="https://example.test/">查看作者源稿</a>');
   const withToc = (await Promise.all(manifest.articles.map(async article => ({ id: article.id, html: await readFile(local(`dist/writing/articles/${article.id}/index.html`), 'utf8') })))).find(article => article.html.includes('class="article-toc article-toc-desktop"'));
   if (withToc) await mustReject(`dist/writing/articles/${withToc.id}/index.html`, /<nav class="article-toc article-toc-desktop"[\s\S]*?<\/nav>/, /article TOC missing/);
   if (author.resources.length) await mustReject(authorPage, /<a href="\/writing-lab-assets\/(?:[^/]+\/)?original\/[^"]+">[\s\S]*?<\/a>/, /original-image link missing/);

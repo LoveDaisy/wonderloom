@@ -25,7 +25,7 @@ export async function drillManuscriptSource(outputDirectory) {
   const spectral = contentSources.find(entry => entry.id === 'spectral-rendering');
   const colourSha = await createSource(colourDir, colourFixtureSource, [{
     title: spectral.title, url: spectralUrl, imageColour: '#b5412f',
-    body: fixtureBody + '\n## 3 蓝天的颜色\n\n合成回链目标。\n',
+    body: fixtureBody + '\n## 2 黑体辐射的颜色\n\n合成黑体目标。\n\n## 3 蓝天的颜色\n\n合成回链目标。\n\n## 4 彩虹的颜色\n\n合成彩虹目标。\n',
   }]);
   const evidence = { synthetic: true, haloSha, colourSha, states: {} };
   for (const state of ['guide', 'full']) {
@@ -38,6 +38,7 @@ export async function drillManuscriptSource(outputDirectory) {
       await cp(join(project, path), join(site, path), { recursive: true, filter: path => ![...omittedSeries, 'src/generated', 'public/writing-lab', 'public/writing-lab-assets'].some(excluded => path === join(project, excluded)) });
     }
     await symlink(join(project, 'node_modules'), join(site, 'node_modules'), 'dir');
+    await writeFile(join(site, 'src/content/articles/spectral-rendering.md'), '---\nsourceId: spectral-rendering\nsummary: 合成导读。\n---\n这是合成导读，非正式正文。\n\n## 2 黑体辐射的颜色\n\n合成黑体目标。\n\n## 3 蓝天的颜色\n\n合成蓝天目标。\n\n## 4 彩虹的颜色\n\n合成彩虹目标。\n');
     const checkouts = { [halo.id]: { directory: haloDir, sha: haloSha } };
     const registry = join(site, 'src/data/manuscript-sources.ts');
     const selected = state === 'full' ? [halo, colourFixtureSource] : [halo];
@@ -55,7 +56,8 @@ export async function drillManuscriptSource(outputDirectory) {
     const html = await readFile(join(site, 'dist/writing/articles/spectral-rendering/index.html'), 'utf8');
     const writing = await readFile(join(site, 'dist/writing/index.html'), 'utf8');
     assert(html.includes('id="article-guide"'), 'original guide was lost');
-    assert(html.includes('https://zhuanlan.zhihu.com/p/24312022'), 'historical URL was lost');
+    const generated = JSON.parse(await readFile(join(site, 'src/generated/writing-lab/manifest.json'), 'utf8'));
+    if (state === 'full') assert(generated.articles.find(article => article.id === 'spectral-rendering').historicalUrl === spectralUrl, 'historical provenance was lost');
     if (state === 'full') {
       assert(html.includes('id="article-full"') && !html.includes('id="article-source"'));
       assert(html.includes('这是完全合成的接入演练'));

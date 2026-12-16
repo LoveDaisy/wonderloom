@@ -18,6 +18,7 @@ export const contentSources: SourceRecord[] = [
   { id: 'color-space-basics', title: '色彩空间基础', url: 'https://zhuanlan.zhihu.com/p/24214731' },
   { id: 'color-space-conversion', title: '色彩空间表示与转换', url: 'https://zhuanlan.zhihu.com/p/24281841' },
   { id: 'spectral-rendering', title: '光谱渲染的几个例子', url: 'https://zhuanlan.zhihu.com/p/24312022' },
+  { id: 'mie-rainbow', title: '用米氏散射计算彩虹颜色', url: 'https://zhuanlan.zhihu.com/p/570602471' },
   { id: 'white-balance', title: '色温、白平衡与色彩恒常性', url: 'https://zhuanlan.zhihu.com/p/27165715' },
   { id: 'camera-colour', title: '光线与数学的魔法：相机拍到的照片颜色是怎么和人眼看到的结果吻合的？', url: 'https://zhuanlan.zhihu.com/p/417012666' },
 ];

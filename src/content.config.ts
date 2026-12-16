@@ -51,6 +51,14 @@ const articles = defineCollection({
   schema: z.object({
     sourceId: z.string(),
     summary: z.string(),
+    // Site-edited publications have one authoritative body here, not in a feed.
+    fullText: z.literal(true).optional(),
+    title: z.string().optional(),
+    revised: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    seriesId: reference('series').optional(),
+  }).superRefine((value, context) => {
+    if (value.fullText && (!value.title || !value.revised)) context.addIssue({ code: 'custom', message: 'Full article requires title and revision date' });
+    if (!value.fullText && (value.title || value.revised || value.seriesId)) context.addIssue({ code: 'custom', message: 'Publication fields require full text' });
   }),
 });
 

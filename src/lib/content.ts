@@ -100,6 +100,7 @@ async function buildCatalogue() {
     if (identity.id !== author.id || identity.contentSourceId !== author.data.contentSourceId || !!source.localOnly !== !!author.data.localOnly) throw new Error(`Author identity mismatch: ${author.id}`);
     const parent = author.data.seriesId ? requireEntry(seriesById, author.data.seriesId, author.id) : undefined;
     const guide = articlesById.get(author.id);
+    if (guide?.data.fullText) throw new Error(`Duplicate editable article: ${author.id}`);
     if (guide) {
       const historical = sourceById.get(guide.data.sourceId);
       if (author.data.contentSourceId !== guide.data.sourceId || (historical && (author.data.guideSourceId !== guide.data.sourceId || historical.url !== author.data.historicalUrl))) throw new Error(`Author guide identity mismatch: ${author.id}`);
@@ -116,10 +117,16 @@ async function buildCatalogue() {
   }
   for (const entry of projects) for (const ref of entry.data.relatedSeries) requireEntry(seriesById, ref.id, entry.id);
   if (new Set(articles.map(entry => entry.data.sourceId)).size !== articles.length) throw new Error('Articles: duplicate source ID');
-  for (const entry of articles) requireEntry(sourceByIdMerged, entry.data.sourceId, entry.id);
+  for (const entry of articles) {
+    requireEntry(sourceByIdMerged, entry.data.sourceId, entry.id);
+    if (entry.data.seriesId) {
+      const parent = requireEntry(seriesById, entry.data.seriesId.id, entry.id);
+      if (!parent.data.chapters.some(chapter => chapter.sourceId === entry.data.sourceId)) throw new Error(`Article absent from series: ${entry.id}`);
+    }
+  }
   const authorByRoute = new Map(authorArticles.map((entry) => [entry.id, entry]));
   const works = [
-    ...articles.filter((entry) => !authorByRoute.has(entry.id)).map<CatalogueWork>((entry) => ({ id: `article:${entry.id}` as WorkId, kind: '文章', title: sourceTitle(entry.data.sourceId, entry.id), summary: entry.data.summary, href: articleUrl(entry), topics: workTopics(`article:${entry.id}` as WorkId).map(topic => topic.id) })),
+    ...articles.filter((entry) => !authorByRoute.has(entry.id)).map<CatalogueWork>((entry) => ({ id: `article:${entry.id}` as WorkId, kind: '文章', title: entry.data.title ?? sourceTitle(entry.data.sourceId, entry.id), summary: entry.data.summary, href: articleUrl(entry), topics: workTopics(`article:${entry.id}` as WorkId).map(topic => topic.id) })),
     ...authorArticles.map<CatalogueWork>((entry) => ({ id: `article:${entry.id}` as WorkId, kind: '文章', title: entry.data.title, summary: articles.find((guide) => guide.id === entry.id)?.data.summary ?? authorArticleDescription(entry), href: articleUrl(entry), topics: workTopics(`article:${entry.id}` as WorkId).map(topic => topic.id) })),
     ...series.map<CatalogueWork>((entry) => ({ id: `series:${entry.id}`, kind: '系列', title: entry.data.title, summary: entry.data.summary, href: seriesUrl(entry), topics: workTopics(`series:${entry.id}`).map(topic => topic.id) })),
     ...projects.map<CatalogueWork>((entry) => ({ id: `project:${entry.id}`, kind: '项目', title: entry.data.title, summary: entry.data.summary, href: projectUrl(entry), topics: workTopics(`project:${entry.id}`).map(topic => topic.id) })),
@@ -146,5 +153,5 @@ export function seriesChapters(entry: CollectionEntry<'series'>, authorArticles:
 export function resolveSourceChapter(chapter: { label: string; sourceId: string }, context: string, articles: CollectionEntry<'articles'>[]): SourceRecord & { label: string; href: string; internal: boolean } {
   const source = requireSource(chapter.sourceId, context);
   const guide = articles.find(entry => entry.data.sourceId === chapter.sourceId);
-  return { ...source, label: chapter.label, href: guide ? articleUrl(guide) : source.url, internal: !!guide };
+  return { ...source, title: guide?.data.title ?? source.title, label: chapter.label, href: guide ? articleUrl(guide) : source.url, internal: !!guide };
 }
