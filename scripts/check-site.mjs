@@ -168,6 +168,19 @@ const stations = [...homepage.matchAll(/<li class="cy-station">([\s\S]*?)<\/li>/
 assert.equal(stations.length, home.lightPath.length, 'home: light path station coverage changed');
 for (const [index, step] of home.lightPath.entries()) {
   assert(links(stations[index][1]).includes(workUrl(step.workId)), `home: station ${step.id} missing ${step.workId}`);
+  const row = stations[index][1];
+  const article = step.workId.startsWith('article:') ? guides.find(guide => `article:${guide.id}` === step.workId) : undefined;
+  const hosted = article && (article.data.fullText || authorsById.has(article.id));
+  if (article) {
+    const actions = row.match(/<p class="cy-station-links">[\s\S]*?<\/p>/)?.[0] ?? '';
+    assert(htmlText(actions).includes(hosted ? '读本站全文' : '读本站导读'), `home: station ${step.id} reading action differs from availability`);
+  }
+  const expectedSources = step.sourceIds.length ? step.sourceIds.filter(id => {
+    const guide = guides.find(guide => guide.data.sourceId === id);
+    return !guide || !(guide.data.fullText || authorsById.has(guide.id));
+  }).map(id => sources.get(id).url) : (projects.find(project => `project:${project.id}` === step.workId)?.data.links ?? []).map(link => link.url);
+  const sourceLine = row.match(/<p class="cy-station-source">[\s\S]*?<\/p>/)?.[0] ?? '';
+  assert.deepEqual(links(sourceLine), expectedSources, `home: station ${step.id} sources differ from availability`);
   const demo = projects.find(project => `project:${project.id}` === step.workId)?.data.demo;
   if (demo) assert.deepEqual(links(stations[index][1]).filter(href => new URL(href, productionOrigin).origin === new URL(demo.url).origin && new URL(href, productionOrigin).pathname === new URL(demo.url).pathname), [launchTarget(demo)], `home: station ${step.id} direct demo launch differs from content`);
 }
@@ -303,7 +316,12 @@ function assertSeriesState(row, entry, chapters, context) {
     assert(status.includes('单篇探索'), `${context}: single exploration state missing`);
     assert(!row.includes('class="cy-ticks"'), `${context}: single exploration must not use tally strip`);
   }
-  if (entry.data.authorFeed) assert(status.includes('本站全文'), `${context}: hosted series state missing`);
+  const hosted = entry.data.authorFeed || (chapters.length > 0 && chapters.every(chapter => {
+    const guide = guides.find(guide => workUrl(`article:${guide.id}`) === chapter.href);
+    return guide && (guide.data.fullText || authorsById.has(guide.id));
+  }));
+  assert.equal(status.includes('本站全文'), !!hosted, `${context}: hosted series state missing or incorrect`);
+  if (context.endsWith('writing index') && hosted) assert(htmlText(row).includes('读本站全文系列'), `${context}: hosted series action missing`);
 }
 for (const entry of series) {
   const html = await page(workUrl(`series:${entry.id}`));
@@ -362,6 +380,13 @@ for (const id of new Set([...guides.map(guide => guide.id), ...authors.map(autho
     assert(!external && !html.includes('完整文章仍发布在知乎'), `${id}: full text must not claim external-only publication`);
     const sourceLine = html.match(/<p class="article-source-line">[\s\S]*?<\/p>/)?.[0] ?? '';
     assert.deepEqual(links(sourceLine), [], `${id}: version portal remains`);
+    if (siteFull) {
+      const expected = `${guide.data.firstPublished ? `原发于 ${guide.data.firstPublished} · ` : ''}修订于 ${guide.data.revised}`;
+      assert.equal(htmlText(sourceLine), expected, `${id}: publication timeline differs from content`);
+      const dates = [...sourceLine.matchAll(/<time datetime="([^"]+)">([^<]+)<\/time>/g)].map(([, date, text]) => [date, text]);
+      const expectedDates = [guide.data.firstPublished, guide.data.revised].filter(Boolean).map(date => [date, date]);
+      assert.deepEqual(dates, expectedDates, `${id}: publication time semantics differ from content`);
+    }
     const seriesId = author?.seriesId ?? guide?.data.seriesId;
     if (seriesId) assert(links(html).includes(`/writing/${seriesId}/#chapters`), `${id}: return-to-series link missing`);
     else {

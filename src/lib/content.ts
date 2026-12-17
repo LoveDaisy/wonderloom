@@ -140,6 +140,19 @@ async function buildCatalogue() {
   };
 }
 
+type HostedCatalogue = Pick<Awaited<ReturnType<typeof getCatalogue>>, 'articles' | 'articlesById' | 'authorArticlesById'>;
+
+export function articleIsHosted(id: string, catalogue: HostedCatalogue) {
+  return catalogue.authorArticlesById.has(id) || catalogue.articlesById.get(id)?.data.fullText === true;
+}
+
+export function seriesIsHosted(entry: CollectionEntry<'series'>, catalogue: HostedCatalogue) {
+  return entry.data.authorFeed || (entry.data.chapters.length > 0 && entry.data.chapters.every(chapter => {
+    const article = catalogue.articles.find(article => article.data.sourceId === chapter.sourceId);
+    return article ? articleIsHosted(article.id, catalogue) : false;
+  }));
+}
+
 export function seriesChapters(entry: CollectionEntry<'series'>, authorArticles: CollectionEntry<'authorArticles'>[], articles: CollectionEntry<'articles'>[]) {
   if (entry.data.authorFeed) {
     return authorArticles.filter(author => author.data.seriesId === entry.id).sort((left, right) => compareChapters(left.data.chapter!, right.data.chapter!)).map((author) => ({

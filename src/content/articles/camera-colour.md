@@ -2,15 +2,16 @@
 sourceId: camera-colour
 summary: 相机和人眼的光谱响应不同，一个 3×3 矩阵能补回来多少？从两台相机到自定义响应，用同一个多光谱场景检验，再看 Luther 条件留下的边界。
 fullText: true
-title: 光线与数学的魔法：相机拍到的照片颜色是怎么和人眼看到的结果吻合的？
-revised: "2026-12-16"
+title: 相机拍到的颜色，是怎么和人眼吻合的？
+firstPublished: "2021-10"
+revised: "2026-12-17"
 ---
 
 相机和人眼都是把光变成三个数。既然只有三个数，那是不是只要把它们一一对应起来，相机拍到的颜色就能和人眼看到的颜色一样了？这是个很有意思的问题，沿着它想下去，会碰到色彩科学里一个颇深的边界。
 
 在[色彩空间基础](/writing/articles/color-space-basics/)和[色彩空间表示与转换](/writing/articles/color-space-conversion/)里，我们已经看到，色匹配可以用线性模型描述。同一个标准观察者的 XYZ 和线性 RGB，只是同一组三刺激值的不同坐标。但相机是不是也在用同一组三刺激值呢？这得先看它究竟对什么光有反应。
 
-本文保留旧文沿着「响应曲线 → 直接渲染 → 矩阵校正 → 自定义响应」推进的思路，配图与数值按下面明确的条件重新计算。目标是检验颜色校正能做什么，不是恢复某一台相机完整的图像处理流水线。
+我们先看看相机的响应曲线，再把它放进一个实际场景，试着用矩阵把颜色校正回来。最后，自己造两组响应，看看怎样的传感器才真正保留了人眼所需的信息。
 
 ## 1 相机的三个通道
 
@@ -24,7 +25,7 @@ $$
 
 Jiang、Liu、Gu 和 Süsstrunk 的 [Camera Spectral Sensitivity Database](https://www.gujinwei.org/research/camspec/db.html) 测量了许多相机的光谱敏感度。我们取其中的佳能 600D 和尼康 D90，先看图中左列的原始响应：
 
-<figure><a href="/article-assets/colour/camera-responses.png"><img src="/article-assets/colour/camera-responses.png" alt="佳能 600D 与尼康 D90 的原始光谱响应及矩阵校正后的响应，灰线为目标" width="1500" height="1200" loading="lazy" decoding="async" /></a><figcaption>左列：数据库原尺度响应，不对各通道单独归一化。右列：本次求得的矩阵作用后的响应；细灰线为线性 sRGB 目标，彩色线和线型分别标识 B、R、G 通道，线的颜色不代表光的波长。统一使用 400–700 nm、10 nm 网格。数据：Jiang 等／RIT，<a href="https://www.gujinwei.org/research/camspec/db.html">原数据库</a>，按 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a> 改编；本图同许可。</figcaption></figure>
+<figure><a href="/article-assets/colour/camera-responses.png"><img src="/article-assets/colour/camera-responses.png" alt="佳能 600D 与尼康 D90 的原始光谱响应及矩阵校正后的响应，灰线为目标" width="1500" height="1350" loading="lazy" decoding="async" /></a><figcaption>左列为原始响应，右列为矩阵校正后的响应；细灰线为目标，红、绿、蓝线及峰顶的 R、G、B 标识三个通道。数据：Jiang 等／RIT，<a href="https://www.gujinwei.org/research/camspec/db.html">Camera Spectral Sensitivity Database</a>；响应数据与本改编图按 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a> 使用。</figcaption></figure>
 
 两个型号的曲线不一样，但有一个共同点：中间通道的响应相当强。如果把这三个通道的读数直接塞进显示器 RGB，画面偏色并不奇怪。我们还没有做从传感器空间到显示空间的转换嘛。
 
@@ -32,19 +33,19 @@ Jiang、Liu、Gu 和 Süsstrunk 的 [Camera Spectral Sensitivity Database](https
 
 我们需要一个可计算的目标。本文取 CIE 1931 2° 标准观察者，把它的 XYZ 色匹配函数转换到线性 sRGB，得到三个目标函数 $t_R,t_G,t_B$。它们画出来是这样的：
 
-<figure><a href="/article-assets/colour/target-cmf.png"><img src="/article-assets/colour/target-cmf.png" alt="CIE 1931 2 度标准观察者转换到线性 sRGB 的目标色匹配函数，部分波段含负值" width="1200" height="720" loading="lazy" decoding="async" /></a><figcaption>CIE (2019)，DOI <a href="https://doi.org/10.25039/CIE.DS.xvudnb9b">10.25039/CIE.DS.xvudnb9b</a>，XYZ → 线性 sRGB；数据及本转换图按 <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> 使用。没有做非线性编码或负值裁切。</figcaption></figure>
+<figure><a href="/article-assets/colour/target-cmf.png"><img src="/article-assets/colour/target-cmf.png" alt="CIE 1931 2 度标准观察者转换到线性 sRGB 的目标色匹配函数，部分波段含负值" width="1200" height="810" loading="lazy" decoding="async" /></a><figcaption>CIE (2019)，DOI <a href="https://doi.org/10.25039/CIE.DS.xvudnb9b">10.25039/CIE.DS.xvudnb9b</a>，XYZ → 线性 sRGB；数据及本转换图按 <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> 使用。没有做非线性编码或负值裁切。</figcaption></figure>
 
 曲线为什么有负值？因为一些单色光超出了 sRGB 三原色能够实际混合的色域。负值是坐标表达的一部分，计算时不能提前丢掉；真正输出到屏幕时，才需要处理显示不了的颜色。
 
-这里的「人眼」有一个严格的范围：它指标准观察者在规定条件下的三刺激值匹配。它不能覆盖每一个人的个体差异，也不能包办[白平衡与色彩恒常性](/writing/articles/white-balance/)里讨论的观看适应和场景解释。照片还会经过色调、对比度和风格渲染，那是另外几层选择。
+这里我们先用标准观察者的三刺激值匹配作为「接近人眼」的目标。[白平衡与色彩恒常性](/writing/articles/white-balance/)里讨论的观看适应和场景解释，可以在这个基础上继续展开。
 
 ## 3 用同一个实际场景做比较
 
 光谱响应看着不同，放到图片里差多少呢？我们用 CAVE 多光谱数据库的《真假食物》（Fake and Real Food）场景。它记录了同一场景在 400–700 nm、每隔 10 nm 的 31 张单波段图像。这样，我们就可以让同一份场景光谱分别经过相机响应和目标函数，比较结果。
 
-这次把数据视作相对漫反射率，乘以标准日光 D65，再按梯形求积积分，最后统一乘 0.85 的线性曝光系数。参考白表面规定为 $Y=1$。这个选择是本次渲染的条件，不是在宣称找回了旧图的拍摄照明，也不把数据库附带的 RGB 照片当作人眼的真值。
+我们让同一份场景光谱分别经过目标函数与两台相机的响应，得到下面这张对照图。光照与曝光都保持相同，这样就能专心看响应曲线带来的差别。
 
-<figure><a href="/article-assets/colour/camera-scene.png"><img src="/article-assets/colour/camera-scene.png" alt="CAVE 真假食物场景，左右为两台相机，从上至下为 CIE 目标、未经颜色校正、经过矩阵校正" width="1110" height="1650" loading="lazy" decoding="async" /></a><figcaption>同一场景的新计算。左为佳能 600D，右为尼康 D90；第一排均为 CIE 目标，第二排将传感器读数直接作为 RGB，第三排应用本次求得的 3×3 矩阵。未经校正的读数只以白表面最大通道作单一尺度归一化，不单独平衡各通道。所有图最后统一裁切到 [0,1] 并作 sRGB 编码，显示图经过缩小。场景来源：F. Yasuma、T. Mitsunaga、D. Iso、S. K. Nayar／Columbia CAVE，<a href="https://cave.cs.columbia.edu/repository/Multispectral">Multispectral Image Database</a>，《Fake and Real Food》。此处仅为比较光谱响应而引用处理后的同一场景，不分发原始多光谱数据；相机响应数据许可见前图。</figcaption></figure>
+<figure><a href="/article-assets/colour/camera-scene.png"><img src="/article-assets/colour/camera-scene.png" alt="CAVE 真假食物场景，左右为两台相机，从上至下为 CIE 目标、未经颜色校正、经过矩阵校正" width="1110" height="1650" loading="lazy" decoding="async" /></a><figcaption>左为佳能 600D，右为尼康 D90；从上至下为 CIE 目标、直接显示传感器读数、3×3 矩阵校正结果。场景：F. Yasuma、T. Mitsunaga、D. Iso、S. K. Nayar／Columbia CAVE，<a href="https://cave.cs.columbia.edu/repository/Multispectral">《Fake and Real Food》</a>；相机响应来源与许可见前图。计算与显示条件见文末。</figcaption></figure>
 
 先看前两排。没有校正时，绿色偏强，红色水果显得暗淡。图像当然仍然能认出是什么东西，可这还算不上标准观察者的颜色匹配结果。下一步我们试着把这些差异补回来。
 
@@ -88,7 +89,7 @@ M_{\mathrm{Nikon}}=
 \end{bmatrix}.
 $$
 
-这几个数字看上去并不神奇，就是最小二乘的解。它们包含了本例数据尺度下的通道混合和缩放，不能抄进真实相机的 RAW 流水线就期待相同结果。
+这几个数字看上去并不神奇，就是最小二乘的解。它们把本例的传感器读数混合、缩放，转换到我们刚才规定的线性 sRGB 目标。
 
 现在再看响应曲线的右列，以及场景图的第三排，颜色已经接近目标了。但「看上去接近」还不等于响应函数相同。我们保留了两种误差：一个是拟合后响应相对目标的 Frobenius 范数误差，一个是场景里未裁切、未乘显示曝光的线性 RGB 均方根误差：
 
@@ -99,13 +100,13 @@ $$
 | 窄带自定义响应 | 0.5686 | 0.04982 |
 | 宽带 Luther 构造 | 约 10⁻¹⁵ | 约 10⁻¹⁶ |
 
-这里的 RMSE 不是感知色差 ΔE，也不是这两个品牌的综合排名。尼康的光谱残差更大，在这张图上的 RGB RMSE 却略小，已经提醒我们：误差怎样汇总，以及测试场景包含什么光谱，都会影响排序。
+有意思的是，尼康的光谱残差更大，在这张图上的 RGB RMSE 却略小。逐波长拟合与实际场景积分，各自强调了不同的光谱。误差怎样汇总、场景里有哪些材料，都会影响比较结果。
 
 ## 5 重叠少的响应就更好吗
 
 接下来做一个刻意夸张的实验。左边造三个窄带高斯响应，中心分别是 610、540、460 nm，标准差均为 12 nm，三者几乎不重叠。右边造一组明显重叠的宽带响应。先看原始响应，再看应用同样的最小二乘流程之后的响应：
 
-<figure><a href="/article-assets/colour/custom-responses.png"><img src="/article-assets/colour/custom-responses.png" alt="窄带高斯自定义响应与宽带 Luther 构造响应的校正前后曲线" width="1500" height="1200" loading="lazy" decoding="async" /></a><figcaption>本次新造的两组响应。左列为原始响应，右列为校正响应，细灰线为目标。宽带一组由 CIE XYZ 函数经下文可逆矩阵组合，特意构造为满足离散 Luther 条件的例子，不代表某款真实传感器，也不是随机拟合的幸运结果。CIE 数据与其转换按 CC BY-SA 4.0 使用。</figcaption></figure>
+<figure><a href="/article-assets/colour/custom-responses.png"><img src="/article-assets/colour/custom-responses.png" alt="窄带高斯自定义响应与宽带 Luther 构造响应的校正前后曲线" width="1500" height="1350" loading="lazy" decoding="async" /></a><figcaption>两组自定义响应：左列原始响应，右列校正后，细灰线为目标。宽带一组由 CIE XYZ 经下文的可逆矩阵组合，满足离散 Luther 条件。CIE 数据与转换图按 <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> 使用。</figcaption></figure>
 
 宽带一组的构造可以直接写出来。用列向量表示 XYZ 匹配函数时，令新的相机响应为：
 
@@ -119,7 +120,7 @@ $$
 
 把这两组响应也放到相同的场景中：
 
-<figure><a href="/article-assets/colour/custom-scene.png"><img src="/article-assets/colour/custom-scene.png" alt="窄带与宽带自定义响应在同一个真假食物场景中，从目标、未校正到校正后的对照" width="1110" height="1650" loading="lazy" decoding="async" /></a><figcaption>条件与两台相机的场景图完全相同。左列为窄带高斯，右列为宽带 Luther 构造；每列从上到下为目标、未经校正、校正后。CAVE／Yasuma 等，《Fake and Real Food》，仅为讨论响应与校正而引用处理后的对照；不分发原始数据。</figcaption></figure>
+<figure><a href="/article-assets/colour/custom-scene.png"><img src="/article-assets/colour/custom-scene.png" alt="窄带与宽带自定义响应在同一个真假食物场景中，从目标、未校正到校正后的对照" width="1110" height="1650" loading="lazy" decoding="async" /></a><figcaption>左列为窄带高斯，右列为宽带 Luther 构造；每列从上到下为目标、未经校正、校正后。场景：CAVE／Yasuma 等，《Fake and Real Food》，条件与前图相同；两组传感器响应由本文构造。</figcaption></figure>
 
 未经校正时，宽带一组显得灰，这和三个通道收到相近信号的直觉一致。可经过校正，它却能回到目标；窄带一组没有这么幸运，校正之后仍有明显偏差。缺少通道重叠，并不自动等于颜色更准确。
 
@@ -150,8 +151,8 @@ $$
 
 ## 参考资料与计算条件
 
-- Jun Jiang、Dengyu Liu、Jinwei Gu、Sabine Süsstrunk，[Camera Spectral Sensitivity Database](https://www.gujinwei.org/research/camspec/db.html)，相机响应及改编图遵循 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)。这里的相机曲线来自该测量数据库，不是厂商公布的完整 ISP 参数。
+- Jun Jiang、Dengyu Liu、Jinwei Gu、Sabine Süsstrunk，[Camera Spectral Sensitivity Database](https://www.gujinwei.org/research/camspec/db.html)，相机响应及改编图遵循 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)。测量响应包含滤色阵列、传感器与测量光路的综合作用。
 - Fumihito Yasuma、Tomoo Mitsunaga、Daisuke Iso、Shree K. Nayar，[Generalized Assorted Pixel Camera: Post-Capture Control of Resolution, Dynamic Range and Spectrum](https://cave.cs.columbia.edu/repository/Multispectral)，及该数据库的《Fake and Real Food》场景。仅在本文直接讨论其派生渲染，不将该场景标作开放许可素材。
 - CIE (2019)，[CIE 1931 2° 标准观察者](https://cie.co.at/datatable/cie-1931-colour-matching-functions-2-degree-observer)，DOI [10.25039/CIE.DS.xvudnb9b](https://doi.org/10.25039/CIE.DS.xvudnb9b)，[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)。
 
-所有新计算限定在 400–700 nm、10 nm 采样。相机拟合不加逐通道归一化、不用场景训练，线性计算保留负值；场景按反射率乘 D65 假设渲染，梯形积分，统一输出曝光，最后才裁切和编码。这些是本次整理采用的演示条件，旧文的原始实验精确复现另属研究问题。
+所有计算限定在 400–700 nm、10 nm 采样。相机响应不逐通道归一化，以波长等权最小二乘拟合，场景像素不参与训练。场景视作相对漫反射率乘 D65，梯形积分，白表面 Y=1；未经校正的读数按白表面最大通道作单一尺度归一化，统一显示曝光 0.85，最后裁切到 [0,1] 并作 sRGB 编码。表中 RMSE 在线性、未裁切、未乘显示曝光时计算。矩阵数值对应本例尺度；RMSE 衡量 RGB 数值偏差，感知色差可另用 ΔE 评价。CAVE 场景用于文中的响应对照，保留其原有使用边界，本站只展示缩小后的派生图。

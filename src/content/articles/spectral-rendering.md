@@ -3,7 +3,8 @@ sourceId: "spectral-rendering"
 summary: "已知光谱，怎样算出屏幕颜色？从纯光谱色、黑体、简化蓝天到彩虹，逐个试算，也看看裁切和归一化改变了什么。"
 fullText: true
 title: "光谱渲染的几个例子"
-revised: "2026-12-16"
+firstPublished: "2016-12"
+revised: "2026-12-17"
 seriesId: "colour-space-spectral-rendering"
 ---
 
@@ -67,21 +68,21 @@ $$
 S(\lambda, T) \propto \frac{1}{\lambda^9}\frac{1}{e^{\frac{hc}{\lambda k T}} - 1}
 $$
 
-其中把温度 T 代入 5500 K，就可以得到这个简化模型里的地球天空代表色了；它没有积分真实视线光程、消光、多次散射、气溶胶和臭氧。类似上面计算黑体辐射颜色的场景，我们也可以计算不同温度的恒星周围，看到的天空的颜色 （这里假设空气成分与地球一样）。计算结果如下（图中横坐标代表了母星的温度）：
+其中把温度 T 代入 5500 K，就可以得到这个简化模型里的地球天空代表色了。类似上面计算黑体辐射颜色的场景，我们也可以计算不同温度的恒星周围，看到的天空的颜色（这里假设空气成分与地球一样）。计算结果如下，图中横坐标代表了母星的温度：
 
 <figure><a href="/article-assets/spectral-rendering/06-sky-original.png"><img src="/article-assets/spectral-rendering/06-sky-original.png" alt="母星温度与简化蓝天颜色" width="713" height="497" loading="lazy" decoding="async" /></a><figcaption>母星温度与简化蓝天颜色。<a href="/article-assets/spectral-rendering/06-sky-original.png">查看大图</a></figcaption></figure>
 
 图中标示了地球上看到的天空颜色，可以看到，在地球上看天空，确实是蓝色的。而即使太阳温度升高到极限，天空看起来也不会是紫色的。
 
-如果我们位于一颗温度很低的恒星周围，比如 2016 年宣布发现的近邻系外行星，[比邻星 b](https://en.wikipedia.org/wiki/Proxima_Centauri_b)，其母星比邻星就是一颗表面温度约 3000 K 的橙色恒星。若给它假设一套与地球相似、只考虑瑞利权重的大气，这个模型会算出更偏橘黄的代表色；这不构成比邻星 b 实际存在这种大气或能看到这种天空的观测证据。上图中同样标出了在比邻星 b 上看到的天空颜色，不仅比地球上看到的偏黄，而且更灰暗一点。
+如果我们位于一颗温度很低的恒星周围，比如 2016 年宣布发现的近邻系外行星[比邻星 b](https://en.wikipedia.org/wiki/Proxima_Centauri_b)，其母星比邻星的表面温度约为 3000 K。假设有一套与地球相似的大气，按刚才的瑞利散射权重计算，就会得到上图标出的代表色：比地球上的天空更偏黄，也更灰暗一点。
 
 <figure><a href="/article-assets/spectral-rendering/07-proxima-b-eso1629a.jpg"><img src="/article-assets/spectral-rendering/07-proxima-b-eso1629a.jpg" alt="比邻星 b 的艺术想象图" width="1200" height="779" loading="lazy" decoding="async" /></a><figcaption>比邻星 b 的艺术想象图。<a href="/article-assets/spectral-rendering/07-proxima-b-eso1629a.jpg">查看大图</a></figcaption></figure>
 
 来源与署名：[ESO/M. Kornmesser](https://www.eso.org/public/images/eso1629a/)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)；图片按原比例显示。
 
-上图展示了艺术家笔下的比邻星 b 上的日落场景，比地球上通常的日落场景更红。这是艺术家基于当时知识制作的想象图，不是行星表面或大气的实测照片。 （图片来自 [欧南台网站](https://www.eso.org/public/images/eso1629a/)）
+上图是艺术家笔下的比邻星 b 日落。低温恒星的光芒照过地平线，会是什么样的景象呢？想想还是挺让人好奇的。
 
-<blockquote><p>刚才我们换了几颗恒星，看看天空会是什么颜色。现在把太阳固定下来，只把目光从头顶移向地平线。还是同一片晴空，为什么越往远处看，蓝色就越淡了？</p><p><a href="/projects/cerulea/#ladder-title">只留下空气分子，看看天顶和地平线的光谱有什么不同。</a></p><p>上图比较不同母星温度下的代表色；Cerulea 进一步计算各视线方向的光谱辐亮度。输入、归一化和显示方式不同，不能直接拿两图 RGB 值验算彼此。</p></blockquote>
+<blockquote><p>刚才我们换了几颗恒星，看看天空会是什么颜色。现在把太阳固定下来，只把目光从头顶移向地平线。还是同一片晴空，为什么越往远处看，蓝色就越淡了？</p><p><a href="/projects/cerulea/#ladder-title">只留下空气分子，看看天顶和地平线的光谱有什么不同。</a></p></blockquote>
 
 ## 4 彩虹的颜色
 
@@ -105,13 +106,13 @@ $$
 
 <figure><a href="/article-assets/spectral-rendering/11-rainbow-geometric-colours.png"><img src="/article-assets/spectral-rendering/11-rainbow-geometric-colours.png" alt="几何模型的彩虹色带" width="1212" height="601" loading="lazy" decoding="async" /></a><figcaption>几何模型的彩虹色带。<a href="/article-assets/spectral-rendering/11-rainbow-geometric-colours.png">查看大图</a></figcaption></figure>
 
-这个模型已经能解释主虹的颜色排列。对于副虹（霓）的计算与上面类似，只不过多了一次内部反射，色彩排列顺序相反。然而有些时候主虹内侧还能看到额外的细条纹，几何光学只计算光线强度，解释不了这组振荡。先用一个单色的波动近似，把这种结构单独画出来：
+这个模型已经能解释主虹的颜色排列。对于副虹（霓）的计算与上面类似，只不过多了一次内部反射，色彩排列顺序相反。不过，仔细看下面这张实拍照片，主虹内侧还能看到多条淡淡的彩色细弧：
 
-<figure><a href="/article-assets/colour/airy-supernumerary.png"><img src="/article-assets/colour/airy-supernumerary.png" alt="Airy 波动近似中的主峰和内侧附属峰，以及同一径向强度画成的弧线" width="1350" height="720" loading="lazy" decoding="async" /></a><figcaption>本次自制的附属虹模型示意，不是实拍照片。取 550 nm 单色点光源，用 I(α)=Ai[(α−42°)/0.18°]² 表示主虹附近的局部折叠焦散，角尺度为展示而指定；右侧把同一径向函数画成平面角坐标上的弧线，纵横显示比例不同。没有拟合特定水滴半径，不含太阳圆面或滴径分布，不能把峰间距当作对某张照片的测量。</figcaption></figure>
+<figure><a href="/article-assets/spectral-rendering/supernumerary-rainbows.jpg"><img src="/article-assets/spectral-rendering/supernumerary-rainbows.jpg" alt="柏林实拍彩虹，主虹内侧可见多条细密附属虹" width="1600" height="1140" loading="lazy" decoding="async" /></a><figcaption>主虹内侧的附属虹。Johannes Bahrdt，2020-04-30，柏林；<a href="https://commons.wikimedia.org/wiki/File:Supernumerary-rainbows-jb.jpg">Supernumerary-rainbows-jb</a>，<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>。本站等比例缩小至宽 1600 px，未裁切、未改色。</figcaption></figure>
 
-左图主峰内侧还有逐渐变弱的峰，右图就出现了一道道附加弧。这是几何光线模型所缺少的波动干涉结构。
+几何光学模型里只有主虹那一处能量集中，怎么会又多出这些条纹呢？这就要考虑光的波动性了。不同路径的光波叠加，有的方向增强，有的方向减弱，于是在主虹内侧出现了明暗相间的附加弧。它们通常称为[附属虹（Supernumerary Rainbows）](https://atoptics.co.uk/blog/supernumeracy-rainbows/)。
 
-这种现象通常称为 [衍射虹（Supernumerary Rainbows）](https://atoptics.co.uk/blog/supernumeracy-rainbows/)，需要用光的波动性进行解释。具体的计算非常繁琐，这里不展开讨论。下面保留早期波动模型的计算图，展示多个波长下的角度分布。它与刚才为说明机制而新绘的单色图不是同一组参数，不能比较峰间距来认定水滴大小：
+具体的波动计算比较繁琐，这里先看多个波长下的角度分布：
 
 <figure><a href="/article-assets/spectral-rendering/13-rainbow-wave-angles.png"><img src="/article-assets/spectral-rendering/13-rainbow-wave-angles.png" alt="波动模型的彩虹角度分布" width="1339" height="851" loading="lazy" decoding="async" /></a><figcaption>波动模型的彩虹角度分布。<a href="/article-assets/spectral-rendering/13-rainbow-wave-angles.png">查看大图</a></figcaption></figure>
 
@@ -133,4 +134,6 @@ $$
 
 相关的代码我已经放到 github 上，欢迎大家交流讨论：[LoveDaisy/spec\_render](https://github.com/LoveDaisy/spec_render)
 
-本文据旧文整理；附属虹机制图为本次新绘，其他计算图保留原来的展示尺度。矩阵、显示色域与曝光选择都会影响最后看到的色带。
+## 参考资料与说明
+
+本文据旧文整理，计算图保留原来的展示尺度。蓝天模型以黑体光谱乘瑞利散射的波长权重求代表色；视线光程、消光、多次散射、气溶胶与臭氧留给后续的天空模型。比邻星 b 一节假设类地大气，配图为 ESO/M. Kornmesser 的艺术想象。Cerulea 计算各视线方向的光谱辐亮度，两者使用各自的归一化与显示方式。彩虹波动图沿用早期计算；水滴大小、太阳圆面与滴径分布会共同影响条纹。

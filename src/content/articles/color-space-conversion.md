@@ -3,7 +3,8 @@ sourceId: "color-space-conversion"
 summary: "XYZ 怎样换成屏幕的 RGB？从三原色与白点推导转换矩阵，再看负分量为什么会把我们带到色域边界。"
 fullText: true
 title: "色彩空间表示与转换"
-revised: "2026-12-16"
+firstPublished: "2016-12"
+revised: "2026-12-17"
 seriesId: "colour-space-spectral-rendering"
 ---
 
@@ -151,11 +152,11 @@ $$
 
 仔细看上面的色品图的边界，可以发现相同波长间隔在图上的距离并不相等。不过，波长间隔本身不能作为感知差异的尺子；要知道相同的 xy 距离是否对应相近的视觉差异，还得回到匹配实验。在 20 世纪 40 年代，麦克亚当（David MacAdam）研究了人眼重复颜色匹配时的变化范围。他的结果被总结为 [麦克亚当椭圆（MacAdam ellipse）](https://en.wikipedia.org/wiki/MacAdam_ellipse)，画在色品图上结果如下（这里为了展示清楚，图中的椭圆半轴是原始大小的 7 倍）：
 
-<figure><a href="/article-assets/colour/macadam.png"><img src="/article-assets/colour/macadam.png" alt="CIE 1931 xy 平面上的 25 个 MacAdam 椭圆，半轴放大七倍" width="1050" height="1050" loading="lazy" decoding="async" /></a><figcaption>本次按 MacAdam 1942 年实验的 25 组 observed 参数重绘，半轴乘 7，中心与角度不变；未套用其他观察者的彩色背景。数据表取自 Colour Science 的 DATA_MACADAM_1942_ELLIPSES，原研究：D. L. MacAdam，<a href="https://doi.org/10.1364/JOSA.32.000247">Visual Sensitivities to Color Differences in Daylight</a>（1942）。</figcaption></figure>
+<figure><a href="/article-assets/color-space-conversion/macadam-ellipses.jpg"><img src="/article-assets/color-space-conversion/macadam-ellipses.jpg" alt="完整彩色 CIE 1931 xy 色品图上的 MacAdam 椭圆与波长刻度" width="2500" height="2750" loading="lazy" decoding="async" /></a><figcaption>作者旧文的彩色 MacAdam 椭圆图，半轴放大 7 倍；完整保留色品边界与波长刻度。原研究：D. L. MacAdam，<a href="https://doi.org/10.1364/JOSA.32.000247">Visual Sensitivities to Color Differences in Daylight</a>（1942）。</figcaption></figure>
 
-这些椭圆总结了特定实验条件下，观察者重复颜色匹配的离散程度。图中半轴放大了 7 倍，只是为了看清；不能把整个放大后的椭圆都叫作「人绝对分辨不出的区域」。其大小与方向随色品位置变化，揭示的是相同 xy 距离不对应相同的匹配变化尺度。匹配误差与可见阈值有关，但这张图不能直接充当任意亮度、任意观察者的统一感知阈值。
+这些椭圆总结了实验中观察者重复颜色匹配的离散程度。绿色附近的椭圆比较大，蓝色附近的小得多，方向也各不相同。同样大小的一点坐标误差，落在不同地方，就可能有很不一样的视觉意义。
 
-这给实际计算带来了一个问题：同样大小的坐标误差，出现在不同位置、不同方向，视觉意义可能不同。若要度量颜色差异，就需要比 xy 中的欧氏距离更合适的尺子。
+这给实际计算带来了一个问题：如果希望用一个数描述颜色有多接近，就需要比 xy 中的欧氏距离更合适的尺子。
 
 后来渐渐有更多的科学家研究了人类对色彩的分辨能力，逐渐建立了一些理论基础。人们希望通过一些非线性变换，找到一个「感知均匀性」更好的色彩空间，或者，从微分几何的观点来看，找到一个更为「平坦」的映射关系。比较常用的有 [CIE Lab](https://en.wikipedia.org/wiki/Lab_color_space)，[CIE Luv](https://en.wikipedia.org/wiki/CIELUV)，等（以下两张图均来自于这两个维基百科页面）。
 
@@ -195,4 +196,6 @@ $$
 
 [上一篇文章：《色彩空间基础》](/writing/articles/color-space-basics/)
 
-本次修订补入基点表与椭圆，矩阵统一由同一组 D65 xy 参数推导；旧图保留原绘制条件，不拿它们与新图逐像素互验。
+## 参考资料与说明
+
+本次修订将原色与白点排为文字表格，矩阵统一由同一组 D65 xy 参数推导；旧图沿用原绘制条件。MacAdam 椭圆的半轴放大用于展示，原实验反映规定亮度和观察条件下的匹配变化尺度；阈值的解释须连同实验条件一起看。

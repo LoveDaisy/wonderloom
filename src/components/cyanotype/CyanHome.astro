@@ -3,7 +3,7 @@ import { Image } from 'astro:assets';
 import StitchBoard from './StitchBoard.astro';
 import { home } from '../../data/home';
 import { media } from '../../data/media';
-import { getCatalogue, requireEntry, seriesChapters, sourceTitle, sourceUrl } from '../../lib/content';
+import { articleIsHosted, getCatalogue, requireEntry, seriesChapters, sourceTitle, sourceUrl } from '../../lib/content';
 import { demoUrl } from '../../lib/demo';
 
 const catalogue = await getCatalogue();
@@ -14,8 +14,12 @@ const lightPath = home.lightPath.map((step) => {
     ...step,
     work: requireEntry(catalogue.worksById, step.workId, `Light path ${step.id}`),
     demo: project?.data.demo,
+    hosted: step.workId.startsWith('article:') && articleIsHosted(step.workId.slice('article:'.length), catalogue),
     sources: step.sourceIds.length
-      ? step.sourceIds.map((id) => ({ title: sourceTitle(id, `Light path ${step.id}`), href: sourceUrl(id, `Light path ${step.id}`) }))
+      ? step.sourceIds.filter(id => {
+          const article = catalogue.articles.find(article => article.data.sourceId === id);
+          return !article || !articleIsHosted(article.id, catalogue);
+        }).map((id) => ({ title: sourceTitle(id, `Light path ${step.id}`), href: sourceUrl(id, `Light path ${step.id}`) }))
       : (project?.data.links ?? []).map((link) => ({ title: link.label, href: link.url })),
     medium: media[step.mediaId],
   };
@@ -50,10 +54,10 @@ const questions = home.featured.map((id) => {
         <figcaption>{step.medium.credit}</figcaption>
       </figure>
       <p class="cy-station-links">
-        <a href={step.work.href}>{step.work.kind === '项目' ? '了解项目与实验' : '读本站导读'}</a>
+        <a href={step.work.href}>{step.work.kind === '项目' ? '了解项目与实验' : step.hosted ? '读本站全文' : '读本站导读'}</a>
         {step.demo && <a href={demoUrl(step.demo.url)}>打开在线交互演示</a>}
       </p>
-      <p class="cy-station-source">出处：{step.sources.map((source, i) => <><a href={source.href}>{source.title}</a>{i < step.sources.length - 1 && '；'}</>)}</p>
+      {step.sources.length > 0 && <p class="cy-station-source">出处：{step.sources.map((source, i) => <><a href={source.href}>{source.title}</a>{i < step.sources.length - 1 && '；'}</>)}</p>}
     </li>)}
   </ol>
   <p class="cy-thread-closing">{home.lightPathClosing}</p>

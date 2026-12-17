@@ -65,9 +65,14 @@ try {
       await mustReject('dist/explore/index.html', /<p class="cx-companion">[\s\S]*?<\/p>/, /companion entrance missing/);
     }
   }
-  await mustReject('dist/writing/index.html', /(<li data-reading-state="guide">[\s\S]*?<a class="loom-entry-action"[^>]*>)[\s\S]*?<\/a>/, /action must distinguish hosted text from external guide/, '$1开始阅读</a>');
+  await mustReject('dist/writing/index.html', /(<li data-reading-state="full">[\s\S]*?<a class="loom-entry-action"[^>]*>)[\s\S]*?<\/a>/, /action must distinguish hosted text from external guide/, '$1读导读与来源</a>');
   await mustReject('dist/writing/index.html', / data-reading-state="full"/, /reading states missing/);
   await mustReject('dist/writing/index.html', /本站全文/, /hosted series state missing/);
+  await mustReject('dist/writing/index.html', /(<h3><a href="\/writing\/colour-space-spectral-rendering\/">[\s\S]*?<span class="loom-series-status">)[\s\S]*?<\/span>/, /hosted series state missing/, '$1已写 3 篇</span>');
+  await mustReject('dist/index.html', /读本站全文/, /reading action differs from availability/, '读本站导读');
+  await mustReject('dist/index.html', /(<a href="\/writing\/articles\/spectral-rendering\/">读本站全文<\/a>[\s\S]*?<\/p>)/, /sources differ from availability/, '$1<p class="cy-station-source">出处：<a href="https://zhuanlan.zhihu.com/p/24312022">旧出处</a></p>');
+  await mustReject('dist/writing/articles/drawing-light/index.html', /原发于 <time[^>]*>[^<]+<\/time> · /, /publication timeline differs from content/);
+  await mustReject('dist/writing/articles/drawing-light/index.html', /datetime="2018-07"/, /publication time semantics differ from content/, 'datetime="2026-12"');
   await mustReject('dist/writing/index.html', /(<span class="loom-series-status">单篇探索<\/span>)/, /single exploration must not use tally strip/, '<span class="cy-ticks" aria-hidden="true"><i></i></span>$1');
   await mustReject('dist/projects/index.html', /<article class="loom-project-row"[\s\S]*?<\/article>/, /visible project identities\/order changed/);
   const localLoom = 'dist/writing/articles/spectral-rendering/index.html';
@@ -88,12 +93,38 @@ try {
   const manifestPath = local('src/generated/writing-lab/manifest.json');
   const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
   const articleFiles = await readdir(local('src/content/articles'));
-  const articleEntries = await Promise.all(articleFiles.map(async file => ({ id: file.replace(/\.md$/, ''), data: matter(await readFile(local(`src/content/articles/${file}`), 'utf8')).data })));
-  const externalId = articleEntries.find(entry => !entry.data.fullText && !manifest.articles.some(article => article.id === entry.id)).id;
+  // Production currently has no external-only guide. Build a fully synthetic
+  // guide and provenance in this fixture, retaining the external-boundary gate.
+  const unusedSource = { id: 'external-guide-source', title: 'Guide probe', url: 'https://example.test/guide' };
+  const sourceData = await readFile(local('src/data/content-sources.ts'), 'utf8');
+  const externalId = 'external-guide-probe';
   const externalPage = `dist/writing/articles/${externalId}/index.html`;
-  await mustReject(externalPage, / id="article-guide"/, /article guide missing/);
-  await mustReject(externalPage, /本站提供编辑导读；完整文章仍发布在原出处。/, /external source boundary missing/);
-  await mustReject(externalPage, /(<section[^>]*id="article-source"[\s\S]*?<a href=")[^"]+/, /external source link differs from content/, '$1https://example.invalid/other-source');
+  const guideFile = local(`src/content/articles/${externalId}.md`);
+  const writingData = await readFile(local('src/data/writing.ts'), 'utf8');
+  const writingHtml = await readFile(local('dist/writing/index.html'), 'utf8');
+  const guideHtml = (await readFile(local('dist/about/index.html'), 'utf8'))
+    .replaceAll('https://wonderloom.space/about/', `https://wonderloom.space/writing/articles/${externalId}/`)
+    .replace(/(<main id="main"[^>]*>)[\s\S]*?<\/main>/, `$1<h1>Guide probe</h1><section id="article-guide"><h2>导读</h2></section><section id="article-source"><h2>阅读原文</h2><p>本站提供编辑导读；完整文章仍发布在原出处。</p><a href="${unusedSource.url}">阅读原文</a></section></main>`);
+  try {
+    await writeFile(local('src/data/content-sources.ts'), sourceData.replace('export const contentSources: SourceRecord[] = [', `export const contentSources: SourceRecord[] = [\n  ${JSON.stringify(unusedSource)},`));
+    await mkdir(local(`dist/writing/articles/${externalId}`), { recursive: true });
+    await writeFile(guideFile, matter.stringify('A deliberately external-only guide.', { sourceId: unusedSource.id, summary: 'Guide fixture' }));
+    await writeFile(local(externalPage), guideHtml);
+    await writeFile(local('src/data/writing.ts'), writingData.replace('article:drawing-light', `article:${externalId}`));
+    await writeFile(local('dist/writing/index.html'), writingHtml.replace(/<li data-reading-state="full">[\s\S]*?<\/li>/, `<li data-reading-state="guide"><div><h3><a href="/writing/articles/${externalId}/">Guide probe</a></h3></div><a class="loom-entry-action" href="/writing/articles/${externalId}/">读导读与来源</a></li>`));
+    const guideBaseline = check();
+    assert.equal(guideBaseline.status, 0, guideBaseline.stderr);
+    await mustReject(externalPage, / id="article-guide"/, /article guide missing/);
+    await mustReject(externalPage, /本站提供编辑导读；完整文章仍发布在原出处。/, /external source boundary missing/);
+    await mustReject(externalPage, /(<section[^>]*id="article-source"[\s\S]*?<a href=")[^"]+/, /external source link differs from content/, '$1https://example.invalid/other-source');
+    await mustReject('dist/writing/index.html', /(<li data-reading-state="guide">[\s\S]*?<a class="loom-entry-action"[^>]*>)[\s\S]*?<\/a>/, /action must distinguish hosted text from external guide/, '$1开始阅读</a>');
+  } finally {
+    await rm(guideFile, { force: true });
+    await rm(local(`dist/writing/articles/${externalId}`), { recursive: true, force: true });
+    await writeFile(local('src/data/content-sources.ts'), sourceData);
+    await writeFile(local('src/data/writing.ts'), writingData);
+    await writeFile(local('dist/writing/index.html'), writingHtml);
+  }
   const author = manifest.articles.find(article => !articleFiles.includes(`${article.id}.md`));
   const authorPage = `dist/writing/articles/${author.id}/index.html`;
   const fallbackAuthor = manifest.articles.find(article => !relations.some(edge => edge.from === `article:${article.id}` || edge.to === `article:${article.id}`));

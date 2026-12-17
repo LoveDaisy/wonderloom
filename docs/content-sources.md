@@ -6,7 +6,7 @@
 
 独立核验映射在 [`src/data/source-evidence.ts`](../src/data/source-evidence.ts)：13 条人工条目均独立读取已发表快照的标题与 URL，保存快照相对定位、核验日期和 SHA-256；构建会对照两份数据，缺失来源或不一致的标题/URL 会失败。作者稿章节不进入该映射——其来源由生成 manifest 的 source SHA 追溯（公网 `/writing-lab/source.json` 可查），知乎标题/URL 仅是历史发表证据。
 
-历史核验日期为 2026-10-17／19，独立彩虹于 2026-12-16 补入人工历史记录。导读不冒充全文。当前六篇色彩文章在本站独立读完，唯一编辑正文、旧文修订、新图条件与配图署名见[正式稿说明](colour-publication.md)；历史标题、URL 与快照散列保留在后台来源记录，不作为制式页面入口。Writing-Lab 的候选、私有稿和机器快照保持原有身份，只读取选定材料整理站点稿。
+历史核验日期为 2026-10-17／19，独立彩虹于 2026-12-16 补入人工历史记录。导读不冒充全文。当前六篇色彩文章与《绘光》均在本站独立读完，唯一编辑正文、旧文修订、新图条件与配图署名见[正式稿说明](colour-publication.md)；历史标题、URL 与快照散列保留在后台来源记录，不作为制式页面入口。Writing-Lab 的候选、私有稿和机器快照保持原有身份，只读取选定材料整理站点稿。
 
 ## 内容
 
@@ -85,4 +85,22 @@
 
 两个项目的外链与参数只写在各自 frontmatter 的 `demo`，由公共模板生成入口；文案问题不是输出或验证保证。Cerulea 的相机方向、太阳高度、AOD 与 DU 是预计算总场演示的入口参数。Umbrelume 的本影中心实验有意用 `ev=14`，其他两个为 `ev=12`，项目页明确提示不能直接凭像素比较“暗了多少”；臭氧实验只改 `du`，分子实验用 `preset=none` 但仍保留 `du=300`。CLI 原有入口及完整复现边界放在可展开详情中，不用浏览器演示替代正式离线生产。
 
-没有复制第三方实景照片、Google Earth 截图、转载图或来源未确认的封面。原作者将自己的素材用于个人网站，不代表为所有图片重新授予通用开源许可；本仓暂不统一添加图片许可证。
+没有复制来源未确认的封面或截图。原作者将自己的素材用于个人网站，不代表为所有图片重新授予通用开源许可；本仓暂不统一添加图片许可证。
+
+### 色彩配图返工与《绘光》全文（2026-12-17）
+
+本轮只读已发表 Writing 快照与作者工程，未回写外仓。正式正文在 `src/content/articles/` 单点维护；七篇原发年月与修订日期分开呈现，`content-sources.ts`／`source-evidence.ts` 历史原题、URL 和散列原样保留。每张配图的处理范围与完整使用条件见 [colour-publication.md](colour-publication.md#2026-12-17-配图返工) 及其「配图出处」「绘光全文」小节。
+
+| 当前站点图 | 来源与许可 / 变化 |
+|---|---|
+| `spectral-rendering/supernumerary-rainbows.jpg` | Johannes Bahrdt，[Commons 实拍原图](https://commons.wikimedia.org/wiki/File:Supernumerary-rainbows-jb.jpg)，[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)；等比例缩为 1600×1140，未裁切、未改色，替换 Airy 模拟示意 |
+| `color-space-conversion/macadam-ellipses.jpg` | 作者无水印老图（快照 `e18498360baa7b374d1c2467f8c23dca.jpg`）；完整彩色马蹄图与波长刻度，替换白底蓝圈 |
+| `white-balance/light-reflectance.jpg` | 作者老图（快照 `e93958124f598701c3ba510f9b69c682.jpg`），光谱色条和色块完整；第 2–3 节随图重整 |
+| `white-balance/planck-locus.jpg`、`temperature-tint.svg` | PAR，[PlanckianLocus.png](https://commons.wikimedia.org/wiki/File:PlanckianLocus.png)，公有领域；保留旧文底图的 600×675 比例，方向图另叠矢量箭头 |
+| `white-balance/strawberry-illusion.jpg` | © Akiyoshi Kitaoka，《Red strawberry illusion》，2017-03-07；[原作页](https://www.psy.ritsumei.ac.jp/akitaoka/colorconstancy6e.html)，[非商业视觉科普网页至多三图条款](https://www.psy.ritsumei.ac.jp/akitaoka/index-e.html#copyright)。只用一张完整原图、显眼署名与主页链接，不重新授予 CC 许可 |
+| `colour/{camera-responses,target-cmf,custom-responses,camera-scene,custom-scene}.png` | 仍由 CIE／Jiang 等相机响应／CAVE 真假食物输入重生成；曲线图外置 R/G/B 图例和峰顶文字，五图不含审计脚注；自定义响应不署为 RIT 传感器数据。相机 CC BY-NC-SA 4.0、CIE CC BY-SA 4.0 只覆盖各自数据和转换；CAVE 派生场景保留其原有使用边界，原始包不公开 |
+| `drawing-light/ray-trace-diagram.svg` | Henrik，[Commons 原 SVG](https://commons.wikimedia.org/wiki/File:Ray_trace_diagram.svg)，[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)，完整保留 |
+| `drawing-light/ice-crystal-ray-path.png` | 复用本站作者光路图；实查发现原资产仍有空白页边的平台印记，仅清白该区域，所有科学图形像素原样保留 |
+| `drawing-light/all-sky-halo.jpg`、`halo-detail.jpg` | 作者模拟图；前者取原项目 `doc/figs/sim05E_50M.jpg` 无水印原件；后者取已发表快照顶部 1801×1680，裁去底部 121 px 的水印边缘，保留主图 |
+
+`colour/{airy-supernumerary,macadam,light-reflectance,temperature-tint,same-pixels}.png` 已退役删除，生成器不再产生它们。杂志商业封面不嵌入；《绘光》原四节叙事与站内文章／Lumice 衔接完整保留。冰晕 13 篇同步准入、路径及原始作者稿不改。
