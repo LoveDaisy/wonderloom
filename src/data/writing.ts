@@ -4,12 +4,12 @@ import type { WorkId } from './content-network';
 export const writingGroups: { title: string; note: string; ids: WorkId[] }[] = [
   {
     title: '冰晶中的光',
-    note: '冰晶能生成光环，程序又怎样认出重复的光路、算清弧上的亮度？第 0、6 篇可在本站读全文。',
+    note: '冰晶能生成光环，程序又怎样认出重复的光路、算清弧上的亮度？从模拟缘起到第 0、6 篇，全文都在本站。',
     ids: ['article:drawing-light', 'article:halo-introduction', 'article:halo-direct-integration'],
   },
   {
     title: '光怎样成为颜色',
     note: '沿着光谱、人眼与屏幕，重新理解我们看到的颜色。',
-    ids: ['article:color-space-basics', 'article:color-space-conversion', 'article:spectral-rendering', 'article:white-balance', 'article:camera-colour'],
+    ids: ['article:color-space-basics', 'article:color-space-conversion', 'article:spectral-rendering', 'article:white-balance', 'article:camera-colour', 'article:mie-rainbow'],
   },
 ];

@@ -12,13 +12,16 @@ import { manuscriptSources } from '../../src/data/manuscript-sources.ts';
 const root = new URL('../../', import.meta.url);
 // Independent identity set: a missing member must not disappear with the feed.
 const articles = [
-  ['color-space-basics', 4, 6], ['color-space-conversion', 12, 10],
-  ['spectral-rendering', 14, 2], ['mie-rainbow', 8, 4],
-  ['white-balance', 4, 3], ['camera-colour', 5, 6],
+  ['color-space-basics', 4, 6, '2016-12'], ['color-space-conversion', 12, 10, '2016-12'],
+  ['spectral-rendering', 14, 2, '2016-12'], ['mie-rainbow', 8, 4, '2022-10'],
+  ['white-balance', 5, 3, '2017-05'], ['camera-colour', 5, 6, '2021-10'],
+  ['drawing-light', 4, 0, '2018-07', 'halo-origin'],
 ];
-for (const [id, figures, displays] of articles) test(`${id}: one complete, explicit site publication, local images and strict math`, async () => {
+for (const [id, figures, displays, firstPublished, sourceId = id] of articles) test(`${id}: one complete, explicit site publication, local images and strict math`, async () => {
   const { data, content } = matter(await readFile(new URL(`src/content/articles/${id}.md`, root), 'utf8'));
-  assert.equal(data.sourceId, id);
+  assert.equal(data.sourceId, sourceId);
+  assert.equal(data.firstPublished, firstPublished);
+  assert.match(data.revised, /^\d{4}-\d{2}-\d{2}$/);
   assert.equal(data.fullText, true);
   assert(data.title && data.revised);
   assert(!('draft' in data) && !('publish' in data) && !('migration_candidate' in data));
@@ -26,6 +29,8 @@ for (const [id, figures, displays] of articles) test(`${id}: one complete, expli
   assert(!/^# /m.test(content), 'template owns the title');
   assert((content.match(/^## /gm) ?? []).length >= 4);
   assert(!/zhihu\.com|知乎|未收录|缺图|导演剪辑|历史公开版|审核|待审|\/Users\//.test(content));
+  assert(!/不是实拍照片|不是在宣称|不能当作|不代表某款|不能凭这一幅图就证明|不是这两个品牌的综合排名|不能抄进真实相机/.test(content), 'defensive stock disclaimers returned');
+  assert(!/\/article-assets\/colour\/(?:airy-supernumerary|macadam|light-reflectance|temperature-tint|same-pixels)\.png/.test(content), 'retired image returned');
   assert.equal(normalizeMathFences(content), content, 'standalone math fences required');
   const formulas = [];
   visit(parseMarkdown(content), node => { if (['math', 'inlineMath'].includes(node.type)) formulas.push(node); });
@@ -58,4 +63,32 @@ test('key continuations remain in prose, independent of related-work widgets', a
   assert((await text('mie-rainbow')).includes('/writing/articles/spectral-rendering/#4-彩虹的颜色'));
   assert((await text('white-balance')).includes('/writing/articles/camera-colour/'));
   assert((await text('camera-colour')).includes('/writing/articles/white-balance/'));
+  const drawing = await text('drawing-light');
+  assert(drawing.includes('/projects/lumice/') && drawing.includes('/writing/articles/spectral-rendering/'));
+});
+
+test('selected third-party figures carry exact credit and usage links', async () => {
+  const spectral = await readFile(new URL('src/content/articles/spectral-rendering.md', root), 'utf8');
+  assert(spectral.includes('Johannes Bahrdt') && spectral.includes('File:Supernumerary-rainbows-jb.jpg'));
+  assert(spectral.includes('https://creativecommons.org/licenses/by-sa/4.0/'));
+  const white = await readFile(new URL('src/content/articles/white-balance.md', root), 'utf8');
+  assert(white.includes('Akiyoshi Kitaoka') && white.includes('Red strawberry illusion'));
+  assert(white.includes('colorconstancy6e.html') && white.includes('index-e.html#copyright'));
+  assert(white.includes('PAR') && white.includes('File:PlanckianLocus.png'));
+  const drawing = await readFile(new URL('src/content/articles/drawing-light.md', root), 'utf8');
+  assert(drawing.includes('Henrik') && drawing.includes('File:Ray_trace_diagram.svg'));
+  assert(drawing.includes('https://creativecommons.org/licenses/by-sa/4.0/'));
+});
+
+test('curated colour and halo reading entrances remain complete', async () => {
+  const { home } = await import('../../src/data/home.ts');
+  const { writingGroups } = await import('../../src/data/writing.ts');
+  const { readingPaths, relations, topics } = await import('../../src/data/content-network.ts');
+  assert(home.reading.includes('colour-space-spectral-rendering'));
+  assert(writingGroups.find(group => group.title === '光怎样成为颜色').ids.includes('article:mie-rainbow'));
+  for (const id of ['spectral-rendering', 'color-science']) assert(topics.find(topic => topic.id === id).workIds.includes('article:mie-rainbow'));
+  assert(relations.some(edge => edge.from === 'article:spectral-rendering' && edge.to === 'article:mie-rainbow'));
+  assert(readingPaths.find(path => path.id === 'spectrum-to-colour').steps.some(step => step.workId === 'article:mie-rainbow'));
+  const standalone = await readFile(new URL('src/content/articles/mie-rainbow.md', root), 'utf8');
+  assert(!standalone.includes('章佳杰：'));
 });

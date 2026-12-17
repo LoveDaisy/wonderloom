@@ -14,12 +14,12 @@ export const topics: Topic[] = [
   {
     id: 'spectral-rendering', title: '光谱渲染',
     description: '从光的传播、散射与吸收求出光谱，再算成图像：用冰晶、天空和地影检验物理模型。',
-    workIds: ['article:drawing-light', 'article:color-space-basics', 'article:color-space-conversion', 'article:spectral-rendering', 'article:white-balance', 'project:lumice', 'project:cerulea', 'project:umbrelume'],
+    workIds: ['article:drawing-light', 'article:color-space-basics', 'article:color-space-conversion', 'article:spectral-rendering', 'article:mie-rainbow', 'article:white-balance', 'project:lumice', 'project:cerulea', 'project:umbrelume'],
   },
   {
     id: 'color-science', title: '色彩科学',
     description: '同一束光，人眼、相机和屏幕会怎样表达？从色觉与色彩空间，走到白平衡和相机颜色匹配。',
-    workIds: ['article:color-space-basics', 'article:color-space-conversion', 'article:spectral-rendering', 'article:white-balance', 'article:camera-colour', 'project:cerulea', 'project:umbrelume'],
+    workIds: ['article:color-space-basics', 'article:color-space-conversion', 'article:spectral-rendering', 'article:mie-rainbow', 'article:white-balance', 'article:camera-colour', 'project:cerulea', 'project:umbrelume'],
   },
 ];
 
@@ -45,7 +45,8 @@ export const readingPaths: ReadingPath[] = [
       { workId: 'article:color-space-basics' },
       { workId: 'article:color-space-conversion', transition: '知道颜色怎样用坐标表示后，先分清换一种表示和换一个色彩空间分别改变了什么，免得把坐标变换当成颜色变化。' },
       { workId: 'article:spectral-rendering', transition: '坐标工具备齐了，现在从一条光谱开始计算：不同波长的能量，怎样变成屏幕上的 RGB？' },
-      { workId: 'project:cerulea', transition: '光谱到图像的链条需要一个可检验的场景。先让阳光穿过大气，逐层加入分子、气溶胶和臭氧，看晴空与暮光怎样出现。' },
+      { workId: 'article:mie-rainbow', transition: '几何光学能给出主虹的颜色，内侧的细条纹却还等着解释。把水滴大小与波动效应放进米氏散射，再算一次彩虹。' },
+      { workId: 'project:cerulea', transition: '从水滴转向空气分子，光谱到图像的链条还有另一种检验。让阳光穿过大气，逐层加入分子、气溶胶和臭氧，看晴空与暮光怎样出现。' },
       { workId: 'project:umbrelume', transition: '天空看的是散射进视线的光。转到地球的影子里，追踪阳光绕过地球大气后的折射与消光，看月食的红与边缘绿松石带怎样成形。' },
       { workId: 'article:white-balance', transition: '模型给出了光谱，画面有多蓝、多红却还受观看条件影响。回头分清光源、白点与白平衡各自做了什么。' },
       { workId: 'article:camera-colour', transition: '白平衡能调整通道增益，却不能包办相机的颜色准确性。最后看传感器的光谱响应与颜色匹配，追问相机何时能接近人眼。' },
@@ -71,6 +72,7 @@ export const relations: Relation[] = [
   { from: 'project:lumice', to: 'project:lumice-integral', explanation: '两者计算同一类冰晕问题：一个以蒙特卡洛模拟为主，另一个是确定性积分研究代码。' },
   { from: 'article:color-space-basics', to: 'article:color-space-conversion', explanation: '后者以色彩空间基础为前提，继续讨论同一空间的不同表示。' },
   { from: 'article:color-space-conversion', to: 'article:spectral-rendering', explanation: '色匹配与转换提供了从光谱计算到屏幕颜色的工具。' },
+  { from: 'article:spectral-rendering', to: 'article:mie-rainbow', explanation: '从主虹的几何光学计算继续走向波动散射，把水滴大小放进模型，比较附属虹、华与佛光的颜色。' },
   { from: 'article:spectral-rendering', to: 'article:white-balance', explanation: '白平衡把光谱渲染中的光源、白点和观看条件带回具体场景。' },
   { from: 'article:spectral-rendering', to: 'article:camera-colour', explanation: '两篇分别从显示与相机端解释光谱如何变成颜色。' },
   { from: 'article:white-balance', to: 'article:camera-colour', explanation: '一个讨论观看条件下的颜色恒常性，一个讨论相机如何接近人眼结果。' },
