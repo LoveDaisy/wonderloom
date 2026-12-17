@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import matter from 'gray-matter';
 import { readingPaths, relations } from '../../src/data/content-network.ts';
+import { writingGroups } from '../../src/data/writing.ts';
 import { compareChapters } from '../../src/data/article-identities.ts';
 import { isProjectLinkTarget } from '../../src/data/project-link.ts';
 import { demoUrl } from '../../src/lib/demo.ts';
@@ -73,7 +74,7 @@ try {
   await mustReject('dist/index.html', /(<a href="\/writing\/articles\/spectral-rendering\/">读本站全文<\/a>[\s\S]*?<\/p>)/, /sources differ from availability/, '$1<p class="cy-station-source">出处：<a href="https://zhuanlan.zhihu.com/p/24312022">旧出处</a></p>');
   await mustReject('dist/writing/articles/drawing-light/index.html', /原发于 <time[^>]*>[^<]+<\/time> · /, /publication timeline differs from content/);
   await mustReject('dist/writing/articles/drawing-light/index.html', /datetime="2018-07"/, /publication time semantics differ from content/, 'datetime="2026-12"');
-  await mustReject('dist/writing/index.html', /(<span class="loom-series-status">单篇探索<\/span>)/, /single exploration must not use tally strip/, '<span class="cy-ticks" aria-hidden="true"><i></i></span>$1');
+  await mustReject('dist/writing/index.html', /(<span class="loom-series-status">单篇探索(?: · 本站全文)?<\/span>)/, /single exploration must not use tally strip/, '<span class="cy-ticks" aria-hidden="true"><i></i></span>$1');
   await mustReject('dist/projects/index.html', /<article class="loom-project-row"[\s\S]*?<\/article>/, /visible project identities\/order changed/);
   const localLoom = 'dist/writing/articles/spectral-rendering/index.html';
   const fullSiteArticle = matter(await readFile(local('src/content/articles/spectral-rendering.md'), 'utf8')).data.fullText;
@@ -82,6 +83,16 @@ try {
     await mustReject(localLoom, /<figure>[\s\S]*?<\/figure>/, /article figure lost/);
     await mustReject(localLoom, /<annotation encoding="application\/x-tex">[\s\S]*?<\/annotation>/, /article formula lost/);
     await mustReject(localLoom, /(<article class="article-prose">)/, /article platform or scaffolding leaked/, '$1<a href="https://zhuanlan.zhihu.com/p/24312022">阅读全文</a>');
+    await mustReject(localLoom, /(<article class="article-prose">)/, /article platform or scaffolding leaked/, '$1<a href="https://zhuanlan.zhihu.com/p/25311770">阅读原文</a>');
+    const referenceFile = local(localLoom);
+    const referenceBaseline = await readFile(referenceFile, 'utf8');
+    try {
+      await writeFile(referenceFile, referenceBaseline.replace('<article class="article-prose">', '<article class="article-prose"><p>参考《<a href="https://zhuanlan.zhihu.com/p/25311770">星野摄影降噪（2）：对齐叠加</a>》中的射影变换。</p>'));
+      const legitimateReference = check();
+      assert.equal(legitimateReference.status, 0, legitimateReference.stderr);
+    } finally {
+      await writeFile(referenceFile, referenceBaseline);
+    }
   }
   await mustReject('dist/about/index.html', /(<main id="main"[^>]*>)/, /platform redirect remains/, '$1<a href="https://link.zhihu.com/?target=https%3A%2F%2Fexample.test">Reference</a>');
   await mustReject('dist/about/index.html', /(<main id="main"[^>]*>)/, /platform column portal remains/, '$1<a href="https://www.zhihu.com/column/OpticPhantasm">Column</a>');
@@ -110,7 +121,7 @@ try {
     await mkdir(local(`dist/writing/articles/${externalId}`), { recursive: true });
     await writeFile(guideFile, matter.stringify('A deliberately external-only guide.', { sourceId: unusedSource.id, summary: 'Guide fixture' }));
     await writeFile(local(externalPage), guideHtml);
-    await writeFile(local('src/data/writing.ts'), writingData.replace('article:drawing-light', `article:${externalId}`));
+    await writeFile(local('src/data/writing.ts'), writingData.replace(writingGroups[0].ids[0], `article:${externalId}`));
     await writeFile(local('dist/writing/index.html'), writingHtml.replace(/<li data-reading-state="full">[\s\S]*?<\/li>/, `<li data-reading-state="guide"><div><h3><a href="/writing/articles/${externalId}/">Guide probe</a></h3></div><a class="loom-entry-action" href="/writing/articles/${externalId}/">读导读与来源</a></li>`));
     const guideBaseline = check();
     assert.equal(guideBaseline.status, 0, guideBaseline.stderr);

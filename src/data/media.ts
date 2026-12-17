@@ -3,7 +3,7 @@ import mountains from '../assets/mountain-view.png';
 import pyramids from '../assets/pyramid-halos.png';
 import spectrum from '../assets/spectrum-blackbody-colours.jpg';
 import cameraResponse from '../assets/camera-corrected-response.jpg';
-import crystalPath from '../assets/ice-crystal-ray-path.jpg';
+import crystalPath from '../assets/ice-crystal-ray-path.png';
 import ceruleaSky from '../assets/cerulea-sky-hero.png';
 import umbrelumeEclipse from '../assets/umbrelume-hero-moon.png';
 import ceruleaRayleigh from '../assets/cerulea-rayleigh-zh.png';

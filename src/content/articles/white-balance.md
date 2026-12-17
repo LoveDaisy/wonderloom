@@ -19,7 +19,7 @@ revised: "2026-12-17"
 
 把每个温度对应的光谱积分成 XYZ，再除去总量，只留下色品坐标，就得到色品图上的一条曲线，称为「普朗克轨迹」。黑体的色温就是它的温度，单位是开尔文，记作 K。橙红对应较低的色温，蓝白对应较高的色温，恰好与我们日常说的「暖色」「冷色」反着来。
 
-<figure><a href="/article-assets/white-balance/planck-locus.jpg"><img src="/article-assets/white-balance/planck-locus.jpg" alt="彩色 CIE 1931 xy 色品图上的普朗克轨迹及开尔文温度刻度" width="600" height="675" loading="lazy" decoding="async" /></a><figcaption>普朗克轨迹。PAR 绘制，<a href="https://commons.wikimedia.org/wiki/File:PlanckianLocus.png">Wikimedia Commons</a>，公有领域；沿用旧文所用完整图。</figcaption></figure>
+<figure><a href="/article-assets/white-balance/planck-locus.png"><img src="/article-assets/white-balance/planck-locus.png" alt="彩色 CIE 1931 xy 色品图上的普朗克轨迹及开尔文温度刻度" width="600" height="675" loading="lazy" decoding="async" /></a><figcaption>普朗克轨迹。PAR 绘制，<a href="https://commons.wikimedia.org/wiki/File:PlanckianLocus.png">Wikimedia Commons</a>，公有领域；沿用旧文所用完整图。</figcaption></figure>
 
 实际光源通常不是黑体。对于色品接近这条曲线的光源，我们可以找一个最接近的黑体，用它的温度描述这个光源，这叫「相关色温」。所以两盏灯都写 6500 K，它们的光谱仍然可以不同，照在同一块材料上也未必得到相同的颜色。一个数压缩掉了太多信息。
 
@@ -43,7 +43,7 @@ $$
 
 下面这张图把乘法直接画了出来。左列是两种光源，上面短波成分较多，下面长波成分较多；中间是同一个表面的反射率，它更容易反射短波光。两者逐波长相乘，得到右列的反射光谱。每个光谱下面的色条标明波长位置，图里的小色块则表示对应的显示颜色：
 
-<figure><a href="/article-assets/white-balance/light-reflectance.jpg"><img src="/article-assets/white-balance/light-reflectance.jpg" alt="两种光源分别乘以同一表面反射率，得到不同的反射光谱和颜色，图中保留光谱色条与色块" width="2500" height="1600" loading="lazy" decoding="async" /></a><figcaption>光源 × 反射率 = 反射光谱。作者旧文原图；横轴从左至右为 800–400 nm，曲线使用各自的展示尺度。</figcaption></figure>
+<figure><a href="/article-assets/white-balance/light-reflectance.png"><img src="/article-assets/white-balance/light-reflectance.png" alt="两种光源分别乘以同一表面反射率，得到不同的反射光谱和颜色，图中保留光谱色条与色块" width="2500" height="1600" loading="lazy" decoding="async" /></a><figcaption>光源 × 反射率 = 反射光谱。作者旧文原图；横轴从左至右为 800–400 nm，曲线使用各自的展示尺度。</figcaption></figure>
 
 反射率没变，右上角的物体看起来偏蓝，右下角却偏黄。变的只是照明。同样，把一张白纸和一张黄纸放在不同光源下，也可能让它们送来的光非常接近。只看这束光，究竟是光源偏黄，还是纸本来就黄呢？这两种解释都可能成立。
 
