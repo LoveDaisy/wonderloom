@@ -4,6 +4,14 @@
 export type SourceEvidence = { sourceId: string; title: string; url: string; snapshot: string; sha256: string; verifiedAt: string };
 export const sourceEvidence: SourceEvidence[] = [
   {
+    "sourceId": "measure-latitude",
+    "title": "我用一张纸一支笔，测量了当地纬度",
+    "url": "https://zhuanlan.zhihu.com/p/27776139",
+    "snapshot": "Writing/articles/我用一张纸一支笔，测量了当地纬度.md",
+    "sha256": "1a81f4a2e700ebab8490892910417f85d4df7f17c42c4b469971e9ec77c61e97",
+    "verifiedAt": "2026-12-17"
+  },
+  {
     "sourceId": "halo-origin",
     "title": "绘光：冰晕模拟的故事",
     "url": "https://zhuanlan.zhihu.com/p/38975467",

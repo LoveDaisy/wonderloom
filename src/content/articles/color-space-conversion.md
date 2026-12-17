@@ -152,7 +152,7 @@ $$
 
 仔细看上面的色品图的边界，可以发现相同波长间隔在图上的距离并不相等。不过，波长间隔本身不能作为感知差异的尺子；要知道相同的 xy 距离是否对应相近的视觉差异，还得回到匹配实验。在 20 世纪 40 年代，麦克亚当（David MacAdam）研究了人眼重复颜色匹配时的变化范围。他的结果被总结为 [麦克亚当椭圆（MacAdam ellipse）](https://en.wikipedia.org/wiki/MacAdam_ellipse)，画在色品图上结果如下（这里为了展示清楚，图中的椭圆半轴是原始大小的 7 倍）：
 
-<figure><a href="/article-assets/color-space-conversion/macadam-ellipses.jpg"><img src="/article-assets/color-space-conversion/macadam-ellipses.jpg" alt="完整彩色 CIE 1931 xy 色品图上的 MacAdam 椭圆与波长刻度" width="2500" height="2750" loading="lazy" decoding="async" /></a><figcaption>作者旧文的彩色 MacAdam 椭圆图，半轴放大 7 倍；完整保留色品边界与波长刻度。原研究：D. L. MacAdam，<a href="https://doi.org/10.1364/JOSA.32.000247">Visual Sensitivities to Color Differences in Daylight</a>（1942）。</figcaption></figure>
+<figure><a href="/article-assets/color-space-conversion/macadam-ellipses.png"><img src="/article-assets/color-space-conversion/macadam-ellipses.png" alt="完整彩色 CIE 1931 xy 色品图上的 MacAdam 椭圆与波长刻度" width="2500" height="2750" loading="lazy" decoding="async" /></a><figcaption>作者旧文的彩色 MacAdam 椭圆图，半轴放大 7 倍；完整保留色品边界与波长刻度。原研究：D. L. MacAdam，<a href="https://doi.org/10.1364/JOSA.32.000247">Visual Sensitivities to Color Differences in Daylight</a>（1942）。</figcaption></figure>
 
 这些椭圆总结了实验中观察者重复颜色匹配的离散程度。绿色附近的椭圆比较大，蓝色附近的小得多，方向也各不相同。同样大小的一点坐标误差，落在不同地方，就可能有很不一样的视觉意义。
 

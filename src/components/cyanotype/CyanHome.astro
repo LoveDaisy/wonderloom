@@ -3,7 +3,7 @@ import { Image } from 'astro:assets';
 import StitchBoard from './StitchBoard.astro';
 import { home } from '../../data/home';
 import { media } from '../../data/media';
-import { articleIsHosted, getCatalogue, requireEntry, seriesChapters, sourceTitle, sourceUrl } from '../../lib/content';
+import { articleIsHosted, getCatalogue, requireEntry, seriesChapters, seriesIsHosted, sourceTitle, sourceUrl } from '../../lib/content';
 import { demoUrl } from '../../lib/demo';
 
 const catalogue = await getCatalogue();
@@ -74,7 +74,7 @@ const questions = home.featured.map((id) => {
     <p class="cy-question-summary">{home.questionSummaries[entry.id] ?? entry.data.summary}</p>
     <div class="cy-question-meta">
       {chapters > 1 && <span class="cy-ticks" aria-hidden="true">{Array.from({ length: chapters }, () => <i></i>)}</span>}
-      <span class="cy-question-count">{entry.data.title}，{chapters > 1 ? `已写 ${chapters} 篇` : '单篇探索'}{entry.data.authorFeed && ' · 本站全文'}</span>
+      <span class="cy-question-count">{entry.data.title}，{chapters > 1 ? `已写 ${chapters} 篇` : '单篇探索'}{seriesIsHosted(entry, catalogue) && ' · 本站全文'}</span>
       <a href={`/writing/${entry.id}/`}>{chapters > 1 ? '进入系列' : '读这篇探索'}</a>
     </div>
   </article>)}

@@ -365,7 +365,18 @@ for (const id of new Set([...guides.map(guide => guide.id), ...authors.map(autho
       visit(parseMarkdown(document.content), node => { if (['math', 'inlineMath'].includes(node.type)) math.push(node); });
       for (const node of math) katex.renderToString(node.value, { ...mathOptions, displayMode: node.type === 'math', throwOnError: true });
       assert.equal((prose.match(/<annotation encoding="application\/x-tex">/g) ?? []).length, math.length, `${id}: article formula lost`);
-      assert(!/知乎|zhihu\.com|未收录|缺图|待补|导演剪辑|历史公开版|migration_candidate|publish:\s*false/.test(prose), `${id}: article platform or scaffolding leaked`);
+      assert(!/未收录|缺图|待补|导演剪辑|历史公开版|migration_candidate|publish:\s*false/.test(prose), `${id}: article platform or scaffolding leaked`);
+      // A real reference to an unmigrated work is legitimate. What must not
+      // return is an external full-text portal or a historical URL for work
+      // which is already readable here. Redirects/column portals are checked
+      // on every page above, independently of this reference-level gate.
+      for (const [anchor, href] of prose.matchAll(/<a\b[^>]*\bhref="([^"]+)"[^>]*>[\s\S]*?<\/a>/g)) {
+        const url = new URL(decode(href), productionOrigin);
+        if (!/(^|\.)zhihu\.com$/.test(url.hostname)) continue;
+        const target = guides.find(guide => sources.get(guide.data.sourceId)?.url === url.href);
+        const hosted = target && (target.data.fullText || authorsById.has(target.id));
+        assert(!hosted && !/^(?:阅读|查看|打开)?(?:全文|原文|专栏)$|关注|点赞|三连/.test(htmlText(anchor)), `${id}: article platform or scaffolding leaked`);
+      }
     }
     const headings = [...prose.matchAll(/<h([1-6])\b[^>]*\bid="([^"]+)"/g)];
     if (headings.length) {

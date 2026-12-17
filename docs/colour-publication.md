@@ -59,9 +59,9 @@ python -I ops/render-colour-figures.py \
 
 退役 `colour/{macadam,airy-supernumerary,light-reflectance,temperature-tint,same-pixels}.png` 及其生成分支。恢复彩色旧图与真实实拍；生成器只维护仍使用的五张相机图，避免再生出废弃配图。
 
-- `color-space-conversion/macadam-ellipses.jpg`：作者旧图，来自 Writing 快照 `e18498360baa7b374d1c2467f8c23dca.jpg`，与 Writing-Lab 的 `MacAdam_Ellipse.png` 图意一致。保留完整 CIE 1931 背景、波长与七倍椭圆。
-- `white-balance/light-reflectance.jpg`：作者旧图 `e93958124f598701c3ba510f9b69c682.jpg`，保留光谱色条、嵌入色块、全部坐标。
-- `white-balance/planck-locus.jpg`：PAR 的 [PlanckianLocus.png](https://commons.wikimedia.org/wiki/File:PlanckianLocus.png)，公有领域；沿用旧文 `21eccd519cce5a056ce2f2073bf4f7b6.jpg`。`temperature-tint.svg` 嵌入完整底图并叠加矢量箭头，显示比例固定 600×675。
+- `color-space-conversion/macadam-ellipses.png`：作者旧图，来自 Writing 快照 `e18498360baa7b374d1c2467f8c23dca.jpg`，与 Writing-Lab 的 `MacAdam_Ellipse.png` 图意一致。保留完整 CIE 1931 背景、波长与七倍椭圆。
+- `white-balance/light-reflectance.png`：作者旧图 `e93958124f598701c3ba510f9b69c682.jpg`，保留光谱色条、嵌入色块、全部坐标。
+- `white-balance/planck-locus.png`：PAR 的 [PlanckianLocus.png](https://commons.wikimedia.org/wiki/File:PlanckianLocus.png)，公有领域；沿用旧文 `21eccd519cce5a056ce2f2073bf4f7b6.jpg`。`temperature-tint.svg` 嵌入完整底图并叠加矢量箭头，显示比例固定 600×675。
 - 相机曲线图外置图例、峰顶 R/G/B 文字，红绿蓝实线；场景面板保持完整 1:1，不改数值条件。删除所有图内审计脚注，自定义响应图不再误署相机数据库。
 
 ## 配图出处与适用范围
@@ -79,7 +79,7 @@ python -I ops/render-colour-figures.py \
 `drawing-light.md` 据作者 2018-07-15 快照整理为本站全文，原路由及 `sourceId: halo-origin` 不变；历史来源表原题和 URL 不变。保留开发故事四节，杂志商业封面仅提及不嵌入，云端界面计划用独立编注接回 Lumice 当前项目页。
 
 - `drawing-light/ray-trace-diagram.svg`：Henrik，[Ray trace diagram](https://commons.wikimedia.org/wiki/File:Ray_trace_diagram.svg)，[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)。Commons 完整 SVG 原件，875×582；按文件页当前提供的 4.0 授权使用，原 SVG 元数据保留历史 3.0 许可文字。
-- `drawing-light/ice-crystal-ray-path.png`：复用本站作者图。实际检查发现 `src/assets/ice-crystal-ray-path.jpg` 仍有右下页边的平台印记；派生 PNG 只将空白页边区域 `(1550,1900)–(2154,2167)` 恢复白色，晶体和光线的像素保留不变。源资产保持原样。
+- `drawing-light/ice-crystal-ray-path.png`：复用本站作者图。实际检查发现 `src/assets/ice-crystal-ray-path.jpg` 仍有右下页边的平台印记；派生 PNG 只将空白页边区域 `(1550,1900)–(2154,2167)` 恢复白色，晶体和光线的像素保留不变。原轮次源资产保持原样；后续首页清理直接从原 JPEG 解码，仅改同一页边并改为正确命名的 PNG，详见 [本批素材卫生说明](calendar-mountains-publication.md#入口关联与图片卫生)。
 - `drawing-light/all-sky-halo.jpg`：作者原项目 `doc/figs/sim05E_50M.jpg`，800×800 无水印原件，逐字节复制；与原文全天空图的弧环布局对应。
 - `drawing-light/halo-detail.jpg`：未找到原文局部模拟的同图无水印原件，按授权从快照 `c7bbb386042c834ac03c746f07d320d6.jpg` 的 1801×1801 图取 `(0,0)–(1801,1680)`，仅去底部水印边缘，主虹圈及凸起完整；quality=95、无改色。作者保留两张模拟图版权。
 

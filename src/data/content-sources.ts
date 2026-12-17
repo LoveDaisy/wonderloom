@@ -8,6 +8,7 @@ export type SourceRecord = {
 // 新作者稿来源由 src/lib/content.ts 从 authorArticles 派生，不在本文件逐章登记；
 // 既有导读升级全文时保留这里的历史记录，不以作者稿的新标题覆盖。
 export const contentSources: SourceRecord[] = [
+  { id: 'measure-latitude', title: '我用一张纸一支笔，测量了当地纬度', url: 'https://zhuanlan.zhihu.com/p/27776139' },
   { id: 'halo-origin', title: '绘光：冰晕模拟的故事', url: 'https://zhuanlan.zhihu.com/p/38975467' },
   { id: 'calendar-1', title: '重新发明农历 (1) - 重要的自然周期', url: 'https://zhuanlan.zhihu.com/p/16466051322' },
   { id: 'calendar-2', title: '重新发明农历 (2) - 测算回归年长度', url: 'https://zhuanlan.zhihu.com/p/17112174047' },

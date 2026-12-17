@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1"
+	xmlns:xlink="http://www.w3.org/1999/xlink"
+	width="630px" height="390px" viewBox="-2.5 -387.5 630 390">
+
+<title xml:lang="en">An illustration of topographical prominence and of
+	encirclement parentage</title>
+
+<defs>
+	<style type="text/css">
+		rect {
+			stroke: none;
+		}
+		path, polygon {
+			fill: none;
+			stroke: black;
+			stroke-width: 2;
+			stroke-linejoin: round;
+			stroke-linecap: round;
+		}
+		polygon {
+			stroke-width: 5;
+		}
+		text {
+			fill: black;
+			stroke: none;
+			font-size: 20px;
+			font-family: sans-serif;
+			text-anchor: middle;
+		}
+	</style>
+	<clipPath id="clip-to-outline">
+		<polygon id="outline"
+			points="-2,6.25 32,-100 48,-60 80,-175 100,-132 112,-150 140,-80
+				160,-124 198,-32 236,-204 250,-160 267,-254 295,-125
+				334,-322 348,-286 361,-354 416,-88 440,-132 464,-64
+				502,-214 514,-166 546,-284 598,-56 606,-76 626.9,7.6"/>
+	</clipPath>
+</defs>
+
+<g id="mountains">
+    <g id="peaks" clip-path="url(#clip-to-outline)">
+		<rect id="peak-H" fill="yellow"
+			x="0" y="-354" width="625" height="356.5"/>
+		<rect id="peak-B" fill="pink"
+			x="0" y="-175" width="198" height="145.5"/>
+		<rect id="peak-A" fill="navy"
+			x="0" y="-100" width="48" height="42.5"/>
+		<rect id="peak-C" fill="orange"
+			x="100" y="-150" width="40" height="20.5"/>
+		<rect id="peak-D" fill="darkgreen"
+			x="140" y="-124" width="58" height="46.5"/>
+		<rect id="peak-F" fill="cyan"
+			x="198" y="-254" width="97" height="131.5"/>
+		<rect id="peak-E" fill="silver"
+			x="198" y="-204" width="52" height="46.5"/>
+		<rect id="peak-G" fill="olive"
+			x="295" y="-322" width="53" height="38.5"/>
+		<rect id="peak-J" fill="rebeccapurple"
+			x="416" y="-132" width="48" height="46.5"/>
+		<rect id="peak-L" fill="lime"
+			x="464" y="-284" width="134" height="222.5"/>
+		<rect id="peak-K" fill="maroon"
+			x="464" y="-214" width="50" height="50.5"/>
+		<rect id="peak-M" fill="teal"
+			x="598" y="-76" width="27" height="22.5"/>
+	</g>
+	<g id="contours" clip-path="url(#clip-to-outline)">
+		<path id="contour-b" d="M0,-57.5 H198"/>
+		<path id="contour-c" d="M48,-129.5 H140"/>
+		<path id="contour-d" d="M48,-77.5 H198"/>
+		<path id="contour-e" d="M0,-29.5 H625"/>
+		<path id="contour-f" d="M198,-157.5 H295"/>
+		<path id="contour-g" d="M198,-122.5 H416"/>
+		<path id="contour-h" d="M295,-283.5 H416"/>
+		<path id="contour-j" d="M198,-85.5 H464"/>
+		<path id="contour-k" d="M198,-61.5 H598"/>
+		<path id="contour-l" d="M464,-163.5 H598"/>
+		<path id="contour-m" d="M198,-53.5 H456 m16,0 H625"/>
+	</g>
+	<use xlink:href="#outline"/>
+</g>
+
+<g id="labels">
+	<text x="16" y="-2">a</text>
+	<text x="32" y="-110">A</text>
+	<text x="48" y="-40">b</text>
+	<text x="80" y="-185">B</text>
+	<text x="100" y="-112">c</text>
+	<text x="112" y="-160">C</text>
+	<text x="140" y="-60">d</text>
+	<text x="160" y="-134">D</text>
+	<text x="198" y="-12">e</text>
+	<text x="236" y="-214">E</text>
+	<text x="250" y="-140">f</text>
+	<text x="267" y="-264">F</text>
+	<text x="295" y="-105">g</text>
+	<text x="334" y="-332">G</text>
+	<text x="348" y="-266">h</text>
+	<text x="361" y="-364">H</text>
+	<text x="416" y="-68">j</text>
+	<text x="440" y="-142">J</text>
+	<text x="464" y="-44">k</text>
+	<text x="502" y="-224">K</text>
+	<text x="514" y="-146">l</text>
+	<text x="546" y="-294">L</text>
+	<text x="598" y="-36">m</text>
+	<text x="606" y="-86">M</text>
+	<text x="609" y="-2">n</text>
+</g>
+
+</svg>

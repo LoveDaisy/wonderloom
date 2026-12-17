@@ -4,7 +4,7 @@
 
 公开文章分两轨。写作仓《现代冰晕研究漫谈》的章节（halo-N）不做人工登记：title/url 的唯一权威是写作仓 frontmatter，构建时由 [`src/lib/content.ts`](../src/lib/content.ts) 从 `authorArticles` collection 运行时派生（无发表 URL 的稿件不产生来源记录）。其余人工条目（写作仓之外的公开文章）的稳定 `sourceId`、核验后的标题和 URL 仅维护在 [`src/data/content-sources.ts`](../src/data/content-sources.ts)。系列目录和单篇导读只引用 `sourceId`，不在多处手写标题或链接。
 
-独立核验映射在 [`src/data/source-evidence.ts`](../src/data/source-evidence.ts)：13 条人工条目均独立读取已发表快照的标题与 URL，保存快照相对定位、核验日期和 SHA-256；构建会对照两份数据，缺失来源或不一致的标题/URL 会失败。作者稿章节不进入该映射——其来源由生成 manifest 的 source SHA 追溯（公网 `/writing-lab/source.json` 可查），知乎标题/URL 仅是历史发表证据。
+独立核验映射在 [`src/data/source-evidence.ts`](../src/data/source-evidence.ts)：原有 13 条人工条目均独立读取已发表快照的标题与 URL，保存快照相对定位、核验日期和 SHA-256；2026-12-17 新增测纬度的独立快照证据，现共 14 条。构建会对照两份数据，缺失来源或不一致的标题/URL 会失败。作者稿章节不进入该映射——其来源由生成 manifest 的 source SHA 追溯（公网 `/writing-lab/source.json` 可查），知乎标题/URL 仅是历史发表证据。
 
 历史核验日期为 2026-10-17／19，独立彩虹于 2026-12-16 补入人工历史记录。导读不冒充全文。当前六篇色彩文章与《绘光》均在本站独立读完，唯一编辑正文、旧文修订、新图条件与配图署名见[正式稿说明](colour-publication.md)；历史标题、URL 与快照散列保留在后台来源记录，不作为制式页面入口。Writing-Lab 的候选、私有稿和机器快照保持原有身份，只读取选定材料整理站点稿。
 
@@ -94,9 +94,9 @@
 | 当前站点图 | 来源与许可 / 变化 |
 |---|---|
 | `spectral-rendering/supernumerary-rainbows.jpg` | Johannes Bahrdt，[Commons 实拍原图](https://commons.wikimedia.org/wiki/File:Supernumerary-rainbows-jb.jpg)，[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)；等比例缩为 1600×1140，未裁切、未改色，替换 Airy 模拟示意 |
-| `color-space-conversion/macadam-ellipses.jpg` | 作者无水印老图（快照 `e18498360baa7b374d1c2467f8c23dca.jpg`）；完整彩色马蹄图与波长刻度，替换白底蓝圈 |
-| `white-balance/light-reflectance.jpg` | 作者老图（快照 `e93958124f598701c3ba510f9b69c682.jpg`），光谱色条和色块完整；第 2–3 节随图重整 |
-| `white-balance/planck-locus.jpg`、`temperature-tint.svg` | PAR，[PlanckianLocus.png](https://commons.wikimedia.org/wiki/File:PlanckianLocus.png)，公有领域；保留旧文底图的 600×675 比例，方向图另叠矢量箭头 |
+| `color-space-conversion/macadam-ellipses.png` | 作者无水印老图（快照 `e18498360baa7b374d1c2467f8c23dca.jpg`）；完整彩色马蹄图与波长刻度，替换白底蓝圈 |
+| `white-balance/light-reflectance.png` | 作者老图（快照 `e93958124f598701c3ba510f9b69c682.jpg`），光谱色条和色块完整；第 2–3 节随图重整 |
+| `white-balance/planck-locus.png`、`temperature-tint.svg` | PAR，[PlanckianLocus.png](https://commons.wikimedia.org/wiki/File:PlanckianLocus.png)，公有领域；保留旧文底图的 600×675 比例，方向图另叠矢量箭头 |
 | `white-balance/strawberry-illusion.jpg` | © Akiyoshi Kitaoka，《Red strawberry illusion》，2017-03-07；[原作页](https://www.psy.ritsumei.ac.jp/akitaoka/colorconstancy6e.html)，[非商业视觉科普网页至多三图条款](https://www.psy.ritsumei.ac.jp/akitaoka/index-e.html#copyright)。只用一张完整原图、显眼署名与主页链接，不重新授予 CC 许可 |
 | `colour/{camera-responses,target-cmf,custom-responses,camera-scene,custom-scene}.png` | 仍由 CIE／Jiang 等相机响应／CAVE 真假食物输入重生成；曲线图外置 R/G/B 图例和峰顶文字，五图不含审计脚注；自定义响应不署为 RIT 传感器数据。相机 CC BY-NC-SA 4.0、CIE CC BY-SA 4.0 只覆盖各自数据和转换；CAVE 派生场景保留其原有使用边界，原始包不公开 |
 | `drawing-light/ray-trace-diagram.svg` | Henrik，[Commons 原 SVG](https://commons.wikimedia.org/wiki/File:Ray_trace_diagram.svg)，[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)，完整保留 |
@@ -104,3 +104,9 @@
 | `drawing-light/all-sky-halo.jpg`、`halo-detail.jpg` | 作者模拟图；前者取原项目 `doc/figs/sim05E_50M.jpg` 无水印原件；后者取已发表快照顶部 1801×1680，裁去底部 121 px 的水印边缘，保留主图 |
 
 `colour/{airy-supernumerary,macadam,light-reflectance,temperature-tint,same-pixels}.png` 已退役删除，生成器不再产生它们。杂志商业封面不嵌入；《绘光》原四节叙事与站内文章／Lumice 衔接完整保留。冰晕 13 篇同步准入、路径及原始作者稿不改。
+
+## 历法、高山与测纬度全文（2026-12-17）
+
+历法 1–5、高山第一篇与测纬度均为本站正式全文，接入既有系列和文章入口；现共 27 篇站内全文。唯一编辑正文、原发年月、逐图作者／许可、Google Earth 与未许可照片的取舍、原稿订正和回归范围，统一记录在 [本批正式稿说明](calendar-mountains-publication.md)，本批资产散列见 [migration-asset-checksums.txt](migration-asset-checksums.txt)。原有十三条来源的原题、URL、SHA-256 保持原样；只新增测纬度的独立记录。
+
+首页冰晶光路图现使用正确命名的 PNG：仅清白原 JPEG 右下空白页边，晶体与光线像素逐点保留。三张既有色彩 PNG 的扩展名与 SVG 内嵌 MIME 同步订正，未改栅格内容。
