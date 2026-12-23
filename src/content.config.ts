@@ -35,6 +35,7 @@ const projects = defineCollection({
     summary: z.string(),
     media: mediaId.optional(),
     relatedSeries: z.array(reference('series')).default([]),
+    homepage: z.object({ url: publicUrl, label: z.string().min(1) }).optional(),
     demo: z.object({
       url: publicUrl,
       label: z.string().min(1).optional(),

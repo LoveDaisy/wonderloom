@@ -220,6 +220,13 @@ for (const entry of projects) {
   const html = await page(workUrl(`project:${id}`));
   const row = projectRows.find(([, rowId]) => rowId === id)?.[0] ?? '';
   assert(links(row).includes(workUrl(`project:${id}`)), `${id}: project detail entry missing`);
+  if (data.homepage) {
+    assert(links(row).includes(data.homepage.url), `${id}: project index homepage missing`);
+    const actions = html.match(/<nav class="project-actions"[\s\S]*?<\/nav>/)?.[0] ?? '';
+    assert(links(actions).includes(data.homepage.url), `${id}: opening homepage missing`);
+    assert(actions.includes(data.homepage.label), `${id}: opening homepage label missing`);
+    assert(actions.includes('class="project-launch"'), `${id}: homepage needs a primary action`);
+  }
   if (data.demo) assert(links(row).includes(launchTarget(data.demo)), `${id}: project index direct demo missing`);
   assert.equal(htmlText(html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/)?.[1] ?? ''), data.title, `${id}: project heading missing`);
   for (const anchor of ['project-overview', 'project-resources']) assert(html.includes(`id="${anchor}"`), `${id}: former fragment target ${anchor} missing`);
@@ -237,7 +244,7 @@ for (const entry of projects) {
   assert(!/<iframe\b/.test(html), `${id}: demo must launch directly, not in an iframe`);
   const actions = html.match(/<nav class="project-actions"[\s\S]*?<\/nav>/)?.[0] ?? '';
   const source = data.links.find(link => new URL(link.url, productionOrigin).hostname === 'github.com');
-  assert.deepEqual(links(actions), [launchTarget(data.demo), ...(source ? [source.url] : [])], `${id}: primary direct demo/source actions differ from content`);
+  assert.deepEqual(links(actions), [...(data.homepage ? [data.homepage.url] : []), launchTarget(data.demo), ...(source ? [source.url] : [])], `${id}: primary direct demo/source actions differ from content`);
   assert(actions.includes('class="project-launch"'), `${id}: demo needs a primary launch action`);
   const experiments = html.match(/<section class="project-experiments"[\s\S]*?<\/section>/)?.[0] ?? '';
   assert.deepEqual(links(experiments), (data.demo.experiments ?? []).map(experiment => launchTarget(data.demo, experiment.params)), `${id}: experiment deep links differ from content`);

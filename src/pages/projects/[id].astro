@@ -18,7 +18,7 @@ const catalogue = await getCatalogue();
 const work = requireEntry(catalogue.worksById, `project:${entry.id}`, entry.id);
 const connections = relatedRelations(work.id).map((relation) => ({ relation, other: requireEntry(catalogue.worksById, relation.from === work.id ? relation.to : relation.from, entry.id) }));
 const related = entry.data.relatedSeries.map((ref) => requireEntry(catalogue.seriesById, ref.id, entry.id));
-const { demo, ladder } = entry.data;
+const { homepage, demo, ladder } = entry.data;
 const source = entry.data.links.find((link) => new URL(link.url, Astro.site).hostname === 'github.com');
 const spectralEntry = catalogue.articlesById.get('spectral-rendering');
 const spectral = entry.id === 'cerulea' ? (spectralEntry?.data.fullText ? spectralEntry : catalogue.authorArticlesById.get('spectral-rendering')) : undefined;
@@ -33,8 +33,9 @@ const spectralReturn = spectral
         <nav class="loom-parent" aria-label="面包屑"><a href="/projects/">项目</a><span aria-hidden="true"> / </span>{entry.data.title}</nav>
         <h1>{entry.data.title}</h1>
         <p class="loom-project-subtitle">{entry.data.subtitle}</p>
-        {demo && <nav class="project-actions" aria-label="开始实验">
-          <a class="project-launch" href={demoUrl(demo.url)}>{demo.label ?? '打开在线交互演示'}</a>
+        {(homepage || demo) && <nav class="project-actions" aria-label={demo ? "开始实验" : "项目入口"}>
+          {homepage && <a class="project-launch" href={homepage.url}>{homepage.label}</a>}
+          {demo && <a class="project-launch" href={demoUrl(demo.url)}>{demo.label ?? '打开在线交互演示'}</a>}
           {source && <a href={source.url}>GitHub 源码</a>}
         </nav>}
       </div>
