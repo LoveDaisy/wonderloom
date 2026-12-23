@@ -151,6 +151,11 @@ try {
   // One representative of the shared project/exhibit template.
   const projectFiles = await readdir(local('src/content/projects'));
   const projectEntries = await Promise.all(projectFiles.map(async file => ({ id: file.replace(/\.md$/, ''), data: matter(await readFile(local(`src/content/projects/${file}`), 'utf8')).data })));
+  const homepageProject = projectEntries.find(entry => entry.data.homepage);
+  if (homepageProject) {
+    await mustReject(`dist/projects/${homepageProject.id}/index.html`, /<nav class="project-actions"[\s\S]*?<\/nav>/, /opening homepage missing/);
+    await mustReject('dist/projects/index.html', new RegExp(`(<article class="loom-project-row" id="project-${homepageProject.id}"[\\s\\S]*?href=")${homepageProject.data.homepage.url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`), /project index homepage missing/, '$1https://example.invalid/');
+  }
   const demoProject = projectEntries.find(entry => entry.data.demo);
   const projectPage = `dist/projects/${demoProject.id}/index.html`;
   const withMedia = projectEntries.find(entry => entry.data.media);
