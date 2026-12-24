@@ -3,6 +3,7 @@ import test from 'node:test';
 import { readFile } from 'node:fs/promises';
 import { extname } from 'node:path';
 import { publicationDocument, publicationAsset } from './publication-helpers.mjs';
+import { assertPublishedCalendarNavigation } from './calendar-navigation.mjs';
 import { imageSize } from 'image-size';
 import katex from 'katex';
 import { visit } from 'unist-util-visit';
@@ -73,11 +74,9 @@ test('latitude provenance and actual navigation remain explicit', async () => {
   const latitude = (await publicationDocument('measure-latitude')).content;
   assert(latitude.includes('https://zhuanlan.zhihu.com/p/25311770'));
   assert(latitude.includes('https://zhuanlan.zhihu.com/p/26635624'));
-  for (const [id] of identities.filter(([id]) => id.startsWith('calendar-'))) {
-    const text = (await publicationDocument(id)).content;
-    for (const [, chapter] of text.matchAll(/\]\(\/writing\/articles\/calendar-(\d)\/\)/g)) assert(Number(chapter) >= 1 && Number(chapter) <= 5);
-    assert(!/^下一篇[:：].*6/m.test(text), 'do not advertise an unpublished sixth chapter');
-  }
+  const manifest = JSON.parse(await read('src/generated/writing-lab/manifest.json'));
+  const documents = await Promise.all(manifest.articles.filter(article => article.manuscriptSourceId === 'calendar').map(async ({ id }) => ({ id, content: (await publicationDocument(id)).content })));
+  assertPublishedCalendarNavigation(manifest, documents);
 });
 
 test('third-party mountain images carry authors, original file pages and licenses', async () => {
