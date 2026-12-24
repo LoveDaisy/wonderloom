@@ -9,7 +9,7 @@
 ```sh
 nvm use
 npm ci
-WRITING_LAB_SOURCE_DIR=/path/to/现代冰晕研究漫谈 npm run dev
+npm run dev # 默认从三源公开 main 拉取；固定检出见 docs/manuscript-sources.md
 ```
 
 默认地址：<http://127.0.0.1:4321/>。仅监听本机，不对外网开放。Node 精确版本在 `.nvmrc`，不需要更改机器的默认 Node。
@@ -42,11 +42,11 @@ npm run preview
 - 首页：以具体问题进入内容，而非按日期自动排列；可进入两条人工阅读路径。
 - 探索：冰晕、光谱渲染、色彩科学三主题，以及可直接点击的关系图和等价关系列表。
 - 项目：Lumice（本地软件）、Lumice Integral、Cerulea 与 Umbrelume（研究代码）的介绍、源码和明确的关联；后两项提供在线演示的站内嵌入入口。
-- 文章：现代冰晕研究漫谈的 published 作者稿（随公开写作仓更新，其中第 0、6 篇保留本站导读）、色彩空间与光谱渲染三章、独立彩虹、白平衡与相机颜色六篇完整图文，以及其他系列和单篇导读。
+- 文章：现代冰晕研究漫谈的 published 作者稿（随公开写作仓更新，其中第 0、6 篇保留本站导读）、色彩空间与光谱渲染三章、独立彩虹、白平衡与相机颜色六篇完整图文，历法五篇、高山第一篇和测纬度，共 27 篇全文。
 - 关于：作者与 Wonderloom 名字的来历。
 - 自定义 404 页面。
 
-冰晕作者稿从公开 Writing-Lab 的 `directors-cut + published` 文稿机械生成；历史发表信息保留作来源记录，页面不设置制式版本入口。未发表稿、第三方照片和未确认公开的源码不会自动进入网站。Cerulea 与 Umbrelume 的在线演示分别发布在各自项目的独立 GitHub Pages 站点，本站直达各自的在线演示，不生成 iframe 包裹页，也不复制演示代码或数据；Lumice bench 仍是性能看板，不是在线模拟器。本站没有独立的实验室页面。
+三源作者稿从公开仓库的 `directors-cut + published` 文稿机械生成；历史发表信息保留作来源记录，页面不设置制式版本入口。未发表稿、第三方照片和未确认公开的源码不会自动进入网站。Cerulea 与 Umbrelume 的在线演示分别发布在各自项目的独立 GitHub Pages 站点，本站直达各自的在线演示，不生成 iframe 包裹页，也不复制演示代码或数据；Lumice bench 仍是性能看板，不是在线模拟器。本站没有独立的实验室页面。
 
 ## 内容与样式分离
 
@@ -55,7 +55,7 @@ npm run preview
 | 项目介绍、题图与演示配置 | `src/content/projects/*.md` |
 | 项目索引顺序 | `src/data/projects.ts` |
 | 系列导读、章节顺序与来源 | `src/content/series/*.md` |
-| 六篇色彩全文与其他导读 | `src/content/articles/*.md`；选定配图在 `public/article-assets/` |
+| 冰晕第 0、6 篇读前导言 | `src/content/articles/*.md` |
 | 首页精选与出现顺序 | `src/data/home.ts` |
 | 网站身份和导航 | `src/data/site.ts` |
 | 图片及说明 | `src/assets/`、`src/data/media.ts` |
@@ -67,7 +67,7 @@ npm run preview
 
 Wonderloom 从建站起就是第一发表平台，新作先在本站发布，再按需向外分发。旧文按作者授权整理，保留原首发事实与必要引用；缺失材料可重写、重算和重绘，重要条件在文中说明，原始研究精确复现单列。
 
-六篇色彩文章当前唯一可编辑正式稿在本站，不再同步色彩历史包，也不复制第二套可编辑正文。冰晕全文仍从已登记的公开作者稿单向生成，CI 固定该来源的目录与 SHA，正文、资源和 manifest 使用同一提交。站内稿若与生成全文占用同一路由，构建直接失败。
+全部 27 篇正式全文从三个公开仓库单向生成：`ice-halos`（13 篇，`LoveDaisy/ice_halo_notes`）、`calendar`（5 篇，`LoveDaisy/reinvent-nongli`）、`writing-notes`（9 篇，`LoveDaisy/writing-notes`）。本站 `src/content/articles/` 只保留冰晕第 0、6 篇的读前导言，不维护第二份正文或 `public/article-assets/`。生成稿与资源不提交。 CI 固定每个来源的目录与 SHA，正文、资源和 manifest 使用同一提交。站内稿若与生成全文占用同一路由，构建直接失败。
 
 零散篇与小系列默认共享内容仓，成熟独立系列按需拆仓，地址保持稳定。本次不迁移或改写外部作者仓。详见[正式色彩文章与计算条件](docs/colour-publication.md)、[公开来源同步](docs/manuscript-sources.md)；[历史公开包](docs/historical-colour-publication.md)只记录上一版归档边界。
 

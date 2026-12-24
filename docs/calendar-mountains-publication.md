@@ -1,6 +1,6 @@
 # 历法、山川与测纬度正式稿
 
-更新：2026-12-17。本批正式可编辑正文为 `src/content/articles/calendar-{1..5}.md`、`mountains-1.md`、`measure-latitude.md`。外部 Writing-Lab、vault 和已发表快照保持只读；迁入后不再把外仓同一路由当作第二份本站编辑源。私有研究源码和原始 DEM 数据不进入网站或本仓。
+更新：2026-12-24。全部 27 篇正式全文从三个公开仓库单向生成：`ice-halos`（13 篇，`LoveDaisy/ice_halo_notes`）、`calendar`（5 篇，`LoveDaisy/reinvent-nongli`）、`writing-notes`（9 篇，`LoveDaisy/writing-notes`）。本站 `src/content/articles/` 只保留冰晕第 0、6 篇的读前导言，不维护第二份正文或 `public/article-assets/`。生成稿与资源不提交。 历法五篇唯一编辑源在公开 reinvent-nongli；高山与测纬度在公开 writing-notes。旧 Writing-Lab 材料和快照保持只读；私有研究源码与原始 DEM 不进入本站。
 
 ## 内容与时间
 
@@ -26,7 +26,7 @@
 
 ## 历法：27 张原图
 
-`public/article-assets/calendar/` 保存全部 26 张作者图及一张公有领域实拍。作者图逐字节复制，没有重画、裁坐标、改色或添加图内说明；逐文件散列见 [migration-asset-checksums.txt](migration-asset-checksums.txt)。
+公开 reinvent-nongli 的各章 `img/` 保存全部 26 张作者图及一张公有领域实拍，经同步器发布到 `/writing-lab-assets/calendar/original/`。作者图逐字节复制，没有重画、裁坐标、改色或添加图内说明；逐文件散列见 [migration-asset-checksums.txt](migration-asset-checksums.txt)。
 
 | 章 | 作者原图文件（均为 `.png`） |
 |---|---|

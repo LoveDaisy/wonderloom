@@ -106,3 +106,32 @@ export function normalizeMathFences(markdown) {
     return body === '$$' ? line : `${prefix}$$\n${prefix}${body.slice(2)}`;
   }).join('\n');
 }
+
+// Only an immediate image + newline + emphasized caption paragraph opts in.
+// Render an explicit inline vocabulary and escape author text/URLs.
+export function richFigureCaption(markdown, image, resolveUrl = url => url) {
+  let paragraph;
+  visit(parseMarkdown(markdown), 'paragraph', node => {
+    const [first, newline, caption] = node.children;
+    if (node.children.length === 3 && first.type === 'image' && first.position.start.offset === image.position.start.offset && newline.type === 'text' && newline.value === '\n' && caption.type === 'emphasis') paragraph = node;
+  });
+  if (!paragraph) return undefined;
+  const render = node => {
+    const children = () => (node.children ?? []).map(render).join('');
+    switch (node.type) {
+      case 'text': return escapeHtml(node.value);
+      case 'inlineCode': return `<code>${escapeHtml(node.value)}</code>`;
+      case 'strong': return `<strong>${children()}</strong>`;
+      case 'emphasis': return `<em>${children()}</em>`;
+      case 'delete': return `<del>${children()}</del>`;
+      case 'break': return '<br />';
+      case 'link': {
+        const url = resolveUrl(node.url);
+        if (!/^(https?:\/\/|\/[^/]|#)/i.test(url)) throw new Error(`Unsupported caption URL: ${node.url}`);
+        return `<a href="${escapeHtml(url)}"${node.title ? ` title="${escapeHtml(node.title)}"` : ''}>${children()}</a>`;
+      }
+      default: throw new Error(`Unsupported caption inline node: ${node.type}`);
+    }
+  };
+  return { start: paragraph.position.start.offset, end: paragraph.position.end.offset, html: paragraph.children[2].children.map(render).join('') };
+}

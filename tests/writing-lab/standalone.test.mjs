@@ -115,3 +115,25 @@ test('site notes follow exact section boundaries and remain separate from author
   assert.throws(() => insertSectionNotes(source, [{ ...note, afterSection: '不存在' }]), /exactly one section/);
   assert.throws(() => insertSectionNotes(source, [{ ...note, href: '//evil.test' }]), /site-relative/);
 });
+
+test('shared collection verifies frontmatter identity, metadata and historical upgrades without local shells', async () => setup(async ({ options, singleDir, outputRoot }) => {
+  const path = '03-fixture/相同文件名.md';
+  const entry = { routeId: 'spectral-rendering', sourceId: 'spectral-rendering', guideSourceId: 'spectral-rendering', seriesId: 'colour-space-spectral-rendering', chapter: '3' };
+  const config = { ...standalone, frontmatterIdentity: true, standalone: { [path]: entry } };
+  const fields = { type: 'directors-cut', status: 'published', routeId: entry.routeId, sourceId: entry.sourceId, seriesId: entry.seriesId, chapter: entry.chapter, summary: 'Explicit summary', firstPublished: '2016-12', revised: '2026-12-17', url: 'https://zhuanlan.zhihu.com/p/24312022' };
+  const sync = async (changes = {}, registry = config) => {
+    await writeFile(join(singleDir, path), `---\n${Object.entries({ ...fields, ...changes }).filter(([, value]) => value !== undefined).map(([key, value]) => `${key}: ${JSON.stringify(value)}`).join('\n')}\n---\n# Shared article\n\n## Section\n\n![alt](img/test.svg)\n*[Credit **author**](https://example.test/credit) and [large](img/test.svg)*\n`);
+    const sha = commitFixture(singleDir);
+    return syncWritingLab({ ...options, trustedSources: [halo, registry], checkouts: { ...options.checkouts, [standalone.id]: { directory: singleDir, sha } } });
+  };
+  const article = (await sync()).articles.find(article => article.id === entry.routeId);
+  for (const key of ['summary', 'firstPublished', 'revised', 'seriesId', 'chapter']) assert.equal(article[key], fields[key]);
+  const generated = await readFile(join(outputRoot, 'src/generated/writing-lab/articles/spectral-rendering.md'), 'utf8');
+  assert.match(generated, /<figure><a href="\/writing-lab-assets\/fixture-single\/original\//);
+  assert.match(generated, /<figcaption><a href="https:\/\/example.test\/credit">Credit <strong>author<\/strong><\/a>/);
+  for (const changes of [{ routeId: 'other' }, { sourceId: 'other' }, { seriesId: undefined }, { chapter: '4' }, { summary: undefined }, { revised: undefined }, { firstPublished: '2016-13' }, { url: 'https://example.test/wrong' }, { status: 'draft' }, { publish: false }, { authoritative: false }, { migration_candidate: true }, { migration_status: 'done' }]) {
+    await assert.rejects(sync(changes), /mismatch|metadata|Missing standalone/, JSON.stringify(changes));
+    await assert.rejects(access(join(outputRoot, 'src/generated/writing-lab')));
+  }
+  await assert.rejects(sync({}, { ...config, standalone: { [path]: { ...entry, guideSourceId: undefined } } }), /Unapproved guide/);
+}));

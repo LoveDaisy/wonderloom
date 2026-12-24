@@ -15,7 +15,7 @@ const project = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 const git = (cwd, args, encoding = 'utf8') => execFileSync('git', ['-c', 'core.hooksPath=/dev/null', '-c', 'commit.gpgsign=false', ...args], { cwd, encoding, maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } });
 
-export async function previewManuscripts(config, outputDirectory, { verify = true, registeredSources = manuscriptSources } = {}) {
+export async function previewManuscripts(config, outputDirectory, { verify = true, registeredSources = manuscriptSources, prepareSite } = {}) {
   const root = resolve(outputDirectory);
   const port = config.port ?? 4327;
   assert(Number.isInteger(port) && port >= 1024 && port <= 65535, 'Invalid preview port');
@@ -145,15 +145,16 @@ export async function previewManuscripts(config, outputDirectory, { verify = tru
     .filter(source => source.seriesId && !registeredSources.some(active => active.seriesId === source.seriesId))
     .map(source => `src/content/series/${source.seriesId}.md`);
   for (const path of ['src', 'scripts', 'tests', 'docs', 'public', 'package.json', 'package-lock.json', 'astro.config.mjs', 'tsconfig.json', '.nvmrc']) {
-    await cp(join(project, path), join(site, path), { recursive: true, filter: path => ![...omittedSeries, 'src/generated', 'public/writing-lab', 'public/writing-lab-assets'].some(excluded => path === join(project, excluded)) });
+    await cp(join(project, path), join(site, path), { recursive: true, filter: path => ![...(prepareSite ? [] : omittedSeries), 'src/generated', 'public/writing-lab', 'public/writing-lab-assets'].some(excluded => path === join(project, excluded)) });
   }
+  if (prepareSite) await prepareSite(site);
   // A comparison preview may replace a site-owned publication ONLY in this
   // noindex disposable copy. Never leave two competing full bodies in a route.
   for (const specification of config.sources) for (const document of specification.documents) {
     const path = join(site, 'src/content/articles', `${document.routeId}.md`);
     const existing = await readFile(path, 'utf8').catch(error => { if (error.code === 'ENOENT') return undefined; throw error; });
-    if (existing && matter(existing).data.fullText) {
-      const { sourceId, summary } = matter(existing).data;
+    if (document.guideSourceId && (!existing || matter(existing).data.fullText)) {
+      const { sourceId = document.guideSourceId, summary = '本机对照预览。' } = existing ? matter(existing).data : {};
       await writeFile(path, matter.stringify('本机对照预览。\n', { sourceId, summary }));
     }
   }
@@ -192,7 +193,7 @@ export async function previewManuscripts(config, outputDirectory, { verify = tru
   await writeFile(join(site, 'public/robots.txt'), 'User-agent: *\nDisallow: /\n');
   if (verify) {
     const env = { ...process.env, WRITING_LAB_SOURCE_DIR: '', WRITING_LAB_SOURCE_SHA: '', WRITING_LAB_CHECKOUTS: JSON.stringify(checkouts) };
-    for (const command of ['check', 'build', 'test:site']) {
+    for (const command of ['check', 'build', 'test:site:structure']) {
       const result = spawnSync('npm', ['run', command], { cwd: site, env, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
       const log = `${command.replace(':', '-')}.log`;
       await writeFile(join(root, log), result.stdout + result.stderr);

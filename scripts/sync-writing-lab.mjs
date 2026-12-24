@@ -13,7 +13,7 @@ import { manuscriptSources } from '../src/data/manuscript-sources.ts';
 import { contentSources } from '../src/data/content-sources.ts';
 import { insertSectionNotes } from './lib/writing-lab/section-notes.mjs';
 import { isPublishedManuscript } from './lib/writing-lab/publication.mjs';
-import { applyEdits, escapeHtml, normalizeMathFences, parseMarkdown, rewriteLinks, selectManuscriptImages, stripPublicationScaffolding } from './lib/writing-lab/convert.mjs';
+import { applyEdits, escapeHtml, normalizeMathFences, parseMarkdown, rewriteLinks, selectManuscriptImages, richFigureCaption, stripPublicationScaffolding } from './lib/writing-lab/convert.mjs';
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const pointerHeader = 'version https://git-lfs.github.com/spec/v1';
@@ -60,7 +60,7 @@ function validateRegistry(sources, localPreview) {
     if (source.standalone && !entries.length) throw new Error('Empty standalone source');
     if (!source.seriesId && (source.aliases?.length || source.guideUpgrades || source.routeOverrides)) throw new Error('Standalone sources cannot declare series aliases or chapter overrides');
     for (const [path] of entries) if (path.startsWith('/') || path.split('/').some(part => part === '..' || part === '.') || !path.endsWith('.md')) throw new Error('Invalid standalone source path');
-    for (const value of [source.id, source.seriesId, source.routePrefix, ...Object.values(source.routeOverrides ?? {}), ...Object.values(source.guideUpgrades ?? {}).flatMap(value => [value.routeId, value.sourceId]), ...entries.flatMap(([, entry]) => [entry.routeId, entry.sourceId, entry.guideSourceId])].filter(value => value !== undefined)) {
+    for (const value of [source.id, source.seriesId, source.routePrefix, ...Object.values(source.routeOverrides ?? {}), ...Object.values(source.guideUpgrades ?? {}).flatMap(value => [value.routeId, value.sourceId]), ...entries.flatMap(([, entry]) => [entry.routeId, entry.sourceId, entry.guideSourceId, entry.seriesId])].filter(value => value !== undefined)) {
       if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value)) throw new Error(`Invalid source identifier: ${value}`);
     }
     if (source.publicationKind !== undefined && source.publicationKind !== 'historical-publication') throw new Error('Invalid publication kind');
@@ -142,8 +142,21 @@ export async function syncWritingLab({ sourceDirectory, expectedSha, checkouts =
           : !isPublishedManuscript(parsed.data, config.publicationKind)) continue;
         if (config.publicationKind && (!/^[a-f0-9]{64}$/.test(parsed.data.snapshotDigest ?? '') || typeof parsed.data.historicalUpdated !== 'string' || !parsed.data.historicalUpdated.trim())) throw new Error('Historical publication lacks frozen snapshot provenance');
         if (config.standalone && !Object.hasOwn(config.standalone, path)) throw new Error(`Unregistered standalone manuscript: ${path}`);
-        const chapter = config.seriesId ? chapterFrom(file, parsed.data) : undefined;
-        const identityKey = chapter ?? path, title = parsed.content.match(/^#\s+(.+)$/m)?.[1]?.trim();
+        const chapter = config.seriesId ? chapterFrom(file, parsed.data) : config.standalone?.[path]?.chapter;
+        const derived = config.seriesId ? manuscriptIdentity(config, chapter) : undefined;
+        const allowed = config.standalone?.[path] ?? (derived ? { routeId: derived.id, sourceId: derived.contentSourceId, seriesId: config.seriesId, chapter } : undefined);
+        if (allowed) {
+          for (const key of ['routeId', 'sourceId', 'seriesId', 'chapter']) {
+            const expectedValue = key === 'seriesId' ? (allowed.seriesId ?? config.seriesId) : allowed[key];
+            if ((config.frontmatterIdentity || Object.hasOwn(parsed.data, key)) && parsed.data[key] !== expectedValue) throw new Error(`Manuscript ${key} mismatch: ${path}`);
+          }
+        }
+        for (const [key, pattern] of [['firstPublished', /^\d{4}(?:-(?:0[1-9]|1[0-2]))?$/], ['revised', /^\d{4}-\d{2}-\d{2}$/]]) {
+          if (Object.hasOwn(parsed.data, key) && (typeof parsed.data[key] !== 'string' || !pattern.test(parsed.data[key]))) throw new Error(`Invalid publication metadata: ${path} (${key})`);
+        }
+        if ((Object.hasOwn(parsed.data, 'summary') || config.frontmatterIdentity) && (typeof parsed.data.summary !== 'string' || !parsed.data.summary.trim())) throw new Error(`Invalid publication metadata: ${path} (summary)`);
+        if (config.frontmatterIdentity && !Object.hasOwn(parsed.data, 'revised')) throw new Error(`Invalid publication metadata: ${path} (revised required)`);
+        const identityKey = config.seriesId ? chapter : path, title = parsed.content.match(/^#\s+(.+)$/m)?.[1]?.trim();
         if (!title) throw new Error(`Published manuscript lacks H1: ${path}`);
         local.push({ ...snapshot, file, path, raw: parsed.content, data: parsed.data, chapter, identityKey, ...manuscriptIdentity(config, identityKey), title });
       }
@@ -158,7 +171,7 @@ export async function syncWritingLab({ sourceDirectory, expectedSha, checkouts =
     const historic = new Map();
     for (const record of contentSources) {
       const guide = guides.find(guide => guide.id === record.id);
-      setUnique(historic, historicalKey(record.url), guide ? `/writing/articles/${guide.routeId}/` : record.url, 'Historical URL');
+      setUnique(historic, historicalKey(record.url), guide ? `/writing/articles/${guide.routeId}/` : candidates.some(article => article.contentSourceId === record.id) ? `/writing/articles/${candidates.find(article => article.contentSourceId === record.id).id}/` : record.url, 'Historical URL');
     }
     for (const article of candidates) {
       const standalone = article.config.standalone?.[article.path];
@@ -166,7 +179,7 @@ export async function syncWritingLab({ sourceDirectory, expectedSha, checkouts =
       const guide = guides.find(guide => guide.routeId === article.id);
       const manual = contentSources.find(source => source.id === article.contentSourceId);
       if (upgrade) {
-        if (!guide?.url || guide.id !== upgrade.sourceId || article.contentSourceId !== upgrade.sourceId || article.data.url !== guide.url) throw new Error(`Guide upgrade historical identity mismatch: ${article.id}`);
+        if (!manual || (guide && guide.id !== upgrade.sourceId) || article.contentSourceId !== upgrade.sourceId || article.data.url !== manual.url) throw new Error(`Guide upgrade historical identity mismatch: ${article.id}`);
       } else if (manual || (guide && (guide.id !== article.contentSourceId || article.config.routeOverrides?.[article.chapter] !== article.id))) throw new Error(`Unapproved guide/source replacement: ${article.id}`);
       if (article.data.url) setUnique(historic, historicalKey(article.data.url), `/writing/articles/${article.id}/`, 'Historical URL');
     }
@@ -175,6 +188,11 @@ export async function syncWritingLab({ sourceDirectory, expectedSha, checkouts =
       const wiki = new Map();
       for (const guide of guides) for (const alias of [guide.title, guide.routeId].filter(Boolean)) setUnique(wiki, alias, `/writing/articles/${guide.routeId}/`, 'Wiki alias');
       for (const entry of trustedSources.filter(entry => entry.seriesId)) for (const alias of entry.aliases ?? []) setUnique(wiki, alias, `/writing/${entry.seriesId}/`, 'Wiki alias');
+      // Preserve the shared manual aliases after removing migrated guide shells.
+      for (const article of candidates) {
+        const record = contentSources.find(record => record.id === article.contentSourceId);
+        if (record) for (const alias of [record.title, article.id]) setUnique(wiki, alias, `/writing/articles/${article.id}/`, 'Wiki alias');
+      }
       // Unqualified manuscript names resolve only inside their owning source.
       const local = candidates.filter(article => article.config.id === config.id);
       for (const article of local) {
@@ -252,18 +270,27 @@ export async function syncWritingLab({ sourceDirectory, expectedSha, checkouts =
         const url = `/writing-lab-assets/${path}`;
         resources.push({ sourcePath: assetPath, original: url, display: url, sha256, bytes: body.length, width: info.width, height: info.height, type: info.type });
         const alt = node.alt?.trim() || `${article.title} · 配图 ${images.indexOf(node) + 1}`;
-        edits.push({ start: node.position.start.offset, end: node.position.end.offset, value: `\n\n<figure><img src="${url}" alt="${escapeHtml(alt)}" width="${info.width}" height="${info.height}" loading="lazy" decoding="async" /><figcaption>${node.alt ? `${escapeHtml(node.alt)} · ` : ''}<a href="${url}">查看原图</a></figcaption></figure>\n\n` });
+        const caption = richFigureCaption(output, node, target => target === node.url ? url : target);
+        if (caption) edits.push({ start: caption.start, end: caption.end, value: `\n\n<figure><a href="${url}"><img src="${url}" alt="${escapeHtml(alt)}" width="${info.width}" height="${info.height}" loading="lazy" decoding="async" /></a><figcaption>${caption.html}</figcaption></figure>\n\n` });
+        else edits.push({ start: node.position.start.offset, end: node.position.end.offset, value: `\n\n<figure><img src="${url}" alt="${escapeHtml(alt)}" width="${info.width}" height="${info.height}" loading="lazy" decoding="async" /><figcaption>${node.alt ? `${escapeHtml(node.alt)} · ` : ''}<a href="${url}">查看原图</a></figcaption></figure>\n\n` });
       }
       output = applyEdits(output, edits);
+      output = rewriteLinks(output, undefined, target => {
+        if (/^[a-z]+:|^\//i.test(target)) return undefined;
+        const resolved = new URL(target, `https://manuscript.invalid/${article.path}`);
+        const path = decodeURIComponent(resolved.pathname.slice(1));
+        const resource = resources.find(resource => resource.sourcePath === path);
+        return resource ? resource.original + resolved.search + resolved.hash : undefined;
+      });
       const textNode = parseMarkdown(stripPublicationScaffolding(article.raw)).children.find(node => node.type === 'paragraph');
       const getText = node => node.value ?? (node.children ?? []).map(getText).join('');
-      const summary = textNode ? getText(textNode).slice(0, 180) : '作者稿全文。';
+      const summary = article.data.summary ?? (textNode ? getText(textNode).slice(0, 180) : '作者稿全文。');
       const localSourceUrl = `/writing-lab/preview-sources/${config.id}/${hash(Buffer.from(article.path))}.txt`;
       if (config.localOnly) {
         await mkdir(dirname(join(stageRoots[2], localSourceUrl.replace('/writing-lab/', ''))), { recursive: true });
         await writeFile(join(stageRoots[2], localSourceUrl.replace('/writing-lab/', '')), git(['show', `${sourceSha}:${article.path}`], source, null));
       }
-      const record = { id: article.id, manuscriptSourceId: config.id, seriesId: config.seriesId, contentSourceId: article.contentSourceId, guideSourceId: config.guideUpgrades?.[article.chapter]?.sourceId ?? config.standalone?.[article.path]?.guideSourceId, chapter: article.chapter, localOnly: config.localOnly, title: article.title, ...(config.publicationKind ? { publicationKind: config.publicationKind, historicalSnapshotDigest: article.data.snapshotDigest, historicalUpdated: article.data.historicalUpdated } : {}), historicalUrl: article.data.url, sourcePath: article.path, sourceDigest: hash(git(['show', `${sourceSha}:${article.path}`], source, null)), sourceUrl: config.localOnly ? localSourceUrl : `${config.repository}/blob/${sourceSha}/${article.path.split('/').map(encodeURIComponent).join('/')}`, sourceSha, summary, resources };
+      const record = { id: article.id, manuscriptSourceId: config.id, seriesId: config.seriesId ?? config.standalone?.[article.path]?.seriesId, firstPublished: article.data.firstPublished, revised: article.data.revised, contentSourceId: article.contentSourceId, guideSourceId: config.guideUpgrades?.[article.chapter]?.sourceId ?? config.standalone?.[article.path]?.guideSourceId, chapter: article.chapter, localOnly: config.localOnly, title: article.title, ...(config.publicationKind ? { publicationKind: config.publicationKind, historicalSnapshotDigest: article.data.snapshotDigest, historicalUpdated: article.data.historicalUpdated } : {}), historicalUrl: article.data.url, sourcePath: article.path, sourceDigest: hash(git(['show', `${sourceSha}:${article.path}`], source, null)), sourceUrl: config.localOnly ? localSourceUrl : `${config.repository}/blob/${sourceSha}/${article.path.split('/').map(encodeURIComponent).join('/')}`, sourceSha, summary, resources };
       manifest.articles.push(record);
       const frontmatter = Object.entries(record).filter(([, value]) => value !== undefined).map(([key, value]) => `${key}: ${JSON.stringify(value)}`).join('\n');
       await writeFile(join(stageRoots[0], 'articles', `${article.id}.md`), `---\n${frontmatter}\n---\n${output}`);

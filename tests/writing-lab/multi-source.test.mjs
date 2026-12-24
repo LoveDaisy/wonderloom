@@ -94,7 +94,7 @@ test('drafts and other document types never become published content', async () 
 }));
 
 test('an existing guide cannot be silently replaced or attached to another historical article', async () => setup(async ({ options, colourDir }) => {
-  await assert.rejects(syncWritingLab({ ...options, trustedSources: [halo, { ...colourFixtureSource, guideUpgrades: undefined, routeOverrides: { '3': 'spectral-rendering' } }] }), /Unapproved guide/);
+  await assert.rejects(syncWritingLab({ ...options, trustedSources: [halo, { ...colourFixtureSource, guideUpgrades: undefined, routeOverrides: { '3': 'spectral-rendering' } }] }), /Unapproved guide|Historical URL conflict/);
   for (const url of ['https://example.test/wrong-history', undefined]) {
     await writeChapter(colourDir, { url });
     const sha = commitFixture(colourDir);

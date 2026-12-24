@@ -2,7 +2,7 @@
 
 ## 生产边界
 
-`src/data/manuscript-sources.ts` 是**外部公开作者稿同步的唯一准入表**，当前仅启用冰晕。六篇色彩文章改为[本站维护的完整正式稿](colour-publication.md)，不再同步历史包，不与生成全文并行编辑。历史公开包仍可作为存档核验，外部原写作仓、候选和快照保持只读。
+`src/data/manuscript-sources.ts` 是**外部公开作者稿同步的唯一准入表**，当前启用三个来源。全部 27 篇正式全文从三个公开仓库单向生成：`ice-halos`（13 篇，`LoveDaisy/ice_halo_notes`）、`calendar`（5 篇，`LoveDaisy/reinvent-nongli`）、`writing-notes`（9 篇，`LoveDaisy/writing-notes`）。本站 `src/content/articles/` 只保留冰晕第 0、6 篇的读前导言，不维护第二份正文或 `public/article-assets/`。生成稿与资源不提交。历史公开包仍可作为存档核验，外部原写作仓、候选和快照保持只读。
 
 每个来源明确指定仓库和身份方式：系列用 `seriesId` / `routePrefix`，独立单篇用 `standalone` 的文件路径白名单。章节身份是 `(来源, 系列, 规范化章号)`；`03` 规范化为 `3`，不再把另一系列第 03 章映射到 `halo-3`。系列目录沿用 `03-名称/作者稿.md`，默认只导入 `type: directors-cut` 且 `status: published` 的已跟踪稿件，并先检查下述发布否决标记。独立单篇同样要求已发表状态，但不解析目录章号，不要求或虚构系列；每个文件显式映射 `{ routeId, sourceId?, guideSourceId? }`，其中 `guideSourceId` 升级既有导读时同样核对原 URL。声明缺文件、未登记的已发表稿与混用系列/单篇配置都直接失败。
 
@@ -10,8 +10,8 @@
 - **发布否决优先于正向状态。** `publish` / `authoritative` 出现时必须为布尔 `true`；`migration_candidate` 出现时必须为布尔 `false`；任何 `migration_status` 字段都表明仍携带迁移状态，不能进入生产（包括 `candidate-only`）。空值、字符串形式的真假也不当作授权。无这些字段的既有已发表稿兼容保留。过滤发生在身份解析及图片读取之前；被否决稿的独占资产不复制，失败/重同步也不残留旧资产。来源只剩否决稿时失败，而不是产出空的成功记录。
 - `routeOverrides` 保留既有稳定路由（冰晕第 0、6 篇）；普通新章节无需人工登记。
 - `guideUpgrades` 是已有外部导读升级全文的显式许可，绑定章号、旧 `routeId` 与原 `sourceId`。稿件的 `url` 必须与原人工来源 URL **逐字一致**。仅设相同路由或碰巧使用相同知乎 URL 不构成升级授权。
-- 升级后同一页面同时保留本站导读与作者全文；作者稿 H1 决定当前标题，历史来源记录及独立 `source-evidence.ts` 不被覆盖。原主题、阅读路径、关系和项目链接仍按旧作品 ID 解析。
-- 系列作者稿必须属于站内存在的系列：系列可选自动 `authorFeed`（按来源系列过滤），也可使用已有人工章节目录。后者须包含该稿的 `contentSourceId`；单篇样板不补造未发表章节。独立单篇没有 `seriesId` / `chapter`，面包屑返回文章索引，也不显示系列分页。
+- 升级后无需本地导读壳文件，人工来源记录与显式升级许可、精确 URL 共同校验身份；冰晕第 0、6 篇仍保留本站导读；作者稿 H1 决定当前标题，历史来源记录及独立 `source-evidence.ts` 不被覆盖。原主题、阅读路径、关系和项目链接仍按旧作品 ID 解析。
+- 系列作者稿必须属于站内存在的系列：系列可选自动 `authorFeed`（按来源系列过滤），也可使用已有人工章节目录。后者须包含该稿的 `contentSourceId`；单篇样板不补造未发表章节。writing-notes 共享源以显式路径白名单登记单篇与小系列，frontmatter 的 `routeId`、`sourceId`、可选 `seriesId` / `chapter` 必须逐字匹配；单篇没有 `seriesId` / `chapter`，面包屑返回文章索引，也不显示系列分页。
 
 ## 固定输入、链接与来源追溯
 
@@ -49,7 +49,7 @@ npm run test:content
 node scripts/drill-manuscript-source.mjs --output "$OUTPUT"
 ```
 
-脚本创建独立的 `guide/`、`full/` 站点副本，分别运行 `check`、`build`、`test:site`，保留每个命令日志与 `evidence.json`。`guide/` 不登记第二来源，原地址保持导读；`full/` 仅在副本中登记合成系列第 03 章，在同一原址展示合成全文，并与合成冰晕第 03 章共存。两份站点都复用当前本站依赖，不是 git worktree；不要发布演练副本。
+脚本创建独立的 `guide/`、`full/` 站点副本，分别运行 `check`、`build`、`test:site:structure`，保留每个命令日志与 `evidence.json`。`guide/` 不登记第二来源，原地址保持导读；`full/` 仅在副本中登记合成系列第 03 章，在同一原址展示合成全文，并与合成冰晕第 03 章共存。两份站点都复用当前本站依赖，不是 git worktree；不要发布演练副本。
 
 ```sh
 npm --prefix "$OUTPUT/full" run preview -- --port 4322
@@ -59,11 +59,11 @@ npm --prefix "$OUTPUT/full" run preview -- stop
 npm --prefix "$OUTPUT/guide" run preview -- stop
 ```
 
-演练在隔离副本中使用合成导读替换正式稿，不修改实际六篇。浏览器复核两端的 `/writing/articles/spectral-rendering/`：桌面 1440px、窄屏 390px（另探 320px）。核原导读、全文/外部边界、行内和独立公式、图片完整显示及原图、后台源稿固定 SHA、移动目录锚点、返回本系列再进入第 03 章，以及 Cerulea / Umbrelume 两项目关联。保留截图与 DOM/链接探针；无横向溢出不等于人工审美验收。本地 Chromium 不代表真机 Safari/WebKit 已验收。
+演练在隔离副本中使用合成导读替换正式稿，不修改实际生成稿。浏览器复核两端的 `/writing/articles/spectral-rendering/`：桌面 1440px、窄屏 390px（另探 320px）。核原导读、全文/外部边界、行内和独立公式、图片完整显示及原图、后台源稿固定 SHA、移动目录锚点、返回本系列再进入第 03 章，以及 Cerulea / Umbrelume 两项目关联。保留截图与 DOM/链接探针；无横向溢出不等于人工审美验收。本地 Chromium 不代表真机 Safari/WebKit 已验收。
 
 `test:content` 常驻用例还覆盖：同名同号隔离、独立源提交前进、重复路由、历史 URL 冲突、未授权导读替换、未知源、错误 origin/SHA、草稿和 note、失败后无陈旧产物，以及现有数学转换/LFS/新增冰晕章节/部署协议。`test:site` 继续独立核对页面与目录声明，且用隔离反例和新增章节/番外正例检查闸门。
 
-## 将来启用真实第二来源的最少步骤
+## 将来接入更多来源的最少步骤
 
 1. **先获得公开和接入授权。** 核对真实仓库公开状态、固定提交、作者稿 frontmatter、图片公开依据；不从正在并行的工作树或私人 vault 直接发布。
 2. 在准入表加真实来源与系列身份；若升级已有导读，显式绑定 route/source 身份，历史 URL 不变。不得将这一步直接套到已经在本站维护的正式稿：编辑源切换需先停止旧源的并行编辑并核对所有引用。使用真实系列目录，不复制演练中的虚构系列。
@@ -71,3 +71,13 @@ npm --prefix "$OUTPUT/guide" run preview -- stop
 4. 使用真实输入重跑 `npm run check`、`npm run build`、`npm run test:site` 和上述桌面/窄屏浏览器复核；记录每个源 SHA 与站点版本。正常 `npm run test:content` 无需真实源环境变量。确认冰晕全部现有篇目、旧地址、阅读路径和两项目关联仍在，再按正常 PR/部署流程发布并做公网复验。
 
 生产来源未就绪时无需任何占位登记，保持当前导读就是合法终态。未发表真实材料的本机验收走[隔离私有预览](local-manuscript-preview.md)，不使用上述生产准入步骤，也不修改生产白名单。
+
+## 三源迁移与富图注（2026-12-24）
+
+历法迁移基线 `ba6b9523045c2a88857e41211837eb7b4914b196`；writing-notes 基线 `cab61dde06c9bc3da503f80423f3be4005c5ab42`，后续默认跟随各自公开 main。历法只接受五个登记路径，`authorFeed` 自动排序；颜色三章和高山第一篇仍使用人工系列目录。14 条人工来源与独立 SHA-256 证据保持原样。
+
+源稿中图片紧接下一行的强调图注转换为 figure、可点击完整图片与 figcaption，图注保留链接、粗体、代码及其他已支持的行内格式，文本与 URL 转义；不支持的节点或不安全链接直接失败。无紧邻强调图注时保持冰晕既有 figure 字节结构。摘要、原发年月和修订日期从源稿进入 schema 与页面，不改原首发事实。
+
+`test:content` 使用隔离合成仓库，不依赖外仓环境变量；真实 14 篇的图数、数学、署名和日期检查迁到 `tests/site/*publication.test.mjs`，由 `test:site` 在同步构建后执行。
+
+生产 `test:site` 在结构检查后还执行真实正文、迁移身份基线和隔离反例；合成演练仅运行 `test:site:structure` 与各自的端到端断言，不读取生产正文。合成站显式补齐人工内容网络所需的导读与历法目录，不访问外部仓库。冰晕 13 篇是必含基线，后续章与番外须匹配章号、路由和实际全文页；恰好 27 篇仅对迁移时固定的三 SHA 快照断言。

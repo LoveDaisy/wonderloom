@@ -111,7 +111,7 @@ test('asset identity checks reject pointers, tampering and invalid LFS metadata'
 test('clean snapshots generate deterministically, accept future articles, and fail without stale output', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'wonderloom-fixture-')), source = join(directory, 'source'), output = join(directory, 'output');
   const run = (args) => execFileSync('git', ['-c', 'core.hooksPath=/dev/null', '-c', 'commit.gpgsign=false', ...args], { cwd: source, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
-  const body = '# 新章节\n\n保留 $x_i$。\n\n[[Halo Notes]] 与 [[color-space-basics]]。\n\n![图](img/test.png)\n图片后仍有 $z_i$。\n';
+  const body = '# 新章节\n\n保留 $x_i$。\n\n[[Halo Notes]] 与 [[halo-introduction]]。\n\n![图](img/test.png)\n图片后仍有 $z_i$。\n';
   const document = (status = 'published') => `---\ntype: directors-cut\nstatus: ${status}\n---\n${body}`;
   const file = join(source, '10-future', '新章节.md');
   try {
@@ -129,7 +129,7 @@ test('clean snapshots generate deterministically, accept future articles, and fa
     const text = await readFile(generated, 'utf8');
     const flatten = (n) => [n, ...(n.children ?? []).flatMap(flatten)];
     assert.equal(flatten(parseMarkdown(text.split('---\n').slice(2).join('---\n'))).filter((n) => n.type === 'inlineMath').length, 2);
-    assert.match(text, /\$x_i\$/); assert.match(text, /\/writing\/ice-halos\//); assert.match(text, /\/writing\/articles\/color-space-basics\//);
+    assert.match(text, /\$x_i\$/); assert.match(text, /\/writing\/ice-halos\//); assert.match(text, /\/writing\/articles\/halo-introduction\//);
     const manifestPath = join(output, 'src/generated/writing-lab/manifest.json');
     const before = await readFile(manifestPath, 'utf8');
     await syncWritingLab({ sourceDirectory: source, expectedSha: sha, outputRoot: output });
@@ -194,4 +194,20 @@ test('a newly published chapter with a fresh URL needs no registration', async (
     const merged = withChapterSources([], manifest.articles);
     assert.deepEqual(merged.get('halo-11'), { id: 'halo-11', title: '现代冰晕研究漫谈(11): 演练章节', url: 'https://zhuanlan.zhihu.com/p/9999999999' });
   } finally { await rm(directory, { recursive: true, force: true }); }
+});
+
+test('rich captions preserve inline markup, escape text and require an immediate caption', async () => {
+  const { richFigureCaption, selectManuscriptImages } = await import('../../scripts/lib/writing-lab/convert.mjs');
+  const source = '![alt](img/a.png)\n*[Credit **author**](https://example.test/?a=1&b=2), `x<y` & more*\n';
+  const image = selectManuscriptImages(source).images[0];
+  assert.deepEqual(richFigureCaption(source, image), {
+    start: 0, end: source.length - 1,
+    html: '<a href="https://example.test/?a=1&amp;b=2">Credit <strong>author</strong></a>, <code>x&lt;y</code> &amp; more',
+  });
+  for (const suffix of ['\n\n*caption*', '\nplain text', '\n*caption* extra']) {
+    const text = '![alt](img/a.png)' + suffix;
+    assert.equal(richFigureCaption(text, selectManuscriptImages(text).images[0]), undefined);
+  }
+  const unsafe = '![alt](img/a.png)\n*[credit](javascript:alert)*';
+  assert.throws(() => richFigureCaption(unsafe, selectManuscriptImages(unsafe).images[0]), /Unsupported caption URL/);
 });

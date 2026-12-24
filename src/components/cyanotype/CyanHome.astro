@@ -17,7 +17,7 @@ const lightPath = home.lightPath.map((step) => {
     hosted: step.workId.startsWith('article:') && articleIsHosted(step.workId.slice('article:'.length), catalogue),
     sources: step.sourceIds.length
       ? step.sourceIds.filter(id => {
-          const article = catalogue.articles.find(article => article.data.sourceId === id);
+          const article = catalogue.authorArticles.find(article => article.data.contentSourceId === id) ?? catalogue.articles.find(article => article.data.sourceId === id);
           return !article || !articleIsHosted(article.id, catalogue);
         }).map((id) => ({ title: sourceTitle(id, `Light path ${step.id}`), href: sourceUrl(id, `Light path ${step.id}`) }))
       : (project?.data.links ?? []).map((link) => ({ title: link.label, href: link.url })),

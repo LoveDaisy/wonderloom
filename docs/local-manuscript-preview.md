@@ -1,6 +1,6 @@
 # 隔离私有作者稿预览
 
-这是**本机验收**入口，不是发布通道。正式准入表仍只有冰晕；运行脚本不会改它，也不修改输入仓、候选稿或 git 历史。真实配置、来源路径、稿件、图片、生成站点和浏览器证据只能放在本地忽略的 Goal 台账，不能提交、推送或部署。
+这是**本机验收**入口，不是发布通道。正式准入表包含三个公开来源：`ice-halos`、`calendar`、`writing-notes`；运行脚本不会改它，也不修改输入仓、候选稿或 git 历史。真实配置、来源路径、稿件、图片、生成站点和浏览器证据只能放在本地忽略的 Goal 台账，不能提交、推送或部署。
 
 ## 无私人输入的回归
 
@@ -12,7 +12,7 @@ npm run test:content
 npm run test:preview -- --output "$OUTPUT"
 ```
 
-全部文字、占位图与 git 历史均为合成。此演练与真实预览走同一适配器，构建后执行 `check`、`build`、`test:site`（含负例/合法章节增长正例）。它覆盖既有导读原址升级、无系列单篇、公式、原图、排除素材、旁注、Cerulea 深链/回链和 noindex；不冒充真实内容或审美验收。
+全部文字、占位图与 git 历史均为合成。此演练与真实预览走同一适配器，构建后执行 `check`、`build`、`test:site:structure`。它覆盖既有导读原址升级、无系列单篇、公式、原图、排除素材、旁注、Cerulea 深链/回链和 noindex；不冒充真实内容或审美验收。
 
 ## 真实输入
 
@@ -27,7 +27,9 @@ node scripts/preview-manuscripts.mjs --config "$PRIVATE_CONFIG" --output "$OUTPU
 ```json
 {
   "checkouts": {
-    "ice-halos": { "directory": "<干净固定检出>", "sha": "<40位SHA>" }
+    "ice-halos": { "directory": "<冰晕干净固定检出>", "sha": "<40位SHA>" },
+    "calendar": { "directory": "<历法干净固定检出>", "sha": "<40位SHA>" },
+    "writing-notes": { "directory": "<共享作者稿干净固定检出>", "sha": "<40位SHA>" }
   },
   "sources": [{
     "id": "local-example",
@@ -77,3 +79,17 @@ npm --prefix "$OUTPUT/site" run preview -- --port 4327
 桌面 1440px 与窄屏 390px 逐节通读所有选定正文，系列核章序、上一篇/下一篇及原导读身份，独立单篇无假章号。核公式、图像完整性与原图；点蓝天节末旁注至 Cerulea `#ladder-title` 第一组纯分子图，再点回蓝天小节续读彩虹；检查彩虹小节与独立单篇双向返回。作者稿存在但返回所需 H2 缺失或歧义时构建失败，不静默退化为文章首页。记录最终 DOM 锚点、HTTP Content-Type、无横向页面溢出、源稿追溯、出处链接及截图。长公式允许在自身容器内横向滚动，不能裁掉公式或挤宽整页。未知来源未启用时仍只显示原导读，不应出现新稿、私有路径、失效深链或独立单篇路由。
 
 机器检查不能代替作者审美裁定。本机 Chromium 也不是 Safari/WebKit 或公网部署验收。
+
+生产 `test:site` 在结构检查后还执行真实正文、迁移身份基线和隔离反例；合成演练仅运行 `test:site:structure` 与各自的端到端断言，不读取生产正文。合成站显式补齐人工内容网络所需的导读与历法目录，不访问外部仓库。冰晕 13 篇、历法 5 篇是必含基线，两源的后续章与番外须匹配章号、路由和实际全文页；恰好 27 篇仅对迁移时固定的三 SHA 快照断言。
+
+生产同步也可用 `WRITING_LAB_CHECKOUTS` 固定三个公开来源（替换为干净检出和实际 40 位提交 SHA）：
+
+```sh
+export WRITING_LAB_CHECKOUTS='{
+  "ice-halos": { "directory": "<冰晕干净固定检出>", "sha": "<40位SHA>" },
+  "calendar": { "directory": "<历法干净固定检出>", "sha": "<40位SHA>" },
+  "writing-notes": { "directory": "<共享作者稿干净固定检出>", "sha": "<40位SHA>" }
+}'
+npm run check && npm run build && npm run test:site
+unset WRITING_LAB_CHECKOUTS
+```

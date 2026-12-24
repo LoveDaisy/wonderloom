@@ -9,6 +9,8 @@ import { contentSources } from '../src/data/content-sources.ts';
 import { manuscriptSources } from '../src/data/manuscript-sources.ts';
 import { colourFixtureSource, createSource, fixtureBody, spectralUrl } from '../tests/writing-lab/fixtures.mjs';
 
+import { prepareSyntheticSite } from '../tests/writing-lab/synthetic-site.mjs';
+
 const project = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export async function drillManuscriptSource(outputDirectory) {
   const root = resolve(outputDirectory);
@@ -31,12 +33,10 @@ export async function drillManuscriptSource(outputDirectory) {
   for (const state of ['guide', 'full']) {
     const site = join(root, state);
     await mkdir(site);
-    const omittedSeries = manuscriptSources
-      .filter(source => source.seriesId && source.seriesId !== halo.seriesId)
-      .map(source => `src/content/series/${source.seriesId}.md`);
     for (const path of ['src', 'scripts', 'tests', 'docs', 'public', 'package.json', 'package-lock.json', 'astro.config.mjs', 'tsconfig.json', '.nvmrc']) {
-      await cp(join(project, path), join(site, path), { recursive: true, filter: path => ![...omittedSeries, 'src/generated', 'public/writing-lab', 'public/writing-lab-assets'].some(excluded => path === join(project, excluded)) });
+      await cp(join(project, path), join(site, path), { recursive: true, filter: path => !['src/generated', 'public/writing-lab', 'public/writing-lab-assets'].some(excluded => path === join(project, excluded)) });
     }
+    await prepareSyntheticSite(site);
     await symlink(join(project, 'node_modules'), join(site, 'node_modules'), 'dir');
     await writeFile(join(site, 'src/content/articles/spectral-rendering.md'), '---\nsourceId: spectral-rendering\nsummary: 合成导读。\n---\n这是合成导读，非正式正文。\n\n## 2 黑体辐射的颜色\n\n合成黑体目标。\n\n## 3 蓝天的颜色\n\n合成蓝天目标。\n\n## 4 彩虹的颜色\n\n合成彩虹目标。\n');
     const checkouts = { [halo.id]: { directory: haloDir, sha: haloSha } };
@@ -48,7 +48,7 @@ export async function drillManuscriptSource(outputDirectory) {
       await writeFile(join(site, `src/content/series/${colourFixtureSource.seriesId}.md`), `---\ntitle: 第二来源接入演练（合成）\nquestion: 同为第 03 章能否保持独立？\nsummary: 仅用于本地演练的合成系列，不是公开作者作品。\ntopic: 合成样例\nmedia: spectrum\nreadingNote: 本演练只提供第 03 章，不虚构第 01、02 章。\nchapters:\n  - label: "03"\n    sourceId: spectral-rendering\n---\n这是隔离副本中的合成系列。\n`);
     }
     const env = { ...process.env, WRITING_LAB_SOURCE_DIR: '', WRITING_LAB_SOURCE_SHA: '', WRITING_LAB_CHECKOUTS: JSON.stringify(checkouts) };
-    for (const command of ['check', 'build', 'test:site']) {
+    for (const command of ['check', 'build', 'test:site:structure']) {
       const result = spawnSync('npm', ['run', command], { cwd: site, env, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
       await writeFile(join(root, `${state}-${command.replace(':', '-')}.log`), result.stdout + result.stderr);
       assert.equal(result.status, 0, `${state}: npm run ${command} failed; see the drill log`);
