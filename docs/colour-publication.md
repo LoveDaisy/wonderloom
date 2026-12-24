@@ -1,16 +1,17 @@
 # 六篇色彩文章：正式稿与计算条件
 
+更新（2026-12-24）：全部 27 篇正式全文从三个公开仓库单向生成：`ice-halos`（13 篇，`LoveDaisy/ice_halo_notes`）、`calendar`（5 篇，`LoveDaisy/reinvent-nongli`）、`writing-notes`（9 篇，`LoveDaisy/writing-notes`）。本站 `src/content/articles/` 只保留冰晕第 0、6 篇的读前导言，不维护第二份正文或 `public/article-assets/`。生成稿与资源不提交。 本文记录的内容、计算与署名规则继续有效；编辑位置统一迁到 writing-notes 的 articles/ 与 series/。
 ## 发布与编辑位置
 
 Wonderloom 从建站起就是第一发表平台；新作在本站沿稳定 URL 发布，再按需要向其他平台分发。历史上先在别处发表的文章仍是旧文，本次修订不回写其首发事实。
 
-本批六篇正式稿的唯一可编辑正文是 `src/content/articles/{color-space-basics,color-space-conversion,spectral-rendering,mie-rainbow,white-balance,camera-colour}.md`。它们据作者既有公开文章重新整理，补写、重算与重绘处在文中说明，不是历史快照的逐字归档，也没有将 Writing-Lab 的候选标记改成已发布。
+本批六篇正式稿的唯一可编辑正文位于公开 writing-notes 的 `articles/` 与 `series/colour-space-spectral-rendering/`。它们据作者既有公开文章重新整理，补写、重算与重绘处在文中说明，不是历史快照的逐字归档，也没有将 Writing-Lab 的候选标记改成已发布。
 
-- `fullText: true`、当前标题、修订日期由 collection 校验；可选 `firstPublished` 保存原发年或年月（`YYYY` / `YYYY-MM`），页头分别呈现原发与本站修订时间。系列成员另声明 `seriesId`，并须在对应人工章节目录中出现。
+- 当前标题来自源稿 H1，摘要、原发年月与修订日期来自 frontmatter，由同步器与 collection 校验并在页头显示。小系列成员的 `seriesId` / `chapter` 须匹配逐篇白名单及人工章节目录。
 - 三章仍在原来的三个地址按 01 → 02 → 03 阅读。独立彩虹不造章号，两篇新全文也保持原地址。
 - `src/data/content-sources.ts` 与 `source-evidence.ts` 保留原题名、历史地址和快照散列，作为来源记录，不要求读者去外站读完文章。
 - 色彩历史包不再列入生产同步准入表，避免更新时覆盖这六篇。`getCatalogue` 拒绝同一路由同时存在站内完整稿与生成全文。
-- 冰晕仍由原公开作者稿单向生成，保留原图 URL、版本校验、发布否决和部署新鲜度协议；生成物不编辑、不提交。公开 `/writing-lab/source.json` 描述的是同步来源，不包括站内维护的这六篇。
+- 冰晕仍由原公开作者稿单向生成，保留原图 URL、版本校验、发布否决和部署新鲜度协议；生成物不编辑、不提交。公开 `/writing-lab/source.json` 描述全部三源，包括这六篇。
 
 零散文章与小系列默认共享内容仓，不要求一篇一个仓。成熟到确需独立维护的系列再按需拆仓；改变编辑位置时核对引用，停止旧位置的并行编辑，保持站内地址稳定。研究工程的组织与公开内容托管可以分别安排，不以统一仓建设阻塞本批交付。
 
@@ -29,13 +30,13 @@ Wonderloom 从建站起就是第一发表平台；新作在本站沿稳定 URL �
 
 ## 新计算
 
-可选生成器为 `ops/render-colour-figures.py`，不参与网站构建，只重生成相机文章的五张图。需要科学 Python 环境中的 NumPy ≥ 2.0、SciPy、Matplotlib、Pillow、Colour Science；输出为静态图和一个可指定位置的数值记录（含全部 31 张场景波段的文件名与 SHA-256），网页不需要这些 Python 依赖。
+可选生成器为 `writing-notes/articles/camera-colour/code/render_figures.py`，不参与网站构建，只重生成相机文章的五张图。需要科学 Python 环境中的 NumPy ≥ 2.0、SciPy、Matplotlib、Pillow、Colour Science；输出为静态图和一个可指定位置的数值记录（含全部 31 张场景波段的文件名与 SHA-256），网页不需要这些 Python 依赖。
 
 ```sh
-python -I ops/render-colour-figures.py \
+python -I articles/camera-colour/code/render_figures.py \
   --cie "$CIE_CSV" --cameras "$CAMERA_DATABASE" \
   --scene "$CAVE_SCENE_DIRECTORY" \
-  --output public/article-assets/colour --metrics "$NUMERICAL_RESULT"
+  --output articles/camera-colour/img --metrics "$NUMERICAL_RESULT"
 ```
 
 只读输入应预先取得，不从下载目录执行解释器或来源脚本。不要将原始相机数据库、多光谱数据包或数值记录复制到 `public/`。图的显示色彩承担科学含义，不能套网站调色板改变像素。响应曲线固定按 R／G／B 排列，使用红／绿／蓝实线、图外图例和峰顶文字标识，不靠颜色单独辨认。所有审计、许可与条件文字均放在正文图注或说明中，不硬烤进图片。
@@ -87,6 +88,6 @@ python -I ops/render-colour-figures.py \
 
 ## 回归与发布
 
-`test:content` 独立固定六篇身份，核对全文标记、正文结构、所需图数、实际图片尺寸、严格数学渲染及主要互链。`test:site` 核对最终 HTML 的图与公式覆盖、目录与系列导航，拒绝知乎中转、专栏和制式版本入口；隔离反例覆盖删全文、删图、删公式及平台入口回流。原冰晕同步、失败清理、防私有输入泄漏和既有路径检查继续运行。
+构建后的 `tests/site/*publication.test.mjs` 独立固定文章身份，核对正文结构、精确图数、实际图片尺寸、严格数学渲染及主要互链。`test:content` 使用隔离合成来源测试同步机制，无需真实检出。`test:site` 核对最终 HTML 的图与公式覆盖、目录与系列导航，拒绝知乎中转、专栏和制式版本入口；隔离反例覆盖删全文、删图、删公式及平台入口回流。原冰晕同步、失败清理、防私有输入泄漏和既有路径检查继续运行。
 
 实际浏览器仍需以 390／1440 两档逐篇联读，包含图表大图、公式、移动目录、局部经纬图、三章分页、蓝天与 Cerulea 往返、两篇彩虹往返和两篇新全文。测试、构建、浏览器通过只是本地验收；上线必须经 PR、独立评审、受保护 main、CI 与 Pages，合入后另核对部署和六个公网地址。

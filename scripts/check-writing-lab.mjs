@@ -44,7 +44,7 @@ for (const article of manifest.articles) {
   const source = manifest.sources.find(source => source.id === article.manuscriptSourceId);
   assert(source, `${article.id}: unknown source`);
   assert.equal(article.sourceSha, source.sourceSha);
-  assert.equal(article.seriesId, source.seriesId);
+  assert.equal(article.seriesId, source.seriesId ?? manuscriptSources.find(config => config.id === source.id)?.standalone?.[article.sourcePath]?.seriesId);
   assert.equal(article.publicationKind, manuscriptSources.find(config => config.id === source.id)?.publicationKind, `${article.id}: publication version mismatch`);
   if (source.localOnly) {
     assert.equal(article.localOnly, true);

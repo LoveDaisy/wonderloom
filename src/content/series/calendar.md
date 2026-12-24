@@ -5,17 +5,8 @@ summary: 暂时忘掉已有的历法。从日、月、年的观测出发，看�
 topic: 日月与历法
 media: celestial
 readingNote: 从第一篇开始。不需要先懂天文学，跟着观测、计算和逐步修正的模型往下走。
-chapters:
-  - label: '1'
-    sourceId: calendar-1
-  - label: '2'
-    sourceId: calendar-2
-  - label: '3'
-    sourceId: calendar-3
-  - label: '4'
-    sourceId: calendar-4
-  - label: '5'
-    sourceId: calendar-5
+authorFeed: true
+chapters: []
 ---
 假如一个外星人来到地球，有很好的观测仪器，却对地球上已有的历法一无所知，在一个重视农耕的文明里，它会设计出怎样的日历？
 

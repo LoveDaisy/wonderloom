@@ -94,13 +94,15 @@ async function buildCatalogue() {
   const authorArticlesById = new Map(authorArticles.map((entry) => [entry.id, entry]));
   for (const author of authorArticles) {
     const source = manuscriptSources.find(source => source.id === author.data.manuscriptSourceId);
-    if (!source || source.seriesId !== author.data.seriesId) throw new Error(`Unknown author source/series: ${author.id}`);
+    if (!source || (source.seriesId ?? source.standalone?.[author.data.sourcePath]?.seriesId) !== author.data.seriesId) throw new Error(`Unknown author source/series: ${author.id}`);
     if (source.publicationKind !== author.data.publicationKind) throw new Error(`Publication version mismatch: ${author.id}`);
-    const identity = manuscriptIdentity(source, author.data.chapter ?? author.data.sourcePath);
+    const identity = manuscriptIdentity(source, source.seriesId ? author.data.chapter! : author.data.sourcePath);
     if (identity.id !== author.id || identity.contentSourceId !== author.data.contentSourceId || !!source.localOnly !== !!author.data.localOnly) throw new Error(`Author identity mismatch: ${author.id}`);
     const parent = author.data.seriesId ? requireEntry(seriesById, author.data.seriesId, author.id) : undefined;
     const guide = articlesById.get(author.id);
     if (guide?.data.fullText) throw new Error(`Duplicate editable article: ${author.id}`);
+    const manual = sourceById.get(author.data.contentSourceId);
+    if (manual && (author.data.guideSourceId !== manual.id || author.data.historicalUrl !== manual.url)) throw new Error(`Author historical identity mismatch: ${author.id}`);
     if (guide) {
       const historical = sourceById.get(guide.data.sourceId);
       if (author.data.contentSourceId !== guide.data.sourceId || (historical && (author.data.guideSourceId !== guide.data.sourceId || historical.url !== author.data.historicalUrl))) throw new Error(`Author guide identity mismatch: ${author.id}`);
@@ -148,7 +150,8 @@ export function articleIsHosted(id: string, catalogue: HostedCatalogue) {
 
 export function seriesIsHosted(entry: CollectionEntry<'series'>, catalogue: HostedCatalogue) {
   return entry.data.authorFeed || (entry.data.chapters.length > 0 && entry.data.chapters.every(chapter => {
-    const article = catalogue.articles.find(article => article.data.sourceId === chapter.sourceId);
+    const author = [...catalogue.authorArticlesById.values()].find(article => article.data.contentSourceId === chapter.sourceId);
+    const article = author ?? catalogue.articles.find(article => article.data.sourceId === chapter.sourceId);
     return article ? articleIsHosted(article.id, catalogue) : false;
   }));
 }
@@ -160,11 +163,11 @@ export function seriesChapters(entry: CollectionEntry<'series'>, authorArticles:
       title: author.data.title, href: articleUrl(author), internal: true,
     }));
   }
-  return entry.data.chapters.map((chapter) => ({ ...resolveSourceChapter(chapter, entry.id, articles), chapterLabel: chapterLabel(chapter.label) }));
+  return entry.data.chapters.map((chapter) => ({ ...resolveSourceChapter(chapter, entry.id, articles, authorArticles), chapterLabel: chapterLabel(chapter.label) }));
 }
 
-export function resolveSourceChapter(chapter: { label: string; sourceId: string }, context: string, articles: CollectionEntry<'articles'>[]): SourceRecord & { label: string; href: string; internal: boolean } {
+export function resolveSourceChapter(chapter: { label: string; sourceId: string }, context: string, articles: CollectionEntry<'articles'>[], authors: CollectionEntry<'authorArticles'>[] = []): SourceRecord & { label: string; href: string; internal: boolean } {
   const source = requireSource(chapter.sourceId, context);
-  const guide = articles.find(entry => entry.data.sourceId === chapter.sourceId);
+  const guide = authors.find(entry => entry.data.contentSourceId === chapter.sourceId) ?? articles.find(entry => entry.data.sourceId === chapter.sourceId);
   return { ...source, title: guide?.data.title ?? source.title, label: chapter.label, href: guide ? articleUrl(guide) : source.url, internal: !!guide };
 }

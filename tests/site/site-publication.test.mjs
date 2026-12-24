@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFile } from 'node:fs/promises';
-import matter from 'gray-matter';
+import { publicationDocument } from './publication-helpers.mjs';
 import { imageSize } from 'image-size';
 import katex from 'katex';
 import { visit } from 'unist-util-visit';
@@ -18,11 +18,11 @@ const articles = [
   ['drawing-light', 4, 0, '2018-07', 'halo-origin'],
 ];
 for (const [id, figures, displays, firstPublished, sourceId = id] of articles) test(`${id}: one complete, explicit site publication, local images and strict math`, async () => {
-  const { data, content } = matter(await readFile(new URL(`src/content/articles/${id}.md`, root), 'utf8'));
+  const { data, content } = await publicationDocument(id);
   assert.equal(data.sourceId, sourceId);
   assert.equal(data.firstPublished, firstPublished);
   assert.match(data.revised, /^\d{4}-\d{2}-\d{2}$/);
-  assert.equal(data.fullText, true);
+  assert.equal(data.guideSourceId, sourceId);
   assert(data.title && data.revised);
   assert(!('draft' in data) && !('publish' in data) && !('migration_candidate' in data));
   assert(content.length > 2500, 'full argument must not collapse into a guide');
@@ -37,11 +37,11 @@ for (const [id, figures, displays, firstPublished, sourceId = id] of articles) t
   assert(formulas.filter(node => node.type === 'math').length >= displays, 'display formula lost');
   for (const node of formulas) assert.doesNotThrow(() => katex.renderToString(node.value, { ...mathOptions, displayMode: node.type === 'math', throwOnError: true }));
   const images = [...content.matchAll(/<img\b[^>]*>/g)];
-  assert(images.length >= figures, 'required figure missing');
+  assert(images.length === figures, 'required figure missing');
   for (const [tag] of images) {
     const attr = name => tag.match(new RegExp(`\\b${name}="([^"]+)"`))?.[1];
     const src = attr('src');
-    assert(src.startsWith('/article-assets/'), 'only selected public assets belong here');
+    assert(src.startsWith('/writing-lab-assets/'), 'only selected public assets belong here');
     if (id === 'mie-rainbow') assert(src.endsWith('.png'), 'use unwatermarked author plot originals, not platform JPEG snapshots');
     assert(attr('alt')?.trim());
     const info = imageSize(await readFile(new URL(`public${src}`, root)));
@@ -56,7 +56,7 @@ test('revised colour content has no competing production manuscript feed', () =>
 });
 
 test('key continuations remain in prose, independent of related-work widgets', async () => {
-  const text = async id => (await readFile(new URL(`src/content/articles/${id}.md`, root), 'utf8'));
+  const text = async id => (await publicationDocument(id)).content;
   const spectral = await text('spectral-rendering');
   assert(spectral.includes('/projects/cerulea/#ladder-title'));
   assert(spectral.includes('/writing/articles/mie-rainbow/'));
@@ -68,14 +68,14 @@ test('key continuations remain in prose, independent of related-work widgets', a
 });
 
 test('selected third-party figures carry exact credit and usage links', async () => {
-  const spectral = await readFile(new URL('src/content/articles/spectral-rendering.md', root), 'utf8');
+  const spectral = (await publicationDocument('spectral-rendering')).content;
   assert(spectral.includes('Johannes Bahrdt') && spectral.includes('File:Supernumerary-rainbows-jb.jpg'));
   assert(spectral.includes('https://creativecommons.org/licenses/by-sa/4.0/'));
-  const white = await readFile(new URL('src/content/articles/white-balance.md', root), 'utf8');
+  const white = (await publicationDocument('white-balance')).content;
   assert(white.includes('Akiyoshi Kitaoka') && white.includes('Red strawberry illusion'));
   assert(white.includes('colorconstancy6e.html') && white.includes('index-e.html#copyright'));
   assert(white.includes('PAR') && white.includes('File:PlanckianLocus.png'));
-  const drawing = await readFile(new URL('src/content/articles/drawing-light.md', root), 'utf8');
+  const drawing = (await publicationDocument('drawing-light')).content;
   assert(drawing.includes('Henrik') && drawing.includes('File:Ray_trace_diagram.svg'));
   assert(drawing.includes('https://creativecommons.org/licenses/by-sa/4.0/'));
 });
@@ -89,6 +89,21 @@ test('curated colour and halo reading entrances remain complete', async () => {
   for (const id of ['spectral-rendering', 'color-science']) assert(topics.find(topic => topic.id === id).workIds.includes('article:mie-rainbow'));
   assert(relations.some(edge => edge.from === 'article:spectral-rendering' && edge.to === 'article:mie-rainbow'));
   assert(readingPaths.find(path => path.id === 'spectrum-to-colour').steps.some(step => step.workId === 'article:mie-rainbow'));
-  const standalone = await readFile(new URL('src/content/articles/mie-rainbow.md', root), 'utf8');
+  const standalone = (await publicationDocument('mie-rainbow')).content;
   assert(!standalone.includes('章佳杰：'));
+});
+
+test('production identity set contains exactly 27 hosted articles across three sources', async () => {
+  const manifest = JSON.parse(await readFile(new URL('src/generated/writing-lab/manifest.json', root), 'utf8'));
+  const expected = {
+    'ice-halos': ['halo-introduction', 'halo-1', 'halo-2', 'halo-3', 'halo-4', 'halo-5', 'halo-direct-integration', 'halo-7', 'halo-8', 'halo-8-1', 'halo-9', 'halo-9-1', 'halo-10'],
+    calendar: ['calendar-1', 'calendar-2', 'calendar-3', 'calendar-4', 'calendar-5'],
+    'writing-notes': ['camera-colour', 'color-space-basics', 'color-space-conversion', 'drawing-light', 'measure-latitude', 'mie-rainbow', 'mountains-1', 'spectral-rendering', 'white-balance'],
+  };
+  assert.deepEqual(manifest.sources.map(source => source.id).sort(), Object.keys(expected).sort());
+  for (const [source, ids] of Object.entries(expected)) assert.deepEqual(manifest.articles.filter(article => article.manuscriptSourceId === source).map(article => article.id).sort(), ids.sort());
+  for (const id of ['ice-halos', 'calendar', 'colour-space-spectral-rendering', 'mountains']) {
+    const html = await readFile(new URL(`dist/writing/${id}/index.html`, root), 'utf8');
+    assert(html.includes('id="chapters"') && html.includes('/writing/articles/'));
+  }
 });

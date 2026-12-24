@@ -86,6 +86,7 @@ const productionOrigin = 'https://wonderloom.space';
 let checked = 0;
 for (const file of files) {
   const name = relative(root, file);
+  assert(!name.startsWith('article-assets/'), `retired assets remain: ${name}`);
   assert(!name.startsWith('directions/'), `retired artifact remains: ${name}`);
   assert(!/^projects\/[^/]+\/demo(?:\/|$)/.test(name), `retired demo artifact remains: ${name}`);
 }
@@ -94,6 +95,7 @@ for (const file of pages) {
   htmlCache.set(file, html);
   const name = relative(root, file);
   assert.equal((html.match(/<h1(?:\s|>)/g) ?? []).length, 1, `${name}: expected exactly one h1`);
+  assert(!html.includes('/article-assets/'), `${name}: retired article assets referenced`);
   assert(!html.includes('/Users/') && !html.includes('![['), `${name}: local path or wiki image leak`);
   assert(!/href=["'][^"']*link\.zhihu\.com/i.test(html), `${name}: platform redirect remains`);
   assert(!/href=["'][^"']*(?:zhihu\.com\/column\/|zhuanlan\.zhihu\.com\/(?:OpticPhantasm)?["'])/.test(html), `${name}: platform column portal remains`);
@@ -170,13 +172,15 @@ for (const [index, step] of home.lightPath.entries()) {
   assert(links(stations[index][1]).includes(workUrl(step.workId)), `home: station ${step.id} missing ${step.workId}`);
   const row = stations[index][1];
   const article = step.workId.startsWith('article:') ? guides.find(guide => `article:${guide.id}` === step.workId) : undefined;
-  const hosted = article && (article.data.fullText || authorsById.has(article.id));
-  if (article) {
+  const author = step.workId.startsWith('article:') ? authorsById.get(step.workId.slice('article:'.length)) : undefined;
+  const hosted = !!author || article?.data.fullText;
+  if (article || author) {
     const actions = row.match(/<p class="cy-station-links">[\s\S]*?<\/p>/)?.[0] ?? '';
     assert(htmlText(actions).includes(hosted ? '读本站全文' : '读本站导读'), `home: station ${step.id} reading action differs from availability`);
   }
   const expectedSources = step.sourceIds.length ? step.sourceIds.filter(id => {
     const guide = guides.find(guide => guide.data.sourceId === id);
+    if (authors.some(author => author.contentSourceId === id)) return false;
     return !guide || !(guide.data.fullText || authorsById.has(guide.id));
   }).map(id => sources.get(id).url) : (projects.find(project => `project:${project.id}` === step.workId)?.data.links ?? []).map(link => link.url);
   const sourceLine = row.match(/<p class="cy-station-source">[\s\S]*?<\/p>/)?.[0] ?? '';
@@ -268,10 +272,11 @@ for (const [index, group] of writingGroups.entries()) {
 function chaptersFor(entry) {
   if (entry.data.authorFeed) return authors.filter(author => author.seriesId === entry.id).sort((a, b) => compareChapters(a.chapter, b.chapter)).map(article => ({ label: article.chapter, href: workUrl(`article:${article.id}`) }));
   return entry.data.chapters.map(chapter => {
+    const author = authors.find(author => author.contentSourceId === chapter.sourceId);
     const guide = guides.find(guide => guide.data.sourceId === chapter.sourceId);
     const source = sources.get(chapter.sourceId);
     assert(source, `${entry.id}: missing chapter source ${chapter.sourceId}`);
-    return { label: chapter.label, href: guide ? workUrl(`article:${guide.id}`) : source.url };
+    return { label: chapter.label, href: author ? workUrl(`article:${author.id}`) : guide ? workUrl(`article:${guide.id}`) : source.url };
   });
 }
 function assertRelations(html, workId, excluded = new Set()) {
@@ -325,7 +330,7 @@ function assertSeriesState(row, entry, chapters, context) {
   }
   const hosted = entry.data.authorFeed || (chapters.length > 0 && chapters.every(chapter => {
     const guide = guides.find(guide => workUrl(`article:${guide.id}`) === chapter.href);
-    return guide && (guide.data.fullText || authorsById.has(guide.id));
+    return authors.some(author => workUrl(`article:${author.id}`) === chapter.href) || guide && (guide.data.fullText || authorsById.has(guide.id));
   }));
   assert.equal(status.includes('本站全文'), !!hosted, `${context}: hosted series state missing or incorrect`);
   if (context.endsWith('writing index') && hosted) assert(htmlText(row).includes('读本站全文系列'), `${context}: hosted series action missing`);
@@ -359,15 +364,25 @@ for (const id of new Set([...guides.map(guide => guide.id), ...authors.map(autho
   const author = authorsById.get(id);
   const guide = guides.find(guide => guide.id === id);
   const siteFull = guide?.data.fullText;
+  if (author?.revised) {
+    assert.equal(htmlText(html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/)?.[1] ?? ''), author.title, `${id}: article title differs from manuscript`);
+    const opening = html.match(/<header class="loom-reading-opening">[\s\S]*?<\/header>/)?.[0] ?? '';
+    assert.equal(htmlText(opening.match(/<p>([\s\S]*?)<\/p>/)?.[1] ?? ''), author.summary, `${id}: summary differs from manuscript`);
+  }
   if (guide && !siteFull) assert(section(html, 'article-guide'), `${id}: article guide missing`);
   const external = section(html, 'article-source');
   if (author || siteFull) {
     assert(html.includes('id="article-full"'), `${id}: local full text missing`);
     const prose = html.match(/<article class="article-prose">[\s\S]*?<\/article>/)?.[0] ?? '';
-    if (siteFull) {
-      const document = matter(await readFile(join(project, 'src/content/articles', `${id}.md`), 'utf8'));
+    if (siteFull || author?.revised) {
+      const document = matter(await readFile(join(project, author ? 'src/generated/writing-lab/articles' : 'src/content/articles', `${id}.md`), 'utf8'));
       assert(prose.length > document.content.length / 2, `${id}: full article truncated`);
       assert.equal((prose.match(/<figure>/g) ?? []).length, (document.content.match(/<figure>/g) ?? []).length, `${id}: article figure lost`);
+      if (author?.revised) {
+        const captions = text => [...text.matchAll(/<figcaption>([\s\S]*?)<\/figcaption>/g)].map(([, caption]) => caption.trim());
+        assert.deepEqual(captions(prose), captions(document.content), `${id}: rich figure caption changed`);
+        for (const [figure] of prose.matchAll(/<figure>[\s\S]*?<\/figure>/g)) assert(/<figure><a href="([^"]+)"><img src="\1"/.test(figure), `${id}: figure image must link to full size`);
+      }
       const math = [];
       visit(parseMarkdown(document.content), node => { if (['math', 'inlineMath'].includes(node.type)) math.push(node); });
       for (const node of math) katex.renderToString(node.value, { ...mathOptions, displayMode: node.type === 'math', throwOnError: true });
@@ -398,11 +413,11 @@ for (const id of new Set([...guides.map(guide => guide.id), ...authors.map(autho
     assert(!external && !html.includes('完整文章仍发布在知乎'), `${id}: full text must not claim external-only publication`);
     const sourceLine = html.match(/<p class="article-source-line">[\s\S]*?<\/p>/)?.[0] ?? '';
     assert.deepEqual(links(sourceLine), [], `${id}: version portal remains`);
-    if (siteFull) {
-      const expected = `${guide.data.firstPublished ? `原发于 ${guide.data.firstPublished} · ` : ''}修订于 ${guide.data.revised}`;
+    if (siteFull || author?.revised) {
+      const expected = `${(author ?? guide.data).firstPublished ? `原发于 ${(author ?? guide.data).firstPublished} · ` : ''}修订于 ${(author ?? guide.data).revised}`;
       assert.equal(htmlText(sourceLine), expected, `${id}: publication timeline differs from content`);
       const dates = [...sourceLine.matchAll(/<time datetime="([^"]+)">([^<]+)<\/time>/g)].map(([, date, text]) => [date, text]);
-      const expectedDates = [guide.data.firstPublished, guide.data.revised].filter(Boolean).map(date => [date, date]);
+      const expectedDates = [(author ?? guide.data).firstPublished, (author ?? guide.data).revised].filter(Boolean).map(date => [date, date]);
       assert.deepEqual(dates, expectedDates, `${id}: publication time semantics differ from content`);
     }
     const seriesId = author?.seriesId ?? guide?.data.seriesId;
@@ -411,7 +426,7 @@ for (const id of new Set([...guides.map(guide => guide.id), ...authors.map(autho
       assert(!html.includes('article-series-return') && !html.includes('article-pagination'), `${id}: standalone must not invent series/chapter navigation`);
       assert(html.includes('href="/writing/"'), `${id}: standalone has no writing index return`);
     }
-    if (!guide) {
+    if (!guide && !author?.revised) {
       assert(!/<header class="loom-reading-opening">[\s\S]*?<h1>[\s\S]*?<\/h1><p>/.test(html), `${id}: automatic summary precedes manuscript`);
       const description = decode(html.match(/<meta name="description" content="([^"]*)"/)?.[1] ?? '');
       if (author.seriesId === 'ice-halos') assert.equal((description.match(/现代冰晕研究漫谈/g) ?? []).length, 1, `${id}: metadata must not repeat the series title`);

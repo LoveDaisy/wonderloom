@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFile } from 'node:fs/promises';
 import { extname } from 'node:path';
-import matter from 'gray-matter';
+import { publicationDocument, publicationAsset } from './publication-helpers.mjs';
 import { imageSize } from 'image-size';
 import katex from 'katex';
 import { visit } from 'unist-util-visit';
@@ -25,8 +25,8 @@ const identities = [
   ['measure-latitude', '2017-07', undefined, 14],
 ];
 for (const [id, first, series, figures] of identities) test(`${id}: complete local publication with byte-correct images and math`, async () => {
-  const { data, content } = matter(await read(`src/content/articles/${id}.md`));
-  assert.equal(data.fullText, true);
+  const { data, content } = await publicationDocument(id);
+  assert.equal(data.guideSourceId, id);
   assert.equal(data.sourceId, id);
   assert.equal(data.seriesId, series);
   assert.equal(data.firstPublished, first);
@@ -46,14 +46,14 @@ for (const [id, first, series, figures] of identities) test(`${id}: complete loc
   for (const [tag] of images) {
     const attr = name => tag.match(new RegExp(`\\b${name}="([^"]+)"`))?.[1];
     const src = attr('src');
-    assert(src.startsWith('/article-assets/'));
+    assert(src.startsWith('/writing-lab-assets/'));
     assert(attr('alt')?.trim());
     const bytes = await readFile(new URL(`public${src}`, root));
     const info = imageSize(bytes);
     assert.equal(extname(src), info.type === 'jpg' ? '.jpg' : `.${info.type}`, `${src}: suffix differs from bytes`);
     assert.equal(Number(attr('width')), info.width, `${src}: wrong width`);
     assert.equal(Number(attr('height')), info.height, `${src}: wrong height`);
-    if (src.endsWith('/world-prominence.svg')) {
+    if ((await publicationDocument(id)).data.resources.find(resource => resource.original === src)?.sourcePath.endsWith('/world-prominence.svg')) {
       const svg = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
       assert.match(svg, /encoding="UTF-8"/);
       assert.match(svg, /viewBox="-950 -12430 21000 18000"/);
@@ -70,18 +70,18 @@ test('latitude provenance and actual navigation remain explicit', async () => {
   assert(writingGroups.some(group => group.ids.includes('article:measure-latitude')));
   assert(relations.some(edge => edge.from === 'series:calendar' && edge.to === 'article:measure-latitude' && edge.explanation.includes('天球')));
   assert.deepEqual(readingPaths.map(path => path.id), ['understand-halos', 'spectrum-to-colour']);
-  const latitude = await read('src/content/articles/measure-latitude.md');
+  const latitude = (await publicationDocument('measure-latitude')).content;
   assert(latitude.includes('https://zhuanlan.zhihu.com/p/25311770'));
   assert(latitude.includes('https://zhuanlan.zhihu.com/p/26635624'));
   for (const [id] of identities.filter(([id]) => id.startsWith('calendar-'))) {
-    const text = await read(`src/content/articles/${id}.md`);
+    const text = (await publicationDocument(id)).content;
     for (const [, chapter] of text.matchAll(/\]\(\/writing\/articles\/calendar-(\d)\/\)/g)) assert(Number(chapter) >= 1 && Number(chapter) <= 5);
     assert(!/^下一篇[:：].*6/m.test(text), 'do not advertise an unpublished sixth chapter');
   }
 });
 
 test('third-party mountain images carry authors, original file pages and licenses', async () => {
-  const text = await read('src/content/articles/mountains-1.md');
+  const text = (await publicationDocument('mountains-1')).content;
   for (const author of ['Perey', 'SGBailey', 'Cmglee', 'Daniel Peppes Gauer', 'Ggia', 'Wasif Mehmood Arain', 'Cherry933', 'Hafiz Muhammad Umar', 'Chenu2607', 'Judith']) assert(text.includes(author));
   for (const figure of text.match(/<figure>[\s\S]*?<\/figure>/g)) {
     if (figure.includes('作者计算／绘制')) continue;
@@ -92,7 +92,7 @@ test('third-party mountain images carry authors, original file pages and license
 
 test('large mountain photographs retain complete framing within the delivery budget', async () => {
   for (const [name, height] of [['aconcagua.jpg', 1200], ['rakaposhi-hunza.jpg', 1068], ['namcha-barwa.jpg', 1066], ['everest-base-camp.jpg', 548]]) {
-    const bytes = await readFile(new URL(`public/article-assets/mountains-1/${name}`, root));
+    const bytes = await publicationAsset('mountains-1', name);
     const info = imageSize(bytes);
     assert.equal(info.width, 1600);
     assert.equal(info.height, height);
@@ -102,10 +102,10 @@ test('large mountain photographs retain complete framing within the delivery bud
 
 test('legacy PNG assets and embedded raster declare their actual encoding', async () => {
   for (const rel of ['color-space-conversion/macadam-ellipses', 'white-balance/light-reflectance', 'white-balance/planck-locus']) {
-    assert.equal(imageSize(await readFile(new URL(`public/article-assets/${rel}.png`, root))).type, 'png');
-    await assert.rejects(readFile(new URL(`public/article-assets/${rel}.jpg`, root)), { code: 'ENOENT' });
+    assert.equal(imageSize(await publicationAsset(rel.split('/')[0], rel.split('/')[1] + '.png')).type, 'png');
+    await assert.rejects(publicationAsset(rel.split('/')[0], rel.split('/')[1] + '.jpg'));
   }
-  const svg = await read('public/article-assets/white-balance/temperature-tint.svg');
+  const svg = (await publicationAsset('white-balance', 'temperature-tint.svg')).toString();
   const embedded = svg.match(/href="data:image\/([^;]+);base64,([^"]+)"/);
   assert.equal(embedded?.[1], 'png');
   assert.equal(imageSize(Buffer.from(embedded[2], 'base64')).type, 'png');
@@ -115,7 +115,7 @@ test('legacy PNG assets and embedded raster declare their actual encoding', asyn
 });
 
 test('latitude conic equation agrees with independent 3-D ray-plane intersections', async () => {
-  const text = await read('src/content/articles/measure-latitude.md');
+  const text = (await publicationDocument('measure-latitude')).content;
   assert(text.includes(String.raw`+h^2(\cos 2\phi_0 - \cos 2\theta) = 0`));
   for (const latitude of [20, 40, 55]) for (const declination of [-20, 10, 23]) {
     const phi = latitude * Math.PI / 180, theta = declination * Math.PI / 180, h = 17.3;
@@ -132,7 +132,7 @@ test('latitude conic equation agrees with independent 3-D ray-plane intersection
 });
 
 test('calendar mean-period table uses the stated epoch and one synodic month', async () => {
-  const text = await read('src/content/articles/calendar-4.md');
+  const text = (await publicationDocument('calendar-4')).content;
   const predicted = Date.parse('2019-12-26T14:08:15Z') + 29.530589 * 86400000;
   const rounded = new Date(Math.round(predicted / 1000) * 1000).toISOString();
   assert.equal(rounded, '2020-01-25T02:52:18.000Z');
@@ -142,7 +142,7 @@ test('calendar mean-period table uses the stated epoch and one synodic month', a
 });
 
 test('nineteen-year arithmetic uses the stated natural periods', async () => {
-  const text = await read('src/content/articles/calendar-3.md');
+  const text = (await publicationDocument('calendar-3')).content;
   assert(text.includes('6939.601610'));
   assert(text.includes('6939.688415'));
   assert(Math.abs(365.242190 * 19 - 6939.601610) < 1e-8);

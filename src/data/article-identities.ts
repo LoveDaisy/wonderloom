@@ -5,6 +5,7 @@ export function manuscriptIdentity(source: ManuscriptSource, chapter: string) {
   if (!source.seriesId) {
     const entry = source.standalone?.[chapter];
     if (!entry) throw new Error(`Unknown standalone manuscript: ${chapter}`);
+    if (!!entry.seriesId !== !!entry.chapter || (entry.chapter && !/^(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*))?$/.test(entry.chapter))) throw new Error(`Invalid collection series/chapter: ${chapter}`);
     return { id: entry.routeId, contentSourceId: entry.sourceId ?? entry.routeId };
   }
   if (!/^(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*))?$/.test(chapter)) throw new Error(`Invalid manuscript chapter "${chapter}"`);

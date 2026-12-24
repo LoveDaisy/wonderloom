@@ -37,7 +37,7 @@ try {
   await mkdir(local('scripts'), { recursive: true });
   await mkdir(local('src/generated/writing-lab'), { recursive: true });
   await symlink(original('node_modules').pathname, local('node_modules'), 'dir');
-  for (const path of ['dist', 'src/data', 'src/content', 'src/styles', 'scripts/lib']) await cp(original(path), local(path), { recursive: true });
+  for (const path of ['dist', 'src/data', 'src/content', 'src/styles', 'scripts/lib', 'src/generated/writing-lab/articles']) await cp(original(path), local(path), { recursive: true });
   for (const path of ['package.json', 'src/generated/writing-lab/manifest.json', 'scripts/check-site.mjs', 'scripts/check-design-tokens.mjs']) await cp(original(path), local(path));
   const baseline = check();
   assert.equal(baseline.status, 0, baseline.stderr);
@@ -77,10 +77,11 @@ try {
   await mustReject('dist/writing/index.html', /(<span class="loom-series-status">单篇探索(?: · 本站全文)?<\/span>)/, /single exploration must not use tally strip/, '<span class="cy-ticks" aria-hidden="true"><i></i></span>$1');
   await mustReject('dist/projects/index.html', /<article class="loom-project-row"[\s\S]*?<\/article>/, /visible project identities\/order changed/);
   const localLoom = 'dist/writing/articles/spectral-rendering/index.html';
-  const fullSiteArticle = matter(await readFile(local('src/content/articles/spectral-rendering.md'), 'utf8')).data.fullText;
+  const fullSiteArticle = matter(await readFile(local('src/generated/writing-lab/articles/spectral-rendering.md'), 'utf8')).data.revised;
   if (fullSiteArticle) {
     await mustReject(localLoom, / id="article-full"/, /local full text missing/);
     await mustReject(localLoom, /<figure>[\s\S]*?<\/figure>/, /article figure lost/);
+    await mustReject(localLoom, /<figcaption>[\s\S]*?<\/figcaption>/, /rich figure caption changed/);
     await mustReject(localLoom, /<annotation encoding="application\/x-tex">[\s\S]*?<\/annotation>/, /article formula lost/);
     await mustReject(localLoom, /(<article class="article-prose">)/, /article platform or scaffolding leaked/, '$1<a href="https://zhuanlan.zhihu.com/p/24312022">阅读全文</a>');
     await mustReject(localLoom, /(<article class="article-prose">)/, /article platform or scaffolding leaked/, '$1<a href="https://zhuanlan.zhihu.com/p/25311770">阅读原文</a>');
