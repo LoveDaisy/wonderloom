@@ -93,7 +93,7 @@ test('curated colour and halo reading entrances remain complete', async () => {
   assert(!standalone.includes('章佳杰：'));
 });
 
-test('production baseline and evolving halo identities have hosted pages', async () => {
+test('production baseline and evolving halo/calendar identities have hosted pages', async () => {
   const { checkPublicationIdentities } = await import('../../scripts/lib/writing-lab/publication-identities.mjs');
   const manifest = JSON.parse(await readFile(new URL('src/generated/writing-lab/manifest.json', root), 'utf8'));
   await checkPublicationIdentities(manifest, root.pathname);

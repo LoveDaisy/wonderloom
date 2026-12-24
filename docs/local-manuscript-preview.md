@@ -1,6 +1,6 @@
 # 隔离私有作者稿预览
 
-这是**本机验收**入口，不是发布通道。正式准入表仍只有冰晕；运行脚本不会改它，也不修改输入仓、候选稿或 git 历史。真实配置、来源路径、稿件、图片、生成站点和浏览器证据只能放在本地忽略的 Goal 台账，不能提交、推送或部署。
+这是**本机验收**入口，不是发布通道。正式准入表包含三个公开来源：`ice-halos`、`calendar`、`writing-notes`；运行脚本不会改它，也不修改输入仓、候选稿或 git 历史。真实配置、来源路径、稿件、图片、生成站点和浏览器证据只能放在本地忽略的 Goal 台账，不能提交、推送或部署。
 
 ## 无私人输入的回归
 
@@ -27,7 +27,9 @@ node scripts/preview-manuscripts.mjs --config "$PRIVATE_CONFIG" --output "$OUTPU
 ```json
 {
   "checkouts": {
-    "ice-halos": { "directory": "<干净固定检出>", "sha": "<40位SHA>" }
+    "ice-halos": { "directory": "<冰晕干净固定检出>", "sha": "<40位SHA>" },
+    "calendar": { "directory": "<历法干净固定检出>", "sha": "<40位SHA>" },
+    "writing-notes": { "directory": "<共享作者稿干净固定检出>", "sha": "<40位SHA>" }
   },
   "sources": [{
     "id": "local-example",
@@ -78,4 +80,16 @@ npm --prefix "$OUTPUT/site" run preview -- --port 4327
 
 机器检查不能代替作者审美裁定。本机 Chromium 也不是 Safari/WebKit 或公网部署验收。
 
-生产 `test:site` 在结构检查后还执行真实正文、迁移身份基线和隔离反例；合成演练仅运行 `test:site:structure` 与各自的端到端断言，不读取生产正文。合成站显式补齐人工内容网络所需的导读与历法目录，不访问外部仓库。冰晕 13 篇是必含基线，后续章与番外须匹配章号、路由和实际全文页；恰好 27 篇仅对迁移时固定的三 SHA 快照断言。
+生产 `test:site` 在结构检查后还执行真实正文、迁移身份基线和隔离反例；合成演练仅运行 `test:site:structure` 与各自的端到端断言，不读取生产正文。合成站显式补齐人工内容网络所需的导读与历法目录，不访问外部仓库。冰晕 13 篇、历法 5 篇是必含基线，两源的后续章与番外须匹配章号、路由和实际全文页；恰好 27 篇仅对迁移时固定的三 SHA 快照断言。
+
+生产同步也可用 `WRITING_LAB_CHECKOUTS` 固定三个公开来源（替换为干净检出和实际 40 位提交 SHA）：
+
+```sh
+export WRITING_LAB_CHECKOUTS='{
+  "ice-halos": { "directory": "<冰晕干净固定检出>", "sha": "<40位SHA>" },
+  "calendar": { "directory": "<历法干净固定检出>", "sha": "<40位SHA>" },
+  "writing-notes": { "directory": "<共享作者稿干净固定检出>", "sha": "<40位SHA>" }
+}'
+npm run check && npm run build && npm run test:site
+unset WRITING_LAB_CHECKOUTS
+```

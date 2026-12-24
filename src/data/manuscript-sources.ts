@@ -10,7 +10,6 @@ export type ManuscriptSource = {
   // Standalone identity is explicit and path-scoped; no invented chapter/series.
   standalone?: Record<string, { routeId: string; sourceId?: string; guideSourceId?: string; seriesId?: string; chapter?: string }>;
   frontmatterIdentity?: true;
-  manuscripts?: Record<string, { routeId: string; sourceId: string; chapter: string }>;
   // Frozen public snapshots are machine-derived, never directors' cuts.
   publicationKind?: 'historical-publication';
   sectionNotes?: Record<string, { afterSection: string; paragraphs: string[]; href: string; label: string }[]>;
@@ -31,33 +30,6 @@ export const manuscriptSources: ManuscriptSource[] = [{
 }, {
   id: 'calendar', repository: 'https://github.com/LoveDaisy/reinvent-nongli',
   seriesId: 'calendar', routePrefix: 'calendar',
-  manuscripts: {
-  "01-important-periods/重要的自然周期.md": {
-    "routeId": "calendar-1",
-    "sourceId": "calendar-1",
-    "chapter": "1"
-  },
-  "02-measuring-tropical-year/测算回归年长度.md": {
-    "routeId": "calendar-2",
-    "sourceId": "calendar-2",
-    "chapter": "2"
-  },
-  "03-synodic-month/月的周期与置闰.md": {
-    "routeId": "calendar-3",
-    "sourceId": "calendar-3",
-    "chapter": "3"
-  },
-  "04-complex-motion/天体运动复杂性.md": {
-    "routeId": "calendar-4",
-    "sourceId": "calendar-4",
-    "chapter": "4"
-  },
-  "05-celestial-sphere/唯象的天球模型.md": {
-    "routeId": "calendar-5",
-    "sourceId": "calendar-5",
-    "chapter": "5"
-  }
-},
   guideUpgrades: {
   "1": {
     "routeId": "calendar-1",

@@ -56,7 +56,7 @@ function validateRegistry(sources, localPreview) {
   if (!sources.some(source => source.id === 'ice-halos' && !source.localOnly && source.seriesId === 'ice-halos')) throw new Error('Missing primary manuscript source: ice-halos');
   for (const source of sources) {
     if (!!source.seriesId === !!source.standalone) throw new Error('Source must declare either a series or standalone manuscripts');
-    const entries = Object.entries(source.standalone ?? source.manuscripts ?? {});
+    const entries = Object.entries(source.standalone ?? {});
     if (source.standalone && !entries.length) throw new Error('Empty standalone source');
     if (!source.seriesId && (source.aliases?.length || source.guideUpgrades || source.routeOverrides)) throw new Error('Standalone sources cannot declare series aliases or chapter overrides');
     for (const [path] of entries) if (path.startsWith('/') || path.split('/').some(part => part === '..' || part === '.') || !path.endsWith('.md')) throw new Error('Invalid standalone source path');
@@ -142,24 +142,27 @@ export async function syncWritingLab({ sourceDirectory, expectedSha, checkouts =
           : !isPublishedManuscript(parsed.data, config.publicationKind)) continue;
         if (config.publicationKind && (!/^[a-f0-9]{64}$/.test(parsed.data.snapshotDigest ?? '') || typeof parsed.data.historicalUpdated !== 'string' || !parsed.data.historicalUpdated.trim())) throw new Error('Historical publication lacks frozen snapshot provenance');
         if (config.standalone && !Object.hasOwn(config.standalone, path)) throw new Error(`Unregistered standalone manuscript: ${path}`);
-        const allowed = config.standalone?.[path] ?? config.manuscripts?.[path];
-        if (config.manuscripts && !allowed) throw new Error(`Unregistered series manuscript: ${path}`);
-        const chapter = config.seriesId ? chapterFrom(file, parsed.data) : allowed?.chapter;
+        const chapter = config.seriesId ? chapterFrom(file, parsed.data) : config.standalone?.[path]?.chapter;
+        const derived = config.seriesId ? manuscriptIdentity(config, chapter) : undefined;
+        const allowed = config.standalone?.[path] ?? (derived ? { routeId: derived.id, sourceId: derived.contentSourceId, seriesId: config.seriesId, chapter } : undefined);
         if (allowed) {
           for (const key of ['routeId', 'sourceId', 'seriesId', 'chapter']) {
             const expectedValue = key === 'seriesId' ? (allowed.seriesId ?? config.seriesId) : allowed[key];
             if ((config.frontmatterIdentity || Object.hasOwn(parsed.data, key)) && parsed.data[key] !== expectedValue) throw new Error(`Manuscript ${key} mismatch: ${path}`);
           }
-          if ((config.frontmatterIdentity || config.manuscripts) && (typeof parsed.data.summary !== 'string' || !parsed.data.summary.trim() || !/^\d{4}-(?:0[1-9]|1[0-2])$/.test(parsed.data.firstPublished ?? '') || !/^\d{4}-\d{2}-\d{2}$/.test(parsed.data.revised ?? ''))) throw new Error(`Invalid publication metadata: ${path}`);
         }
-        if (config.manuscripts && (allowed.chapter !== chapter || manuscriptIdentity(config, chapter).id !== allowed.routeId || manuscriptIdentity(config, chapter).contentSourceId !== allowed.sourceId)) throw new Error(`Allowlisted series identity mismatch: ${path}`);
+        for (const [key, pattern] of [['firstPublished', /^\d{4}(?:-(?:0[1-9]|1[0-2]))?$/], ['revised', /^\d{4}-\d{2}-\d{2}$/]]) {
+          if (Object.hasOwn(parsed.data, key) && (typeof parsed.data[key] !== 'string' || !pattern.test(parsed.data[key]))) throw new Error(`Invalid publication metadata: ${path} (${key})`);
+        }
+        if ((Object.hasOwn(parsed.data, 'summary') || config.frontmatterIdentity) && (typeof parsed.data.summary !== 'string' || !parsed.data.summary.trim())) throw new Error(`Invalid publication metadata: ${path} (summary)`);
+        if (config.frontmatterIdentity && !Object.hasOwn(parsed.data, 'revised')) throw new Error(`Invalid publication metadata: ${path} (revised required)`);
         const identityKey = config.seriesId ? chapter : path, title = parsed.content.match(/^#\s+(.+)$/m)?.[1]?.trim();
         if (!title) throw new Error(`Published manuscript lacks H1: ${path}`);
         local.push({ ...snapshot, file, path, raw: parsed.content, data: parsed.data, chapter, identityKey, ...manuscriptIdentity(config, identityKey), title });
       }
       if (config.seriesId) local.sort((a, b) => compareChapters(a.chapter, b.chapter));
       const selectionKind = config.localOnly ? 'preview directors-cut' : `published ${config.publicationKind ?? 'directors-cut'}`;
-      if ((config.standalone || config.manuscripts) && Object.keys(config.standalone ?? config.manuscripts).some(path => !local.some(article => article.path === path))) throw new Error(`Missing standalone manuscript: ${config.id} (${selectionKind})`);
+      if (config.standalone && Object.keys(config.standalone).some(path => !local.some(article => article.path === path))) throw new Error(`Missing standalone manuscript: ${config.id} (${selectionKind})`);
       if (!local.length) throw new Error(`No ${selectionKind} manuscripts: ${config.id}`);
       candidates.push(...local);
     }

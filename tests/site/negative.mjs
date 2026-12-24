@@ -255,8 +255,8 @@ try {
       const evolvedManifest = JSON.parse(await readFile(manifestPath, 'utf8'));
       evolvedManifest.sources.find(source => source.id === 'ice-halos').sourceSha = 'f'.repeat(40);
       await checkPublicationIdentities(evolvedManifest, fixture);
-      await assert.rejects(checkPublicationIdentities({ ...evolvedManifest, articles: evolvedManifest.articles.filter(article => article.id !== 'halo-1') }, fixture), /missing baseline halo/);
-      await assert.rejects(checkPublicationIdentities({ ...evolvedManifest, articles: [...manifest.articles, { ...additions[0], id: 'halo-wrong' }] }, fixture), /halo chapter\/route mismatch/);
+      await assert.rejects(checkPublicationIdentities({ ...evolvedManifest, articles: evolvedManifest.articles.filter(article => article.id !== 'halo-1') }, fixture), /missing baseline ice-halos/);
+      await assert.rejects(checkPublicationIdentities({ ...evolvedManifest, articles: [...manifest.articles, { ...additions[0], id: 'halo-wrong' }] }, fixture), /ice-halos chapter\/route mismatch/);
       const frozen = JSON.parse(await readFile(manifestPath, 'utf8'));
       frozen.sources = frozen.sources.map(source => ({ ...source, sourceSha: migrationSnapshot[source.id] }));
       await assert.rejects(checkPublicationIdentities(frozen, fixture), /exactly 27 articles/);
