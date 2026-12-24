@@ -49,7 +49,7 @@ npm run test:content
 node scripts/drill-manuscript-source.mjs --output "$OUTPUT"
 ```
 
-脚本创建独立的 `guide/`、`full/` 站点副本，分别运行 `check`、`build`、`test:site`，保留每个命令日志与 `evidence.json`。`guide/` 不登记第二来源，原地址保持导读；`full/` 仅在副本中登记合成系列第 03 章，在同一原址展示合成全文，并与合成冰晕第 03 章共存。两份站点都复用当前本站依赖，不是 git worktree；不要发布演练副本。
+脚本创建独立的 `guide/`、`full/` 站点副本，分别运行 `check`、`build`、`test:site:structure`，保留每个命令日志与 `evidence.json`。`guide/` 不登记第二来源，原地址保持导读；`full/` 仅在副本中登记合成系列第 03 章，在同一原址展示合成全文，并与合成冰晕第 03 章共存。两份站点都复用当前本站依赖，不是 git worktree；不要发布演练副本。
 
 ```sh
 npm --prefix "$OUTPUT/full" run preview -- --port 4322
@@ -79,3 +79,5 @@ npm --prefix "$OUTPUT/guide" run preview -- stop
 源稿中图片紧接下一行的强调图注转换为 figure、可点击完整图片与 figcaption，图注保留链接、粗体、代码及其他已支持的行内格式，文本与 URL 转义；不支持的节点或不安全链接直接失败。无紧邻强调图注时保持冰晕既有 figure 字节结构。摘要、原发年月和修订日期从源稿进入 schema 与页面，不改原首发事实。
 
 `test:content` 使用隔离合成仓库，不依赖外仓环境变量；真实 14 篇的图数、数学、署名和日期检查迁到 `tests/site/*publication.test.mjs`，由 `test:site` 在同步构建后执行。
+
+生产 `test:site` 在结构检查后还执行真实正文、迁移身份基线和隔离反例；合成演练仅运行 `test:site:structure` 与各自的端到端断言，不读取生产正文。合成站显式补齐人工内容网络所需的导读与历法目录，不访问外部仓库。冰晕 13 篇是必含基线，后续章与番外须匹配章号、路由和实际全文页；恰好 27 篇仅对迁移时固定的三 SHA 快照断言。

@@ -7,6 +7,8 @@ import { manuscriptSources } from '../src/data/manuscript-sources.ts';
 import { createSource } from '../tests/writing-lab/fixtures.mjs';
 import { previewManuscripts } from './preview-manuscripts.mjs';
 
+import { prepareSyntheticSite } from '../tests/writing-lab/synthetic-site.mjs';
+
 const args = process.argv.slice(2);
 assert(args.length === 2 && args[0] === '--output', 'Usage: npm run test:preview -- --output <new-external-directory>');
 const root = resolve(args[1]);
@@ -26,7 +28,7 @@ const preview = await previewManuscripts({ checkouts: { [halo.id]: { directory: 
     { afterSection: '4 彩虹的颜色', paragraphs: ['合成单篇入口。'], href: '/writing/articles/fixture-single/', label: '读独立单篇' },
   ] }] },
   { id: 'fixture-preview-single', directory: input, documents: [{ path: 'single.md', routeId: 'fixture-single', historicalUrl: 'https://example.test/single' }] },
-] }, join(root, 'preview'), { registeredSources: [halo] });
+] }, join(root, 'preview'), { registeredSources: [halo], prepareSite: prepareSyntheticSite });
 const html = await readFile(join(preview.site, 'dist/writing/articles/spectral-rendering/index.html'), 'utf8');
 const single = await readFile(join(preview.site, 'dist/writing/articles/fixture-single/index.html'), 'utf8');
 const project = await readFile(join(preview.site, 'dist/projects/cerulea/index.html'), 'utf8');

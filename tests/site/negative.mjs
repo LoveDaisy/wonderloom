@@ -8,6 +8,7 @@ import { readingPaths, relations } from '../../src/data/content-network.ts';
 import { writingGroups } from '../../src/data/writing.ts';
 import { compareChapters } from '../../src/data/article-identities.ts';
 import { isProjectLinkTarget } from '../../src/data/project-link.ts';
+import { checkPublicationIdentities, migrationSnapshot } from '../../scripts/lib/writing-lab/publication-identities.mjs';
 import { demoUrl } from '../../src/lib/demo.ts';
 
 // All mutations live in a disposable copy, never in production dist or source.
@@ -249,6 +250,16 @@ try {
       const file = local(path);
       const html = await remember(file);
       await writeFile(file, html.replaceAll(`已写 ${haloArticles.length} 篇`, `已写 ${haloArticles.length + additions.length} 篇`));
+    }
+    if (!preview && manifest.sources.length === 3) {
+      const evolvedManifest = JSON.parse(await readFile(manifestPath, 'utf8'));
+      evolvedManifest.sources.find(source => source.id === 'ice-halos').sourceSha = 'f'.repeat(40);
+      await checkPublicationIdentities(evolvedManifest, fixture);
+      await assert.rejects(checkPublicationIdentities({ ...evolvedManifest, articles: evolvedManifest.articles.filter(article => article.id !== 'halo-1') }, fixture), /missing baseline halo/);
+      await assert.rejects(checkPublicationIdentities({ ...evolvedManifest, articles: [...manifest.articles, { ...additions[0], id: 'halo-wrong' }] }, fixture), /halo chapter\/route mismatch/);
+      const frozen = JSON.parse(await readFile(manifestPath, 'utf8'));
+      frozen.sources = frozen.sources.map(source => ({ ...source, sourceSha: migrationSnapshot[source.id] }));
+      await assert.rejects(checkPublicationIdentities(frozen, fixture), /exactly 27 articles/);
     }
     const evolved = check();
     assert.equal(evolved.status, 0, `new chapter/supplement broke data-driven gate: ${evolved.stderr}`);

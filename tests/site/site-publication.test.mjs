@@ -93,17 +93,8 @@ test('curated colour and halo reading entrances remain complete', async () => {
   assert(!standalone.includes('章佳杰：'));
 });
 
-test('production identity set contains exactly 27 hosted articles across three sources', async () => {
+test('production baseline and evolving halo identities have hosted pages', async () => {
+  const { checkPublicationIdentities } = await import('../../scripts/lib/writing-lab/publication-identities.mjs');
   const manifest = JSON.parse(await readFile(new URL('src/generated/writing-lab/manifest.json', root), 'utf8'));
-  const expected = {
-    'ice-halos': ['halo-introduction', 'halo-1', 'halo-2', 'halo-3', 'halo-4', 'halo-5', 'halo-direct-integration', 'halo-7', 'halo-8', 'halo-8-1', 'halo-9', 'halo-9-1', 'halo-10'],
-    calendar: ['calendar-1', 'calendar-2', 'calendar-3', 'calendar-4', 'calendar-5'],
-    'writing-notes': ['camera-colour', 'color-space-basics', 'color-space-conversion', 'drawing-light', 'measure-latitude', 'mie-rainbow', 'mountains-1', 'spectral-rendering', 'white-balance'],
-  };
-  assert.deepEqual(manifest.sources.map(source => source.id).sort(), Object.keys(expected).sort());
-  for (const [source, ids] of Object.entries(expected)) assert.deepEqual(manifest.articles.filter(article => article.manuscriptSourceId === source).map(article => article.id).sort(), ids.sort());
-  for (const id of ['ice-halos', 'calendar', 'colour-space-spectral-rendering', 'mountains']) {
-    const html = await readFile(new URL(`dist/writing/${id}/index.html`, root), 'utf8');
-    assert(html.includes('id="chapters"') && html.includes('/writing/articles/'));
-  }
+  await checkPublicationIdentities(manifest, root.pathname);
 });
