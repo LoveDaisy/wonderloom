@@ -10,6 +10,7 @@ import { imageSize } from 'image-size';
 import { slug } from 'github-slugger';
 import { manuscriptIdentity, compareChapters } from '../src/data/article-identities.ts';
 import { manuscriptSources } from '../src/data/manuscript-sources.ts';
+import { pinnedSourceSha } from './lib/manuscript-revision.mjs';
 import { contentSources } from '../src/data/content-sources.ts';
 import { insertSectionNotes } from './lib/writing-lab/section-notes.mjs';
 import { isPublishedManuscript } from './lib/writing-lab/publication.mjs';
@@ -55,6 +56,7 @@ function validateRegistry(sources, localPreview) {
   const ids = new Set(), series = new Set(), prefixes = new Set();
   if (!sources.some(source => source.id === 'ice-halos' && !source.localOnly && source.seriesId === 'ice-halos')) throw new Error('Missing primary manuscript source: ice-halos');
   for (const source of sources) {
+    pinnedSourceSha(source);
     if (!!source.seriesId === !!source.standalone) throw new Error('Source must declare either a series or standalone manuscripts');
     const entries = Object.entries(source.standalone ?? {});
     if (source.standalone && !entries.length) throw new Error('Empty standalone source');
@@ -105,6 +107,9 @@ export async function syncWritingLab({ sourceDirectory, expectedSha, checkouts =
       const checkout = checkouts[config.id] ?? {};
       let source = checkout.directory, expected = checkout.sha, temporary = false;
       if (expected && !/^[0-9a-f]{40}$/.test(expected)) throw new Error('Invalid source SHA');
+      const pinned = pinnedSourceSha(config);
+      if (pinned && expected && expected !== pinned) throw new Error(`Pinned source SHA mismatch: ${config.id}`);
+      expected = pinned ?? expected;
       if (config.localOnly && (!source || !expected)) throw new Error('Preview source requires a fixed local checkout and SHA');
       if (!source) {
         if (!expected) expected = parseMainRef(git(['ls-remote', '--refs', config.repository, 'refs/heads/main'], projectRoot));

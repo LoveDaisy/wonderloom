@@ -22,7 +22,7 @@
 WRITING_LAB_CHECKOUTS='{"<已登记来源ID>":{"directory":"<干净检出目录>","sha":"<40位提交SHA>"}}' npm run build
 ```
 
-环境变量只能选择检出位置与提交，不能登记或发现新来源。检出必须干净，`origin` 必须匹配准入表的 HTTPS URL（允许 `.git` 后缀）；SSH origin 请使用另一个 HTTPS 检出，不修改原始写作仓。未给目录时，仅从已登记的仓库拉取指定 SHA；未指定 SHA 时解析其 `main`。**复验务必为每个来源同时固定目录与 SHA，并在 check/build/test:site 使用相同输入。**
+环境变量只能选择检出位置与提交，不能登记或发现新来源。检出必须干净，`origin` 必须匹配准入表的 HTTPS URL（允许 `.git` 后缀）；SSH origin 请使用另一个 HTTPS 检出，不修改原始写作仓。准入表声明 `pinnedSha` 时，任何检出位置与 SHA 都必须符合该完整小写 40 位 SHA，环境变量不能覆盖它。未给目录时，仅从已登记的仓库拉取锁定或指定 SHA；未锁定且未指定 SHA 时解析其 `main`。**复验务必为每个来源同时固定目录与 SHA，并在 check/build/test:site 使用相同输入。**
 
 同步器核对稿件与提交 blob、图片 blob 或 LFS OID/大小；拒绝未跟踪、符号链接和逃逸图片、外链图片以及不支持的媒体。只有整个来源集合成功后才交付生成目录；任一失败会清掉本轮及陈旧生成物，不退回上一次成功全文。
 
@@ -36,6 +36,29 @@ WRITING_LAB_CHECKOUTS='{"<已登记来源ID>":{"directory":"<干净检出目录>
 - 已移除无运行时消费者的 `compatibilityRoutes`、`seriesAliases` 导出；路由身份仍只由 `manuscriptIdentity` 实现，别名解析仍只由同步器维护。
 
 生成目录仍只读且不提交，不能靠手改生成稿修复来源问题。
+
+## 共享作者仓的临时发布窗口
+
+本次仅将 `writing-notes` 的 `pinnedSha` 锁为 `cab61dde06c9bc3da503f80423f3be4005c5ab42`，隔离共享仓后续对 mountains-1 的原地修改、新增 published 及其他并行系列。此阶段不登记新稿、不新增页面。冰晕与历法继续跟随各自 main。完整 SHA 只在准入表声明；`inputRevision` 仍专属私有预览，不承担生产锁定。
+
+- **启用**：兼容变更先经正常 PR 检查、合入与部署，再允许作者仓推进。默认本地同步、CI 一次检出、生成 manifest / source.json / blob URL，以及 Pages 锁内与部署后新鲜度判断均使用准入表目标。锁定源 main 前进不会被误判为需要反复刷新；网站 main 与未锁定源的过期 artifact 仍会被拒绝并请求最新构建。锁定提交不可获取、错误 origin、错误 SHA 均失败；身份、历史 URL、published veto、LFS 与资源校验照常执行。
+- **日常漂移**：`source-staleness` 继续比较实际远端 main 与部署来源，按原 24 小时历史/祖先规则告警。锁定期的预期漂移仍可见；这条巡检不自动刷新，不据此取消锁定。源仓正常通知仍可触发一次构建，但部署 settle 不会因锁定源 main 漂移自行循环。
+- **解除**：Owner 在最新网站 main 上准备完整专题 PR，核对共享仓当时所有 published 与准入路径/身份/历史 URL、系列目录和资源一起就绪，然后只删除 writing-notes 条目的 `pinnedSha`（不是改成 `main` 字符串）。无需修改环境变量、CI 或部署脚本，即恢复跟随 main。重跑同步测试、真实 check/build/test:site，并审核来源向量；本次针对“仅 writing-notes 锁定”的测试断言也应随解除更新为无锁定，保留通用机制测试。解除后的未知 published 必须报错，不能靠扩大过滤规则绕过。
+- **回退**：专题解除失败时，将该同一字段恢复到本次已核验 SHA，并按正常 PR 检查/部署流程回退相关专题变更；仅回滚网站页面而遗漏源锁定仍会读取已前进的作者仓。兼容 PR 自身仅能在 main 已重新与站点准入匹配、或专题解除方案已验证时整体 revert；上游已前进而尚未接入时不能裸删锁定。不要强推、重置作者仓或重跑旧 artifact。
+
+本地复验（依赖 `.nvmrc`、git-lfs；临时目录放台账 artifacts）：
+
+```sh
+nvm use
+npm ci
+npm run test:content
+# 无环境变量也会遵循准入表；固定一次检出用于同批完整复验：
+node --input-type=module -e 'import { checkoutManuscriptSources } from "./scripts/checkout-manuscript-sources.mjs"; import { writeFile } from "node:fs/promises"; const { checkouts, snapshots } = await checkoutManuscriptSources(process.argv[1]); await writeFile(process.argv[2], JSON.stringify({ checkouts, snapshots }, null, 2));' "$ARTIFACTS/checkouts" "$ARTIFACTS/sources.json"
+WRITING_LAB_CHECKOUTS="$(node --input-type=module -e 'import { readFile } from "node:fs/promises"; console.log(JSON.stringify(JSON.parse(await readFile(process.argv[1])).checkouts));' "$ARTIFACTS/sources.json")" npm run check
+# build 和 test:site 使用同一 WRITING_LAB_CHECKOUTS 值。
+```
+
+`pinned-revision.test.mjs` 用隔离合成 Git 仓真实推进 main，验证默认同步仍取旧 blob/来源、解除后跟随 main、未登记 published 恢复失败、错误来源/版本失败；同套测试覆盖 CI 快照、部署前后不循环、未锁定源推进、网站 main 过时及日常真实漂移。测试不编辑真实作者仓或共享 Git 配置。
 
 ## 可复跑的本地演练
 
@@ -74,7 +97,7 @@ npm --prefix "$OUTPUT/guide" run preview -- stop
 
 ## 三源迁移与富图注（2026-12-24）
 
-历法迁移基线 `ba6b9523045c2a88857e41211837eb7b4914b196`；writing-notes 基线 `cab61dde06c9bc3da503f80423f3be4005c5ab42`，后续默认跟随各自公开 main。历法只接受五个登记路径，`authorFeed` 自动排序；颜色三章和高山第一篇仍使用人工系列目录。14 条人工来源与独立 SHA-256 证据保持原样。
+历法迁移基线 `ba6b9523045c2a88857e41211837eb7b4914b196`；writing-notes 基线 `cab61dde06c9bc3da503f80423f3be4005c5ab42`，后续默认跟随各自公开 main；当前 writing-notes 临时锁定见上文发布窗口。历法只接受五个登记路径，`authorFeed` 自动排序；颜色三章和高山第一篇仍使用人工系列目录。14 条人工来源与独立 SHA-256 证据保持原样。
 
 源稿中图片紧接下一行的强调图注转换为 figure、可点击完整图片与 figcaption，图注保留链接、粗体、代码及其他已支持的行内格式，文本与 URL 转义；不支持的节点或不安全链接直接失败。无紧邻强调图注时保持冰晕既有 figure 字节结构。摘要、原发年月和修订日期从源稿进入 schema 与页面，不改原首发事实。
 

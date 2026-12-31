@@ -7,6 +7,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { manuscriptSources } from '../src/data/manuscript-sources.ts';
 import { parseMainRef } from './check-deployment.mjs';
+import { pinnedSourceSha } from './lib/manuscript-revision.mjs';
 export async function checkoutManuscriptSources(root, { sources = manuscriptSources, git = args => execFileSync('git', ['-c', 'core.hooksPath=/dev/null', ...args], { encoding: 'utf8', timeout: 120000, env: { ...process.env, GIT_TERMINAL_PROMPT: '0' }, stdio: ['ignore', 'pipe', 'pipe'] }) } = {}) {
   assert(sources.some(source => source.id === 'ice-halos'), 'Primary source required');
   assert.equal(new Set(sources.map(source => source.id)).size, sources.length);
@@ -15,7 +16,7 @@ export async function checkoutManuscriptSources(root, { sources = manuscriptSour
   for (const source of sources) {
     assert(/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(source.id) && !source.localOnly);
     assert.match(source.repository, /^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/);
-    const sha = parseMainRef(git(['ls-remote', '--refs', source.repository, 'refs/heads/main']));
+    const sha = pinnedSourceSha(source) ?? parseMainRef(git(['ls-remote', '--refs', source.repository, 'refs/heads/main']));
     const directory = join(resolve(root), source.id);
     git(['init', '-q', directory]);
     git(['-C', directory, 'remote', 'add', 'origin', source.repository]);
