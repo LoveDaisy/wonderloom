@@ -7,24 +7,42 @@ const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 // A content + recipe address invalidates derivatives when input, encoder or
 // policy changes. SVG/GIF and all multi-frame inputs keep their exact semantics.
 export const readingImagePolicy = {
-  version: 1, resize: 'explicit-rounded-full-frame', animation: 'svg-gif-apng-multiframe-pass', orientation: 'auto', colour: 'keep-icc', widths: [180, 360, 540, 720, 1080, 1440, 2100],
+  version: 2, encoding: 'jpeg-vp8-avif-lossy-png-vp8l-lossless', pruning: 'byte-pareto-original-cap', nativeGap: 1.2, fallback: 720, maximum: 2100, resize: 'explicit-rounded-full-frame', animation: 'svg-gif-apng-multiframe-pass', orientation: 'auto', colour: 'keep-icc', widths: [180, 360, 540, 720, 1080, 1440, 2100],
   photo: { quality: 88, effort: 4 }, diagram: { lossless: true, effort: 4 },
   encoder: sharp.versions,
 };
 export const readingImageRecipe = digest(JSON.stringify(readingImagePolicy));
-export const readingWidths = width => [...new Set([...readingImagePolicy.widths.filter(size => size < width), Math.min(width, 2100)])];
+export const readingWidths = width => {
+  const top = Math.min(width, readingImagePolicy.maximum);
+  return [...readingImagePolicy.widths.filter(size => size < top / readingImagePolicy.nativeGap), top];
+};
+export function isLosslessWebp(bytes) {
+  if (bytes.toString('ascii', 0, 4) !== 'RIFF' || bytes.toString('ascii', 8, 12) !== 'WEBP') throw new Error('Invalid WebP RIFF');
+  for (let offset = 12; offset + 8 <= bytes.length;) {
+    const type = bytes.toString('ascii', offset, offset + 4), length = bytes.readUInt32LE(offset + 4);
+    if (offset + 8 + length > bytes.length) throw new Error('Truncated WebP chunk');
+    if (type === 'VP8L') return true;
+    if (type === 'VP8 ') return false;
+    offset += 8 + length + (length % 2);
+  }
+  throw new Error('WebP lacks static image chunk');
+}
+export const readingOriginalUrl = resource => `/writing-lab-assets/reading/${resource.sha256}-${readingImageRecipe}-native.${resource.type === 'jpeg' ? 'jpg' : resource.type}`;
+export function pruneReadingCandidates(candidates) {
+  // At an equal width prefer the smaller encoding; at equal bytes prefer detail.
+  const byWidth = new Map();
+  for (const candidate of candidates) if (!byWidth.has(candidate.width) || candidate.bytes < byWidth.get(candidate.width).bytes) byWidth.set(candidate.width, candidate);
+  let limit = Infinity;
+  return [...byWidth.values()].sort((a,b) => b.width-a.width).filter(candidate => {
+    if (candidate.bytes >= limit) return false;
+    limit = candidate.bytes; return true;
+  }).reverse();
+}
+export const readingFallback = (variants, width) => (variants.find(v => v.width >= Math.min(readingImagePolicy.fallback, width)) ?? variants.at(-1)).url;
+
 export const readingVariantUrl = (sha256, width) => `/writing-lab-assets/reading/${sha256}-${readingImageRecipe}-${width}.webp`;
 
-// auto uses the actual laid-out width of lazy images, including narrow table
-// cells and guide columns, before fetching. The fallback is for older browsers.
-export function readingImageAttributes(resource, { columns = 1, eager = false } = {}) {
-  if (!resource.variants?.length) return { src: resource.display };
-  const mobile = columns > 1 ? `calc((100vw - 60px) / ${columns} - 22px)` : 'calc(100vw - 60px)';
-  const fallback = `(max-width: 760px) ${mobile}, ${Math.ceil(700 / columns)}px`;
-  return { src: resource.display, srcset: resource.variants.map(variant => `${variant.url} ${variant.width}w`).join(', '), sizes: `${eager ? '' : 'auto, '}${fallback}` };
-}
-export const readingAttributeHtml = attributes => Object.entries(attributes).map(([name, value]) => ` ${name}="${String(value).replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('|', '&#124;').replaceAll('\n', '&#10;').replaceAll('\r', '&#13;')}"`).join('');
-
+export { readingImageAttributes, readingAttributeHtml } from '../../../src/lib/reading-images.mjs';
 // libvips may decode only APNG's default frame. Inspect the PNG chunk grammar
 // before invoking it, so animation cannot silently become a static derivative.
 export function isAnimatedPng(bytes) {
@@ -46,7 +64,7 @@ export function createReadingImageGenerator({ assetsRoot, cacheRoot }) {
     if ((metadata.pages ?? 1) > 1 || metadata.depth !== 'uchar') return { display: resource.original, variants: [] };
     if (generated.has(resource.sha256)) return generated.get(resource.sha256);
     const work = (async () => {
-      const variants = [];
+      const candidates = [], bodies = new Map();
       // Serialize encoding to bound CI memory, even for large camera originals.
       for (const width of readingWidths(resource.width)) {
         const url = readingVariantUrl(resource.sha256, width), file = url.split('/').at(-1);
@@ -62,17 +80,27 @@ export function createReadingImageGenerator({ assetsRoot, cacheRoot }) {
           }
         } catch { bytes = undefined; }
         if (!bytes) {
-          bytes = await sharp(body).autoOrient().resize({ width, height, fit: 'fill', withoutEnlargement: true }).keepIccProfile().webp(resource.type === 'jpg' || resource.type === 'jpeg' ? readingImagePolicy.photo : readingImagePolicy.diagram).toBuffer();
+          bytes = await sharp(body).autoOrient().resize({ width, height, fit: 'fill', withoutEnlargement: true }).keepIccProfile().webp(['jpg', 'jpeg', 'avif'].includes(resource.type) || resource.type === 'webp' && !isLosslessWebp(body) ? readingImagePolicy.photo : readingImagePolicy.diagram).toBuffer();
           await mkdir(cacheRoot, { recursive: true });
           await writeFile(join(cacheRoot, file), bytes);
           await writeFile(join(cacheRoot, file + '.json'), JSON.stringify({ sha256: digest(bytes), recipe: readingImageRecipe, original: resource.sha256 }));
         }
-        const path = join(assetsRoot, 'reading', file);
-        await mkdir(join(assetsRoot, 'reading'), { recursive: true });
-        await writeFile(path, bytes);
-        variants.push({ url, width, height, bytes: bytes.length, sha256: digest(bytes) });
+        bodies.set(url, bytes);
+        candidates.push({ url, width, height, bytes: bytes.length, sha256: digest(bytes) });
       }
-      return { display: variants.find(variant => variant.width >= Math.min(720, resource.width)).url, variants, recipe: readingImageRecipe };
+      // A reading copy keeps original URLs click-only. No re-encode is useful
+      // when an already-oriented original provides more detail for fewer bytes.
+      if ((!metadata.orientation || metadata.orientation === 1) && (resource.width <= readingImagePolicy.maximum || body.length <= candidates.at(-1).bytes)) {
+        const url = readingOriginalUrl(resource);
+        candidates.push({ url, width: resource.width, height: resource.height, bytes: body.length, sha256: resource.sha256 });
+        bodies.set(url, body);
+      }
+      const variants = pruneReadingCandidates(candidates);
+      for (const variant of variants) if (assetsRoot) {
+        await mkdir(join(assetsRoot, 'reading'), { recursive: true });
+        await writeFile(join(assetsRoot, 'reading', variant.url.split('/').at(-1)), bodies.get(variant.url));
+      }
+      return { display: readingFallback(variants, resource.width), variants, candidates, recipe: readingImageRecipe };
     })();
     generated.set(resource.sha256, work);
     return work;

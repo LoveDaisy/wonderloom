@@ -38,8 +38,8 @@ try {
   await mkdir(local('scripts/lib/writing-lab'), { recursive: true });
   await mkdir(local('src/generated/writing-lab'), { recursive: true });
   await symlink(original('node_modules').pathname, local('node_modules'), 'dir');
-  for (const path of ['dist', 'src/data', 'src/content', 'src/styles', 'scripts/lib', 'src/generated/writing-lab/articles']) await cp(original(path), local(path), { recursive: true });
-  for (const path of ['package.json', 'src/generated/writing-lab/manifest.json', 'scripts/check-site.mjs', 'scripts/check-design-tokens.mjs', 'scripts/lib/writing-lab/check-reading-images.mjs', 'scripts/lib/writing-lab/reading-images.mjs']) await cp(original(path), local(path));
+  for (const path of ['dist', 'src/lib', 'src/data', 'src/content', 'src/styles', 'scripts/lib', 'src/generated/writing-lab/articles']) await cp(original(path), local(path), { recursive: true });
+  for (const path of ['package.json', 'src/generated/writing-lab/manifest.json', 'scripts/check-site.mjs', 'scripts/check-design-tokens.mjs']) await cp(original(path), local(path));
   const baseline = check();
   assert.equal(baseline.status, 0, baseline.stderr);
 

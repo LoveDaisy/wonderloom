@@ -13,7 +13,7 @@ import { compareChapters } from '../src/data/article-identities.ts';
 import { parseMarkdown } from './lib/writing-lab/convert.mjs';
 import { visit } from 'unist-util-visit';
 import katex from 'katex';
-import { checkReadingImageTag } from './lib/writing-lab/check-reading-images.mjs';
+import { checkReadingImageTag } from '../src/lib/reading-images.mjs';
 import { mathOptions } from './lib/writing-lab/math-options.mjs';
 
 // Read the independent build output against its source declarations. Editorial

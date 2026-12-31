@@ -100,9 +100,10 @@ test('registered writing-notes requires every published directors-cut and clears
 test('independent site provenance checker rejects removal of the primary even when registry and manifests agree', async () => {
   const root = await mkdtemp(join(tmpdir(), 'wonderloom-primary-check-'));
   try {
-    for (const path of ['scripts/lib/writing-lab', 'src/data', 'src/generated/writing-lab', 'dist/writing-lab']) await mkdir(join(root, path), { recursive: true });
+    for (const path of ['scripts/lib/writing-lab', 'src/data', 'src/lib', 'src/generated/writing-lab', 'dist/writing-lab']) await mkdir(join(root, path), { recursive: true });
     await cp(new URL('../../scripts/check-writing-lab.mjs', import.meta.url), join(root, 'scripts/check-writing-lab.mjs'));
     await cp(new URL('../../scripts/lib/writing-lab', import.meta.url), join(root, 'scripts/lib/writing-lab'), { recursive: true });
+    await cp(new URL('../../src/lib/reading-images.mjs', import.meta.url), join(root, 'src/lib/reading-images.mjs'));
     await symlink(new URL('../../node_modules', import.meta.url).pathname, join(root, 'node_modules'), 'dir');
     await writeFile(join(root, 'src/data/manuscript-sources.ts'), 'export const manuscriptSources = [];\n');
     await writeFile(join(root, 'package.json'), '{"type":"module"}\n');

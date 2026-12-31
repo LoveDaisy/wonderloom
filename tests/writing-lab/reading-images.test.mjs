@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { mkdtemp, readFile, readdir, rm, writeFile, stat, access } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createReadingImageGenerator, readingImageAttributes, readingImageRecipe } from '../../scripts/lib/writing-lab/reading-images.mjs';
+import { createReadingImageGenerator, readingImageAttributes, readingImageRecipe, isLosslessWebp, pruneReadingCandidates } from '../../scripts/lib/writing-lab/reading-images.mjs';
 import { checkReadingResource, checkReadingImageTag } from '../../scripts/lib/writing-lab/check-reading-images.mjs';
 import { syncWritingLab } from '../../scripts/sync-writing-lab.mjs';
 import { manuscriptSources } from '../../src/data/manuscript-sources.ts';
@@ -26,7 +26,7 @@ test('bounded sizes never upscale and PNG pixels/alpha/colour survive lossless e
   const bytes = await sharp({ create: { width: 400, height: 200, channels: 4, background: '#234a7380' } }).png().toBuffer();
   const resource = await resourceFor(bytes, 'png', 400, 200);
   Object.assign(resource, await generate(bytes, resource));
-  assert.deepEqual(resource.variants.map(({ width }) => width), [180, 360, 400]);
+  assert.deepEqual(resource.variants.map(({ width }) => width), [180, 400]);
   const native = await readFile(join(root, resource.variants.at(-1).url));
   assert.deepEqual(await sharp(native).raw().toBuffer(), await sharp(bytes).raw().toBuffer());
   assert.notEqual(resource.display, resource.original);
@@ -39,7 +39,8 @@ test('content and recipe addressing deduplicates across references; warm cache i
   const resource = await resourceFor(bytes, 'jpg', 2200, 800);
   const result = await generate(bytes, resource);
   assert.equal(await generate(bytes, { ...resource, sourcePath: 'elsewhere.jpg' }), result);
-  assert.equal(result.variants.at(-1).width, 2100);
+  assert(result.candidates.some(v => v.width === 2100));
+  assert(result.variants.at(-1).width <= 2200);
   const first = result.variants[0], path = join(root, 'cache', first.url.split('/').at(-1));
   const before = await stat(path);
   const freshGenerator = () => createReadingImageGenerator({ assetsRoot: join(root, 'writing-lab-assets'), cacheRoot: join(root, 'cache') });
@@ -138,8 +139,12 @@ test('validation rejects missing, corrupt, wrong and stale variants and eager or
   await validate(resource);
   await assert.rejects(validate({ ...resource, recipe: 'obsolete' }), /stale reading recipe/);
   await assert.rejects(validate({ ...resource, variants: resource.variants.slice(1) }), /reading widths differ/);
+  const missingCandidate = structuredClone(resource); missingCandidate.candidates.pop();
+  await assert.rejects(validate(missingCandidate), /coverage differs/);
+  const fakeCost = structuredClone(resource); fakeCost.candidates[0].bytes += 1000;
+  await assert.rejects(validate(fakeCost), /candidate audit differs/);
   const wrong = structuredClone(resource); wrong.variants[0].url = wrong.variants[1].url;
-  await assert.rejects(validate(wrong), /stale or wrong reading address/);
+  await assert.rejects(validate(wrong), /coverage differs|deterministic pruning|stale or wrong reading address/);
   const first = resource.variants[0], path = join(root, first.url), baseline = await readFile(path);
   await rm(path); await assert.rejects(validate(resource), /ENOENT/);
   await writeFile(path, 'bad bytes'); await assert.rejects(validate(resource));
@@ -174,3 +179,23 @@ test('real sync covers ordinary figures, rich captions and table cells with iden
   assert.equal(changed.articles[0].resources[0].width, 800);
 
 }));
+
+
+test('VP8, VP8X lossy and VP8L select matching encoders; native lossless pixels survive', () => fixture(async ({root, generate}) => {
+  for (const alpha of [false,true]) for (const lossless of [false,true]) {
+    const raw=await sharp({create:{width:600,height:320,channels:alpha?4:3,background:alpha?'#34567880':'#345678'}}).png().toBuffer();
+    const bytes=await sharp(raw).webp(lossless?{lossless:true}:{quality:70}).toBuffer();
+    assert.equal(isLosslessWebp(bytes),lossless);
+    const r=await resourceFor(bytes,'webp',600,320), result=await generate(bytes,r);
+    const encoded=result.candidates[0];
+    assert.equal(isLosslessWebp(await readFile(join(root,'cache',encoded.url.split('/').at(-1)))),lossless);
+    if(lossless){const native=result.variants.at(-1);assert.equal(native.width,600);assert.deepEqual(await sharp(await readFile(join(root,native.url))).raw().toBuffer(),await sharp(bytes).raw().toBuffer());}
+    assert(result.variants.every(v=>v.bytes<=r.bytes));
+  }
+}));
+
+test('Pareto pruning keeps detail at equal bytes and the smaller native encoding', () => {
+ const a={width:360,bytes:100}, b={width:720,bytes:90}, c={width:1080,bytes:200}, d={width:1080,bytes:150};
+ assert.deepEqual(pruneReadingCandidates([a,b,c,d]),[b,d]);
+ assert.deepEqual(pruneReadingCandidates([{width:360,bytes:90},b]),[b]);
+});

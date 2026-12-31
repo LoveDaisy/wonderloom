@@ -1,4 +1,4 @@
-import { readingAttributeHtml } from './reading-images.mjs';
+import { readingAttributeHtml } from '../../../src/lib/reading-images.mjs';
 import { unified } from 'unified';
 import remarkParse from 'remark-parse';
 import remarkMath from 'remark-math';

@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { imageSize } from 'image-size';
-import { readingImageRecipe, readingWidths, readingVariantUrl, isAnimatedPng } from './reading-images.mjs';
+import { readingImageRecipe, readingWidths, readingVariantUrl, isAnimatedPng, readingOriginalUrl, pruneReadingCandidates, readingFallback, readingImagePolicy, createReadingImageGenerator } from './reading-images.mjs';
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 
 export async function checkReadingResource(resource, { root, namespace, sourceDirectory, checked = new Map() }) {
@@ -29,10 +29,33 @@ export async function checkReadingResource(resource, { root, namespace, sourceDi
     return;
   }
   assert.equal(resource.recipe, readingImageRecipe, `${context}: stale reading recipe`);
-  assert.deepEqual(resource.variants.map(variant => variant.width), readingWidths(resource.width), `${context}: reading widths differ`);
-  assert.equal(resource.display, resource.variants.find(variant => variant.width >= Math.min(720, resource.width)).url, `${context}: reading fallback differs`);
+  assert(Array.isArray(resource.candidates), `${context}: reading candidates missing`);
+  const expectedUrls = readingWidths(resource.width).map(width => readingVariantUrl(resource.sha256, width));
+  if ((!metadata.orientation || metadata.orientation === 1) && (resource.width <= readingImagePolicy.maximum || resource.bytes <= resource.candidates[expectedUrls.length-1]?.bytes)) expectedUrls.push(readingOriginalUrl(resource));
+  assert.deepEqual(resource.candidates.map(c => c.url), expectedUrls, `${context}: reading candidate coverage differs`);
+  for (const candidate of resource.candidates) {
+    const native = candidate.url === readingOriginalUrl(resource);
+    const width = native ? resource.width : readingWidths(resource.width)[expectedUrls.indexOf(candidate.url)];
+    assert.equal(candidate.width, width, `${context}: candidate width differs`);
+    assert.equal(candidate.height, Math.max(1, Math.round(resource.height * width / resource.width)), `${context}: candidate height differs`);
+    assert(Number.isSafeInteger(candidate.bytes) && candidate.bytes > 0 && /^[a-f0-9]{64}$/.test(candidate.sha256), `${context}: invalid candidate identity`);
+    if (native) { assert.equal(candidate.bytes, resource.bytes); assert.equal(candidate.sha256, resource.sha256); }
+  }
+  // Reconstruct the complete candidate audit from the actual original, using
+  // verified encoder cache bytes. Fabricated costs cannot hide a missing rung.
+  const auditKey = 'audit:' + resource.sha256;
+  let expected = checked.get(auditKey);
+  if (!expected) {
+    expected = await createReadingImageGenerator({ cacheRoot: join(root, '../.astro/reading-images') })(original, resource);
+    checked.set(auditKey, expected);
+  }
+  assert.deepEqual(resource.candidates, expected.candidates, `${context}: reading candidate audit differs`);
+  assert.deepEqual(resource.variants, pruneReadingCandidates(resource.candidates), `${context}: reading widths differ from deterministic pruning`);
+  for (let i=1;i<resource.variants.length;i++) assert(resource.variants[i].width > resource.variants[i-1].width && resource.variants[i].bytes > resource.variants[i-1].bytes, `${context}: dominated reading variant`);
+  assert.equal(resource.display, readingFallback(resource.variants, resource.width), `${context}: reading fallback differs`);
   for (const variant of resource.variants) {
-    assert.equal(variant.url, readingVariantUrl(resource.sha256, variant.width), `${context}: stale or wrong reading address`);
+    if (!metadata.orientation || metadata.orientation === 1) assert(variant.bytes <= resource.bytes, `${context}: reading exceeds original byte budget`);
+    assert.equal(variant.url, variant.url === readingOriginalUrl(resource) ? readingOriginalUrl(resource) : readingVariantUrl(resource.sha256, variant.width), `${context}: stale or wrong reading address`);
     assert.equal(variant.height, Math.max(1, Math.round(resource.height * variant.width / resource.width)), `${context}: reading aspect ratio differs`);
     let actual = checked.get(variant.url);
     if (!actual) {
@@ -41,19 +64,8 @@ export async function checkReadingResource(resource, { root, namespace, sourceDi
       checked.set(variant.url, actual);
     }
     for (const key of ['bytes', 'sha256', 'width', 'height']) assert.equal(variant[key], actual[key], `${context}: reading ${key} mismatch`);
-    assert.equal(actual.type, 'webp', `${context}: reading format mismatch`);
+    assert.equal(actual.type, variant.url === readingOriginalUrl(resource) ? resource.type : 'webp', `${context}: reading format mismatch`);
   }
 }
 
-const attr = (img, key) => img.match(new RegExp(`\\b${key}="([^"]*)"`))?.[1];
-export function checkReadingImageTag(img, resource, context) {
-  assert.equal(attr(img, 'src'), resource.display, `${context}: generated display differs from author resource`);
-  assert.equal(Number(attr(img, 'width')), resource.width, `${context}: reading HTML width differs`);
-  assert.equal(Number(attr(img, 'height')), resource.height, `${context}: reading HTML height differs`);
-  if (resource.variants.length) {
-    assert.equal(attr(img, 'srcset'), resource.variants.map(variant => `${variant.url} ${variant.width}w`).join(', '), `${context}: reading srcset differs`);
-    assert(attr(img, 'sizes')?.includes('px'), `${context}: reading sizes missing`);
-    if (attr(img, 'loading') === 'lazy') assert(attr(img, 'sizes').startsWith('auto, '), `${context}: reading sizes must use actual layout`);
-    assert(!img.includes(resource.original), `${context}: original requested during reading`);
-  } else assert(!attr(img, 'srcset'), `${context}: passthrough srcset forbidden`);
-}
+export { checkReadingImageTag } from '../../../src/lib/reading-images.mjs';
