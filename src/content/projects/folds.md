@@ -5,7 +5,7 @@ kind: 研究代码
 summary: 从局部生长差异出发，用模型观察菌类、核桃仁与大脑的褶皱。三幕展览先看形状，两个小玩具再让你改变生长与皮层厚度。
 relatedSeries: [folds]
 demo:
-  url: https://lovedaisy.github.io/folds/web/story/
+  url: https://folds.wonderloom.space/web/story/
   label: 走进褶皱展览
 links:
   - label: 查看 GitHub 研究代码
@@ -15,8 +15,8 @@ links:
 
 ## 带着问题去试
 
-- [只让薄片的一小块长得快，会怎样？](https://lovedaisy.github.io/folds/web/toys/growth.html?from=wonderloom#canvas) 在三维生长玩具里选「裙边圆盘」，暂停后涂一段生长场，再翻到背面看。
-- [把皮层变薄，脑沟会变密吗？](https://lovedaisy.github.io/folds/web/toys/cortex.html?from=wonderloom#canvas) 在二维截面里先保持刚度比为 5，对比厚皮层与薄皮层长出的褶皱。
+- [只让薄片的一小块长得快，会怎样？](https://folds.wonderloom.space/web/toys/growth.html?from=wonderloom#canvas) 在三维生长玩具里选「裙边圆盘」，暂停后涂一段生长场，再翻到背面看。
+- [把皮层变薄，脑沟会变密吗？](https://folds.wonderloom.space/web/toys/cortex.html?from=wonderloom#canvas) 在二维截面里先保持刚度比为 5，对比厚皮层与薄皮层长出的褶皱。
 
 ## 研究还在继续
 
