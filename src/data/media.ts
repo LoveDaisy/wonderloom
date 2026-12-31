@@ -15,7 +15,22 @@ import umbrelumeOzoneCompare from '../assets/umbrelume-ozone-compare-zh.png';
 import umbrelumeAerosolCompare from '../assets/umbrelume-aerosol-compare-zh.png';
 import umbrelumeShadowProfile from '../assets/umbrelume-shadow-profile-zh.png';
 
+import foldsWalnut from '../assets/folds-walnut-top.webp';
+import foldsBrain from '../assets/folds-brain-top.webp';
+
 export const media = {
+  foldsWalnut: {
+    image: foldsWalnut,
+    alt: '核桃仁模型的俯视图，两侧各有一道横向缺口。',
+    caption: '核桃仁 · 生长模拟',
+    credit: 'Folds 生长模拟 · 章佳杰',
+  },
+  foldsBrain: {
+    image: foldsBrain,
+    alt: '大脑模型的俯视图，沟在两个半球上各自蜿蜒。',
+    caption: '大脑 · 生长模拟',
+    credit: 'Folds 生长模拟 · 章佳杰',
+  },
   celestial: {
     image: celestial,
     alt: '天球模型：当地地平面、天赤道与北天极；北天极高度对应当地纬度。',

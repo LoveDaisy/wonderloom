@@ -54,11 +54,14 @@ try {
   await mustReject('dist/about/index.html', /href="\/writing\/"/, /empty or placeholder link/, 'href="#"');
   await mustReject('dist/index.html', /<img\b[^>]*>/, /image needs alt text/, '<img src="/favicon.svg" width="10" height="10">');
   await mustReject('dist/index.html', /<img\b[^>]*>/, /image needs dimensions/, '<img src="/favicon.svg" alt="Probe" width="0" height="10">');
+  await mustReject('dist/index.html', /<img\b[^>]*>/, /image needs dimensions/, '<img src="/favicon.svg" alt="K>0 与 K<0" width="0" height="10">');
   await mustReject('dist/index.html', /(<img\b)/, /missing target/, '$1 srcset="/missing-image.webp 2x"');
   const firstPath = readingPaths[0];
   await mustReject('dist/explore/index.html', /<li><a\b[^>]*data-work="[^"]+"[^>]*>[\s\S]*?<\/a><\/li>/, new RegExp(`explore: ${firstPath.id} stations changed`));
   await mustReject('dist/explore/index.html', /<header class="cx-path[^>]*>[\s\S]*?<\/header>/, /visible reading path links changed/);
   await mustReject('dist/explore/index.html', /<section class="cx-topics\b[^>]*>[\s\S]*?<\/section>/, /visible topic links changed/);
+  await mustReject('dist/explore/index.html', /(<button[^>]*data-topic=""[^>]*>)/, /topic filters must have graph nodes/, '<button data-topic="morphogenesis">万物成形</button>$1');
+  await mustReject('dist/explore/topics/morphogenesis/index.html', /(<section[^>]*id="topic-works")/, /empty or missing topic paths section/, '<section id="topic-paths"></section>$1');
   for (const path of readingPaths) {
     await mustReject(`dist/explore/paths/${path.id}/index.html`, /<p class="loom-path-transition">[\s\S]*?<\/p>/, /transition missing or differs from data/);
     await mustReject(`dist/explore/paths/${path.id}/index.html`, /(<p class="loom-path-transition"><span>[^<]*<\/span>)[\s\S]*?<\/p>/, /transition missing or differs from data/, '$1Unrelated pivot</p>');
@@ -251,14 +254,16 @@ try {
       const html = await remember(file);
       await writeFile(file, html.replaceAll(`已写 ${haloArticles.length} 篇`, `已写 ${haloArticles.length + additions.length} 篇`));
     }
-    if (!preview && manifest.sources.length === 3) {
+    if (!preview) {
       const evolvedManifest = JSON.parse(await readFile(manifestPath, 'utf8'));
       evolvedManifest.sources.find(source => source.id === 'ice-halos').sourceSha = 'f'.repeat(40);
       await checkPublicationIdentities(evolvedManifest, fixture);
       await assert.rejects(checkPublicationIdentities({ ...evolvedManifest, articles: evolvedManifest.articles.filter(article => article.id !== 'halo-1') }, fixture), /missing baseline ice-halos/);
       await assert.rejects(checkPublicationIdentities({ ...evolvedManifest, articles: [...manifest.articles, { ...additions[0], id: 'halo-wrong' }] }, fixture), /ice-halos chapter\/route mismatch/);
+      await assert.rejects(checkPublicationIdentities({ ...evolvedManifest, articles: evolvedManifest.articles.filter(article => article.id !== 'folds-1') }, fixture), /missing baseline folds/);
+      await assert.rejects(checkPublicationIdentities({ ...evolvedManifest, articles: [...evolvedManifest.articles, { ...evolvedManifest.articles.find(article => article.id === 'folds-4'), id: 'folds-wrong', chapter: '5' }] }, fixture), /folds chapter\/route mismatch/);
       const frozen = JSON.parse(await readFile(manifestPath, 'utf8'));
-      frozen.sources = frozen.sources.map(source => ({ ...source, sourceSha: migrationSnapshot[source.id] }));
+      frozen.sources = frozen.sources.map(source => ({ ...source, sourceSha: migrationSnapshot[source.id] ?? source.sourceSha }));
       await assert.rejects(checkPublicationIdentities(frozen, fixture), /exactly 27 articles/);
     }
     const evolved = check();

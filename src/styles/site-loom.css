@@ -74,6 +74,14 @@
 .cy-station-source a { text-decoration-color: var(--cy-line-soft); }
 .cy-thread-closing { margin-top: 56px; padding: 26px 0 0; border-top: 2px solid var(--cy-prussian); font: 400 var(--type-closing-heading)/var(--leading-summary) var(--cy-song); }
 
+/* ---------- 褶皱：完整俯视对照，不把并列图伪装成阅读顺序 ---------- */
+.cy-folds { padding-top: var(--cy-space); }
+.cy-folds-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 24px; }
+.cy-folds-pair figure { min-width: 0; margin: 0; }
+.cy-folds-pair a { display: block; }
+.cy-folds-pair img { display: block; width: 100%; height: auto; object-fit: contain; }
+.cy-folds-pair figcaption, .cy-folds-credit { margin-top: 10px; color: var(--cy-muted); font: var(--type-caption)/var(--leading-caption) var(--cy-sans); }
+
 /* ---------- 更多问题：刻度即已写的篇数 ---------- */
 .cy-questions { padding-top: var(--cy-space); }
 .cy-question { display: grid; grid-template-columns: 7em minmax(0, 1.15fr) minmax(0, 1fr) 15em; gap: 12px 40px; padding: 30px 0 32px; border-top: 1px solid var(--cy-line); }
@@ -190,7 +198,7 @@
 .cx-panel li p { margin-top: 4px; color: var(--cy-muted); font: var(--type-caption)/var(--leading-caption) var(--cy-sans); }
 .cx-topics { padding-top: var(--cy-space); }
 .cx-topics h2 { margin-bottom: 20px; font: 600 var(--type-coda-heading)/var(--leading-item) var(--cy-song); }
-.cx-topics > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--cy-line); }
+.cx-topics > div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--cy-line); }
 .cx-topics a { display: grid; gap: 6px; padding: 18px 28px 22px; border-left: 1px solid var(--cy-line-soft); text-decoration: none; }
 .cx-topics a:first-child { padding-left: 0; border-left: 0; }
 .cx-topics strong { font: 600 var(--type-small-heading)/var(--leading-item) var(--cy-song); }

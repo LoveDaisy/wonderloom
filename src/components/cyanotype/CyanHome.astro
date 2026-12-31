@@ -28,6 +28,9 @@ const questions = home.featured.map((id) => {
   const entry = requireEntry(catalogue.seriesById, id, 'Home series');
   return { entry, chapters: seriesChapters(entry, catalogue.authorArticles, catalogue.articles).length };
 });
+const foldsProject = requireEntry(catalogue.projectsById, home.folds.projectId, 'Home folds');
+const foldsSeries = requireEntry(catalogue.seriesById, home.folds.seriesId, 'Home folds');
+if (!foldsProject.data.demo) throw new Error('Home folds: exhibition required');
 ---
 <section class="cy-hero site-shell" aria-labelledby="home-title">
   <div class="cy-hero-copy">
@@ -61,6 +64,28 @@ const questions = home.featured.map((id) => {
     </li>)}
   </ol>
   <p class="cy-thread-closing">{home.lightPathClosing}</p>
+</section>
+
+<section class="cy-folds site-shell" id="folds" aria-labelledby="folds-title">
+  <header class="cy-heading">
+    <h2 id="folds-title">{home.folds.question}</h2>
+    <p>{home.folds.summary}</p>
+  </header>
+  <div class="cy-folds-pair">
+    {home.folds.mediaIds.map(id => {
+      const medium = media[id];
+      return <figure>
+        <a href={medium.image.src} aria-label={`查看完整图片：${medium.alt}`}><Image src={medium.image} alt={medium.alt} width={640} loading="lazy" /></a>
+        <figcaption>{medium.caption}</figcaption>
+      </figure>;
+    })}
+  </div>
+  <p class="cy-folds-credit">Folds 生长模拟 · 章佳杰。两图为俯视对照，展示比例经过调整。</p>
+  <nav class="cy-station-links" aria-label="褶皱的两个入口">
+    <a href={demoUrl(foldsProject.data.demo.url)}>{foldsProject.data.demo.label}</a>
+    <a href={`/writing/${foldsSeries.id}/`}>读《{foldsSeries.data.title}》</a>
+    <a href={`/projects/${foldsProject.id}/`}>了解项目与实验</a>
+  </nav>
 </section>
 
 <section class="cy-questions site-shell" aria-labelledby="questions-title">

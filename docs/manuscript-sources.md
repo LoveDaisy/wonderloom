@@ -2,7 +2,7 @@
 
 ## 生产边界
 
-`src/data/manuscript-sources.ts` 是**外部公开作者稿同步的唯一准入表**，当前启用三个来源。全部 27 篇正式全文从三个公开仓库单向生成：`ice-halos`（13 篇，`LoveDaisy/ice_halo_notes`）、`calendar`（5 篇，`LoveDaisy/reinvent-nongli`）、`writing-notes`（9 篇，`LoveDaisy/writing-notes`）。本站 `src/content/articles/` 只保留冰晕第 0、6 篇的读前导言，不维护第二份正文或 `public/article-assets/`。生成稿与资源不提交。历史公开包仍可作为存档核验，外部原写作仓、候选和快照保持只读。
+`src/data/manuscript-sources.ts` 是**外部公开作者稿同步的唯一准入表**，当前启用四个来源。当前接入的 31 篇正式全文从四个公开仓库单向生成：`ice-halos`（13 篇，`LoveDaisy/ice_halo_notes`）、`calendar`（5 篇，`LoveDaisy/reinvent-nongli`）、`writing-notes`（9 篇，`LoveDaisy/writing-notes`）、`folds`（4 篇，`LoveDaisy/folds-notes`）。本站 `src/content/articles/` 只保留冰晕第 0、6 篇的读前导言，不维护第二份正文或 `public/article-assets/`。生成稿与资源不提交。历史公开包仍可作为存档核验，外部原写作仓、候选和快照保持只读。
 
 每个来源明确指定仓库和身份方式：系列用 `seriesId` / `routePrefix`，独立单篇用 `standalone` 的文件路径白名单。章节身份是 `(来源, 系列, 规范化章号)`；`03` 规范化为 `3`，不再把另一系列第 03 章映射到 `halo-3`。系列目录沿用 `03-名称/作者稿.md`，默认只导入 `type: directors-cut` 且 `status: published` 的已跟踪稿件，并先检查下述发布否决标记。独立单篇同样要求已发表状态，但不解析目录章号，不要求或虚构系列；每个文件显式映射 `{ routeId, sourceId?, guideSourceId? }`，其中 `guideSourceId` 升级既有导读时同样核对原 URL。声明缺文件、未登记的已发表稿与混用系列/单篇配置都直接失败。
 
@@ -39,7 +39,7 @@ WRITING_LAB_CHECKOUTS='{"<已登记来源ID>":{"directory":"<干净检出目录>
 
 ## 共享作者仓的临时发布窗口
 
-本次仅将 `writing-notes` 的 `pinnedSha` 锁为 `cab61dde06c9bc3da503f80423f3be4005c5ab42`，隔离共享仓后续对 mountains-1 的原地修改、新增 published 及其他并行系列。此阶段不登记新稿、不新增页面。冰晕与历法继续跟随各自 main。完整 SHA 只在准入表声明；`inputRevision` 仍专属私有预览，不承担生产锁定。
+本次仅将 `writing-notes` 的 `pinnedSha` 锁为 `cab61dde06c9bc3da503f80423f3be4005c5ab42`，隔离共享仓后续对 mountains-1 的原地修改、新增 published 及其他并行系列。此锁定仅限制 writing-notes 的输入，不限制独立新源。冰晕、历法与新接入的 folds 继续跟随各自 main。完整 SHA 只在准入表声明；`inputRevision` 仍专属私有预览，不承担生产锁定。
 
 - **启用**：兼容变更先经正常 PR 检查、合入与部署，再允许作者仓推进。默认本地同步、CI 一次检出、生成 manifest / source.json / blob URL，以及 Pages 锁内与部署后新鲜度判断均使用准入表目标。锁定源 main 前进不会被误判为需要反复刷新；网站 main 与未锁定源的过期 artifact 仍会被拒绝并请求最新构建。锁定提交不可获取、错误 origin、错误 SHA 均失败；身份、历史 URL、published veto、LFS 与资源校验照常执行。
 - **日常漂移**：`source-staleness` 继续比较实际远端 main 与部署来源，按原 24 小时历史/祖先规则告警。锁定期的预期漂移仍可见；这条巡检不自动刷新，不据此取消锁定。源仓正常通知仍可触发一次构建，但部署 settle 不会因锁定源 main 漂移自行循环。
@@ -107,4 +107,9 @@ GFM 表格中的图片由同一转换链按语法树位置生成行内图片与�
 
 `test:content` 使用隔离合成仓库，不依赖外仓环境变量；真实 14 篇的图数、数学、署名和日期检查迁到 `tests/site/*publication.test.mjs`，由 `test:site` 在同步构建后执行。
 
-生产 `test:site` 在结构检查后还执行真实正文、迁移身份基线和隔离反例；合成演练仅运行 `test:site:structure` 与各自的端到端断言，不读取生产正文。合成站显式补齐人工内容网络所需的导读与历法目录，不访问外部仓库。冰晕 13 篇是必含基线，后续章与番外须匹配章号、路由和实际全文页；恰好 27 篇仅对迁移时固定的三 SHA 快照断言。
+生产 `test:site` 在结构检查后还执行真实正文、迁移身份基线和隔离反例；合成演练仅运行 `test:site:structure` 与各自的端到端断言，不读取生产正文。合成站显式补齐人工内容网络所需的导读与历法目录，不访问外部仓库。冰晕 13 篇是必含基线，后续章与番外须匹配章号、路由和实际全文页；恰好 27 篇仅对迁移时固定的三 SHA 来源子集断言，独立新源不取消这项保护。
+
+
+## 褶皱独立来源（2026-12-31）
+
+`folds` 接入公开 `LoveDaisy/folds-notes`，来源/seriesId/routePrefix 同名，使用 authorFeed。基线 `af1df3f458757e587bd4b060c3ffe0cb605a4c90` 含四篇、33 项去重静图；新作不声明历史 URL 和 firstPublished，四章经同一转换器解析相对稿件链接、富图注与数学。此源跟随 main，不改 writing-notes 的 `cab61dd` 临时锁。完整来源、计数、同批复验与外部 Pages 交付边界见[接入说明](folds-publication.md)。CI 和日常 staleness 已从同一准入表遍历四源；源仓通知安装与真实部署由 Owner 整合验收。

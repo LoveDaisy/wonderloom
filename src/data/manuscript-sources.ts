@@ -30,6 +30,10 @@ export const manuscriptSources: ManuscriptSource[] = [{
   routeOverrides: { '0': 'halo-introduction', '6': 'halo-direct-integration' },
   aliases: ['Halo Notes', '现代冰晕研究漫谈'],
 }, {
+  id: 'folds', repository: 'https://github.com/LoveDaisy/folds-notes',
+  seriesId: 'folds', routePrefix: 'folds',
+  aliases: ['万物成形 · 褶皱'],
+}, {
   id: 'calendar', repository: 'https://github.com/LoveDaisy/reinvent-nongli',
   seriesId: 'calendar', routePrefix: 'calendar',
   guideUpgrades: {

@@ -75,6 +75,7 @@ test('calendar publication gate admits growth but rejects missing baseline, dupl
   try {
     const baselineIds = {
       'ice-halos': ['halo-introduction', 'halo-1', 'halo-2', 'halo-3', 'halo-4', 'halo-5', 'halo-direct-integration', 'halo-7', 'halo-8', 'halo-8-1', 'halo-9', 'halo-9-1', 'halo-10'],
+      folds: [1, 2, 3, 4].map(chapter => `folds-${chapter}`),
       calendar: [1, 2, 3, 4, 5].map(chapter => `calendar-${chapter}`),
       'writing-notes': ['camera-colour', 'color-space-basics', 'color-space-conversion', 'drawing-light', 'measure-latitude', 'mie-rainbow', 'mountains-1', 'spectral-rendering', 'white-balance'],
     };
@@ -85,11 +86,11 @@ test('calendar publication gate admits growth but rejects missing baseline, dupl
       const dir = join(root, 'dist/writing/articles', article.id); await mkdir(dir, { recursive: true });
       await writeFile(join(dir, 'index.html'), '<article id="article-full">Synthetic.</article>');
     }
-    for (const id of ['ice-halos', 'calendar', 'colour-space-spectral-rendering', 'mountains']) {
+    for (const id of ['ice-halos', 'calendar', 'colour-space-spectral-rendering', 'mountains', 'folds']) {
       const dir = join(root, 'dist/writing', id); await mkdir(dir, { recursive: true });
       await writeFile(join(dir, 'index.html'), '<section id="chapters"><a href="/writing/articles/example/">Synthetic</a></section>');
     }
-    const manifest = { sources: Object.entries(migrationSnapshot).map(([id, sourceSha]) => ({ id, sourceSha })), articles };
+    const manifest = { sources: Object.entries({ ...migrationSnapshot, folds: 'e'.repeat(40) }).map(([id, sourceSha]) => ({ id, sourceSha })), articles };
     await checkPublicationIdentities(manifest, root);
     await assert.rejects(checkPublicationIdentities({ ...manifest, articles: [...articles, addition] }, root), /exactly 27/);
     const grown = { sources: manifest.sources.map(source => source.id === 'calendar' ? { ...source, sourceSha: 'f'.repeat(40) } : source), articles: [...articles, addition] };

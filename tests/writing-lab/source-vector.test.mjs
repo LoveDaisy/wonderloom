@@ -85,3 +85,34 @@ test('CI hands every source to final freshness gate and avoids fixture env conta
   assert(yaml.indexOf('npm run test:content') < yaml.indexOf('node scripts/checkout-manuscript-sources.mjs'));
   assert(!yaml.includes('WRITING_LAB_SOURCE_DIR:'));
 });
+
+test('production four-source checkout, deployment and drift cover folds while retaining the writing-notes pin', async () => {
+  const { manuscriptSources } = await import('../../src/data/manuscript-sources.ts');
+  assert.deepEqual(manuscriptSources.map(source => source.id).sort(), ['calendar', 'folds', 'ice-halos', 'writing-notes']);
+  const root = await mkdtemp(join(tmpdir(), 'wonderloom-four-sources-'));
+  const calls = [];
+  try {
+    const result = await checkoutManuscriptSources(join(root, 'checkouts'), { git: args => {
+      calls.push(args);
+      if (args[0] === 'ls-remote') return `${a}\trefs/heads/main\n`;
+      if (args.includes('rev-parse')) return args.includes('writing-notes') || args.some(arg => arg.endsWith('/writing-notes')) ? manuscriptSources.find(source => source.id === 'writing-notes').pinnedSha : a;
+      return '';
+    } });
+    assert.equal(result.snapshots.length, 4);
+    assert.equal(result.checkouts.folds.sha, a);
+    assert(!calls.some(args => args[0] === 'ls-remote' && args.includes('https://github.com/LoveDaisy/writing-notes')));
+    const candidate = { website: a, source: a, sources: result.snapshots };
+    assert(isCurrent(candidate, readCurrent({ lsRemote: () => `${a}\trefs/heads/main\n` })));
+    const advanced = readCurrent({ lsRemote: url => `${url.endsWith('/folds-notes') ? b : a}\trefs/heads/main\n` });
+    assert(!isCurrent(candidate, advanced), 'folds advancing must invalidate an old deployment candidate');
+    assert(!isCurrent(candidate, { ...candidate, sources: candidate.sources.filter(source => source.id !== 'folds') }));
+    const observed = [];
+    const exit = await run({ sources: manuscriptSources, now: new Date(), token: 'test', lsRemote: () => `${a}\trefs/heads/main\n`, request: async url => {
+      observed.push(String(url));
+      assert(String(url).includes('source.json'));
+      return { ok: true, text: async () => JSON.stringify({ sourceSha: a, sources: manuscriptSources.map(source => ({ id: source.id, sourceRepository: source.repository, sourceSha: a })) }) };
+    }, logger: () => {} });
+    assert.equal(exit, 0);
+    assert.equal(observed.length, 4, 'daily drift must observe every source, including folds');
+  } finally { await rm(root, { recursive: true, force: true }); }
+});

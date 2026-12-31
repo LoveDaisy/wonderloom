@@ -117,7 +117,8 @@ for (const file of pages) {
     assert.equal(ogUrl?.[1], expectedCanonical, `${name}: unexpected og:url`);
     assert(!/<meta\b[^>]*name="robots"[^>]*content="[^"]*noindex/.test(html), `${name}: public page must be indexable`);
   }
-  for (const image of html.matchAll(/<img\b[^>]*>/g)) {
+  // A scientific alt may contain < or > inside a quoted attribute.
+  for (const image of html.matchAll(/<img\b(?:[^"'>]|"[^"]*"|'[^']*')*>/g)) {
     assert(/\balt="[^"]*\S[^"]*"/.test(image[0]), `${name}: image needs alt text`);
     assert(/\bwidth="[1-9]\d*"/.test(image[0]) && /\bheight="[1-9]\d*"/.test(image[0]), `${name}: image needs dimensions`);
   }
@@ -143,6 +144,8 @@ for (const route of ['/', '/about/', '/404.html', '/writing/', '/projects/', '/e
 const headingLinks = (html) => [...html.matchAll(/<h3><a href="([^"]+)"/g)].map(([, href]) => decode(href));
 for (const topic of topics) {
   const html = await page(`/explore/topics/${topic.id}/`);
+  const paths = readingPaths.filter(path => path.steps.some(step => topic.workIds.includes(step.workId)) || (path.companion && topic.workIds.includes(path.companion.workId)));
+  assert.equal(html.includes('id="topic-paths"'), paths.length > 0, `${topic.id}: empty or missing topic paths section`);
   assert.deepEqual(headingLinks(section(html, 'topic-works')), topic.workIds.map(workUrl), `${topic.id}: topic membership differs from data`);
 }
 for (const path of readingPaths) {
@@ -203,6 +206,9 @@ for (const path of readingPaths) {
   const header = pathHeaders.find(header => links(header).includes(`/explore/paths/${path.id}/`));
   if (path.companion) assert(links(header).includes(workUrl(path.companion.workId)), `explore: ${path.id} companion entrance missing`);
 }
+const graphWorkIds = new Set([...explore.matchAll(/data-node="([^"]+)"/g)].map(([, id]) => id));
+const graphTopics = topics.filter(topic => topic.workIds.some(id => graphWorkIds.has(id)));
+assert.deepEqual([...explore.matchAll(/<button[^>]*data-topic="([^"]*)"/g)].map(([, id]) => id), ['', ...graphTopics.map(topic => topic.id)], 'explore: topic filters must have graph nodes');
 assert.deepEqual(links(explore.match(/<section class="cx-topics\b[^>]*>[\s\S]*?<\/section>/)?.[0] ?? '').sort(),
   topics.map(({ id }) => `/explore/topics/${id}/`).sort(), 'explore: visible topic links changed');
 

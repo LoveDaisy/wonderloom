@@ -110,3 +110,15 @@
 历法 1–5、高山第一篇与测纬度均为本站正式全文，接入既有系列和文章入口；现共 27 篇站内全文。唯一编辑正文、原发年月、逐图作者／许可、Google Earth 与未许可照片的取舍、原稿订正和回归范围，统一记录在 [本批正式稿说明](calendar-mountains-publication.md)，本批资产散列见 [migration-asset-checksums.txt](migration-asset-checksums.txt)。原有十三条来源的原题、URL、SHA-256 保持原样；只新增测纬度的独立记录。
 
 首页冰晶光路图现使用正确命名的 PNG：仅清白原 JPEG 右下空白页边，晶体与光线像素逐点保留。三张既有色彩 PNG 的扩展名与 SVG 内嵌 MIME 同步订正，未改栅格内容。
+
+
+## 褶皱作者稿与首页对照（2026-12-31）
+
+四篇全文、33 项去重静图来自公开 [folds-notes](https://github.com/LoveDaisy/folds-notes/tree/af1df3f458757e587bd4b060c3ffe0cb605a4c90)，基线 `af1df3f458757e587bd4b060c3ffe0cb605a4c90`。`folds` 系列沿章号自动同步，不声明历史 URL / firstPublished。两张首页策展图直接复用该提交 `img/` 下的作者模拟原图，均为 1280×960，未裁切、重编码或改色；不复用其中第三方照片作首页图。资源哈希常驻核对原稿 manifest；作者稿中的 CC BY-SA 4.0 摄影署名和原始出处保留在富图注与图像署名表中。
+
+| 网站资产 | 作者原件 | SHA-256 |
+| --- | --- | --- |
+| `src/assets/folds-walnut-top.webp` | `img/walnut-top.webp` | `505cb245049748507a9e2a24d009b74244d88a3a6a6ba00ce0534f268ce7be37` |
+| `src/assets/folds-brain-top.webp` | `img/brain-top.webp` | `67c947426706d1de554b406e32ba74d68cd3d354c2fb9bab72e02112f27c6415` |
+
+[Folds 作品仓](https://github.com/LoveDaisy/folds)与其 Pages 由独立任务交付；项目导览依据授权的展览/玩具地址和只读作品文件，不将本地存在冒充公网已上线。后续公开与反链验收由 Owner 整合，具体边界见[褶皱接入说明](folds-publication.md)。
