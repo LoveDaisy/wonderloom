@@ -35,10 +35,10 @@ async function mustReject(path, pattern, message, replacement = '') {
   }
 }
 try {
-  await mkdir(local('scripts'), { recursive: true });
+  await mkdir(local('scripts/lib/writing-lab'), { recursive: true });
   await mkdir(local('src/generated/writing-lab'), { recursive: true });
   await symlink(original('node_modules').pathname, local('node_modules'), 'dir');
-  for (const path of ['dist', 'src/data', 'src/content', 'src/styles', 'scripts/lib', 'src/generated/writing-lab/articles']) await cp(original(path), local(path), { recursive: true });
+  for (const path of ['dist', 'src/lib', 'src/data', 'src/content', 'src/styles', 'scripts/lib', 'src/generated/writing-lab/articles']) await cp(original(path), local(path), { recursive: true });
   for (const path of ['package.json', 'src/generated/writing-lab/manifest.json', 'scripts/check-site.mjs', 'scripts/check-design-tokens.mjs']) await cp(original(path), local(path));
   const baseline = check();
   assert.equal(baseline.status, 0, baseline.stderr);
@@ -158,6 +158,14 @@ try {
   const withToc = (await Promise.all(manifest.articles.map(async article => ({ id: article.id, html: await readFile(local(`dist/writing/articles/${article.id}/index.html`), 'utf8') })))).find(article => article.html.includes('class="article-toc article-toc-desktop"'));
   if (withToc) await mustReject(`dist/writing/articles/${withToc.id}/index.html`, /<nav class="article-toc article-toc-desktop"[\s\S]*?<\/nav>/, /article TOC missing/);
   if (author.resources.length) await mustReject(authorPage, /<a href="\/writing-lab-assets\/(?:[^/]+\/)?original\/[^"]+">[\s\S]*?<\/a>/, /original-image link missing/);
+
+  const responsiveAuthor = manifest.articles.find(article => article.resources.some(resource => resource.variants?.length));
+  const responsive = responsiveAuthor.resources.find(resource => resource.variants?.length);
+  const responsivePage = `dist/writing/articles/${responsiveAuthor.id}/index.html`;
+  const escapedDisplay = responsive.display.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  await mustReject(responsivePage, new RegExp(`src="${escapedDisplay}"`), /differs from author resource/, `src="${responsive.original}"`);
+  await mustReject(responsivePage, / srcset="[^"]+"/, /reading srcset differs/);
+  await mustReject(responsivePage, /sizes="auto, /, /actual layout/, 'sizes="');
 
   // One representative of the shared project/exhibit template.
   const projectFiles = await readdir(local('src/content/projects'));

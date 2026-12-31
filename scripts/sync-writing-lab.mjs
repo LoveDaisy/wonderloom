@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import matter from 'gray-matter';
 import { parseMainRef } from './check-deployment.mjs';
-import { imageSize } from 'image-size';
+import { createReadingImageGenerator, readingImageAttributes, readingAttributeHtml, visualImageInfo } from './lib/writing-lab/reading-images.mjs';
 import { slug } from 'github-slugger';
 import { manuscriptIdentity, compareChapters } from '../src/data/article-identities.ts';
 import { manuscriptSources } from '../src/data/manuscript-sources.ts';
@@ -90,6 +90,7 @@ export async function syncWritingLab({ sourceDirectory, expectedSha, checkouts =
   }
   const roots = ['src/generated/writing-lab', 'public/writing-lab-assets', 'public/writing-lab'].map(path => join(outputRoot, path));
   const temporarySources = [];
+  let readingImages;
   let stage;
   // Failed runs cannot leave an apparently valid previous generated snapshot.
   for (const root of roots) { await rm(root, { recursive: true, force: true }); await rm(`${root}.staging`, { recursive: true, force: true }); }
@@ -254,6 +255,7 @@ export async function syncWritingLab({ sourceDirectory, expectedSha, checkouts =
       output = insertSectionExperiments(output, experiments);
       const selection = selectManuscriptImages(output), images = selection.images, edits = [], resources = [];
       output = selection.markdown;
+      readingImages ??= createReadingImageGenerator({ assetsRoot: stageRoots[1], cacheRoot: join(outputRoot, '.astro/reading-images') });
       for (const node of images) {
         if (/^[a-z]+:|^\/\//i.test(node.url)) throw new Error(`External article image must be imported to the source repository: ${node.url}`);
         const assetPath = relative(source, resolve(dirname(article.file), decodeURIComponent(node.url)));
@@ -264,7 +266,7 @@ export async function syncWritingLab({ sourceDirectory, expectedSha, checkouts =
           body = execFileSync('git', ['-c', 'core.hooksPath=/dev/null', 'lfs', 'smudge', '--', assetPath], { cwd: source, input: committed, maxBuffer: 64 * 1024 * 1024, timeout: 120000, env: { ...process.env, GIT_LFS_SKIP_SMUDGE: '0', GIT_TERMINAL_PROMPT: '0' }, stdio: ['pipe', 'pipe', 'pipe'] });
         }
         validateAssetBytes(body, committed);
-        const sha256 = hash(body), info = imageSize(body);
+        const sha256 = hash(body), info = await visualImageInfo(body);
         const extensions = { png: '.png', jpg: '.jpg', jpeg: '.jpg', gif: '.gif', webp: '.webp', svg: '.svg', avif: '.avif' };
         if (!extensions[info.type]) throw new Error(`Unsupported image format: ${assetPath}`);
         // Halo URLs are a published compatibility contract; reject a mismatch.
@@ -276,16 +278,19 @@ export async function syncWritingLab({ sourceDirectory, expectedSha, checkouts =
         await mkdir(dirname(join(stageRoots[1], path)), { recursive: true });
         await writeFile(join(stageRoots[1], path), body);
         const url = `/writing-lab-assets/${path}`;
-        resources.push({ sourcePath: assetPath, original: url, display: url, sha256, bytes: body.length, width: info.width, height: info.height, type: info.type });
+        const resource = { sourcePath: assetPath, original: url, sha256, bytes: body.length, width: info.width, height: info.height, type: info.type };
+        Object.assign(resource, await readingImages(body, resource));
+        resources.push(resource);
         const alt = node.alt?.trim() || `${article.title} · 配图 ${images.indexOf(node) + 1}`;
         const tableContext = selection.tableImages.get(node);
         if (tableContext) {
-          edits.push(...tableImageEdits(node, tableContext, { url, alt, width: info.width, height: info.height }));
+          edits.push(...tableImageEdits(node, tableContext, { url, alt, width: info.width, height: info.height, attributes: readingImageAttributes(resource, { columns: tableContext.columns }) }));
           continue;
         }
+        const attributes = readingAttributeHtml(readingImageAttributes(resource));
         const caption = richFigureCaption(output, node, target => target === node.url ? url : target);
-        if (caption) edits.push({ start: caption.start, end: caption.end, value: `\n\n<figure><a href="${url}"><img src="${url}" alt="${escapeHtml(alt)}" width="${info.width}" height="${info.height}" loading="lazy" decoding="async" /></a><figcaption>${caption.html}</figcaption></figure>\n\n` });
-        else edits.push({ start: node.position.start.offset, end: node.position.end.offset, value: `\n\n<figure><img src="${url}" alt="${escapeHtml(alt)}" width="${info.width}" height="${info.height}" loading="lazy" decoding="async" /><figcaption>${node.alt ? `${escapeHtml(node.alt)} · ` : ''}<a href="${url}">查看原图</a></figcaption></figure>\n\n` });
+        if (caption) edits.push({ start: caption.start, end: caption.end, value: `\n\n<figure><a href="${url}"><img${attributes} alt="${escapeHtml(alt)}" width="${info.width}" height="${info.height}" loading="lazy" decoding="async" /></a><figcaption>${caption.html}</figcaption></figure>\n\n` });
+        else edits.push({ start: node.position.start.offset, end: node.position.end.offset, value: `\n\n<figure><img${attributes} alt="${escapeHtml(alt)}" width="${info.width}" height="${info.height}" loading="lazy" decoding="async" /><figcaption>${node.alt ? `${escapeHtml(node.alt)} · ` : ''}<a href="${url}">查看原图</a></figcaption></figure>\n\n` });
       }
       output = applyEdits(output, edits);
       output = rewriteLinks(output, undefined, target => {

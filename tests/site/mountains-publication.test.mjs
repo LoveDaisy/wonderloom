@@ -81,7 +81,7 @@ test('guide reuses full Darjeeling photo and exact fourth question without revea
   const guide = await read('dist/writing/mountains/index.html');
   const first = manifest.articles.find(article => article.id === 'mountains-1');
   const photo = first.resources.find(resource => resource.sourcePath.endsWith('/darjeeling-hills.jpg'));
-  assert(guide.includes(`src="${photo.original}"`));
+  assert(guide.includes(`src="${photo.display}"`));
   assert(guide.includes('Chenu2607') && guide.includes('creativecommons.org/licenses/by-sa/4.0'));
   assert(guide.includes('拍雪山的时候，为什么我越来越舍不得把山脚下的房子裁掉了？'));
   assert(!guide.includes('窗框') && !guide.includes('第零篇') && !guide.includes('重制'));

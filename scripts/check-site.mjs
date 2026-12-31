@@ -13,6 +13,7 @@ import { compareChapters } from '../src/data/article-identities.ts';
 import { parseMarkdown } from './lib/writing-lab/convert.mjs';
 import { visit } from 'unist-util-visit';
 import katex from 'katex';
+import { checkReadingImageTag } from '../src/lib/reading-images.mjs';
 import { mathOptions } from './lib/writing-lab/math-options.mjs';
 
 // Read the independent build output against its source declarations. Editorial
@@ -50,7 +51,7 @@ const mediaAssets = new Map(mediaObject.properties.map(property => {
     const article = authors.find(article => article.id === value('articleId'));
     const matches = article?.resources.filter(resource => resource.sourcePath.endsWith('/' + value('asset')));
     assert.equal(matches?.length, 1, `media: missing or ambiguous generated original for ${property.name.getText(mediaSource)}`);
-    return [property.name.getText(mediaSource), { original: matches[0].original }];
+    return [property.name.getText(mediaSource), { original: matches[0].original, resource: matches[0] }];
   }
   const asset = imageImports.get(image.initializer.getText(mediaSource));
   assert(asset, `media: missing image import for ${property.name.getText(mediaSource)}`);
@@ -66,7 +67,7 @@ function assertFigures(html, expected, context) {
     const displayed = decode(figure.match(/<img\b[^>]*\bsrc="([^"]+)"/)?.[1] ?? '');
     if (asset.original) {
       assert.equal(original, asset.original, `${context}: generated original differs from author resource`);
-      assert.equal(displayed, asset.original, `${context}: generated display differs from author resource`);
+      checkReadingImageTag(figure.match(/<img\b(?:[^"'>]|"[^"]*"|'[^']*')*>/)[0], asset.resource, context);
     } else {
       assert(original.startsWith(`/_astro/${asset.name}.`) && original.endsWith(asset.ext), `${context}: original figure differs from declared media`);
       assert(displayed.startsWith(`/_astro/${asset.name}.`), `${context}: displayed figure differs from declared media`);
@@ -400,7 +401,11 @@ for (const id of new Set([...guides.map(guide => guide.id), ...authors.map(autho
       if (author?.revised) {
         const captions = text => [...text.matchAll(/<figcaption>([\s\S]*?)<\/figcaption>/g)].map(([, caption]) => caption.trim());
         assert.deepEqual(captions(prose), captions(document.content), `${id}: rich figure caption changed`);
-        for (const [figure] of prose.matchAll(/<figure>[\s\S]*?<\/figure>/g)) assert(/<figure><a href="([^"]+)"><img src="\1"/.test(figure), `${id}: figure image must link to full size`);
+        for (const [figure] of prose.matchAll(/<figure>[\s\S]*?<\/figure>/g)) {
+          const linked = figure.match(/<figure><a href="([^"]+)"><img src="([^"]+)"/);
+          assert(linked, `${id}: figure image must link to full size`);
+          if (author) assert.equal(linked[1], author.resources.find(resource => resource.display === linked[2])?.original, `${id}: figure original differs from author resource`);
+        }
       }
       const math = [];
       visit(parseMarkdown(document.content), node => { if (['math', 'inlineMath'].includes(node.type)) math.push(node); });
@@ -428,6 +433,11 @@ for (const id of new Set([...guides.map(guide => guide.id), ...authors.map(autho
       for (const toc of [desktop, mobile]) assert.deepEqual(links(toc), expectedToc, `${id}: article TOC differs from headings`);
     }
     for (const resource of author?.resources ?? []) assert(links(prose).includes(resource.original), `${id}: manuscript original-image link missing`);
+    if (author) {
+      const images = [...prose.matchAll(/<img\b(?:[^"'>]|"[^"]*"|'[^']*')*>/g)];
+      assert.equal(images.length, author.resources.length, `${id}: reading image count differs`);
+      author.resources.forEach((resource, index) => checkReadingImageTag(images[index][0], resource, id));
+    }
     assert(!prose.includes('附：成稿前提纲存档'), `${id}: conversion scaffolding leaked`);
     assert(!external && !html.includes('完整文章仍发布在知乎'), `${id}: full text must not claim external-only publication`);
     const sourceLine = html.match(/<p class="article-source-line">[\s\S]*?<\/p>/)?.[0] ?? '';

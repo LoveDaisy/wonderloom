@@ -26,6 +26,8 @@ WRITING_LAB_CHECKOUTS='{"<已登记来源ID>":{"directory":"<干净检出目录>
 
 同步器核对稿件与提交 blob、图片 blob 或 LFS OID/大小；拒绝未跟踪、符号链接和逃逸图片、外链图片以及不支持的媒体。只有整个来源集合成功后才交付生成目录；任一失败会清掉本轮及陈旧生成物，不退回上一次成功全文。
 
+阅读图由同一同步器自动生成响应式多尺寸，并与原件分开校验；原图 URL、字节和点击查看入口保持兼容。格式、选图、缓存失效与预览契约见[文章阅读图](reading-images.md)。
+
 - `manifest.json.sources[]` 与公开 `/writing-lab/source.json.sources[]` 分别记录每个来源的仓库、系列、SHA；公开记录另含各来源篇数和资源数。
 - 每篇记录 `manuscriptSourceId`、`seriesId`、`contentSourceId`、源路径/摘要哈希、固定提交的源稿 URL，以及图片源路径、SHA-256、字节数、原始尺寸与类型。
 - 新来源图片位于 `/writing-lab-assets/<来源ID>/original/<内容哈希>.<扩展名>`。冰晕已发表的 `/writing-lab-assets/original/…` 地址保持兼容。

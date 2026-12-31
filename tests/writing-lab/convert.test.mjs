@@ -1,3 +1,4 @@
+import sharp from 'sharp';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { chapterToRouteId, chapterToSourceId, compareChapters } from '../../src/data/article-identities.ts';
@@ -117,7 +118,7 @@ test('clean snapshots generate deterministically, accept future articles, and fa
   try {
     await mkdir(join(source, '10-future/img'), { recursive: true });
     await writeFile(file, document());
-    await writeFile(join(source, '10-future/img/test.png'), Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jS1cAAAAASUVORK5CYII=', 'base64'));
+    await writeFile(join(source, '10-future/img/test.png'), await sharp({ create: { width: 1, height: 1, channels: 4, background: '#fff' } }).png().toBuffer());
     await mkdir(join(source, '11-draft')); await writeFile(join(source, '11-draft/draft.md'), document('draft'));
     run(['init', '-q']); run(['remote', 'add', 'origin', 'https://github.com/LoveDaisy/ice_halo_notes']); run(['config', 'user.email', 'test@example.test']); run(['config', 'user.name', 'Test']);
     const commit = () => { run(['add', '.']); run(['commit', '-qm', 'fixture']); };

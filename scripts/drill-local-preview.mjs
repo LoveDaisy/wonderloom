@@ -1,3 +1,4 @@
+import sharp from 'sharp';
 // Synthetic end-to-end rehearsal of the same local-only entry point used for
 // private inputs. No real manuscripts, research images, or network are required.
 import assert from 'node:assert/strict';
@@ -19,8 +20,9 @@ const haloDir = join(root, 'halo');
 const haloSha = await createSource(haloDir, halo, ['0', '03', '6', '8.1'].map(chapter => ({ chapter, name: `合成冰晕${chapter}`, title: `合成冰晕${chapter}`, url: `https://example.test/halo/${chapter}`, body: '合成冰晕正文。\n\n## 合成小节\n\n正文 $x_i$。' })));
 const input = join(root, 'input');
 await mkdir(input);
+await writeFile(join(input, 'reading.png'), await sharp({ create: { width: 1600, height: 800, channels: 3, background: '#234a73' } }).png().toBuffer());
 await writeFile(join(input, 'test.svg'), '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10" fill="white"/></svg>');
-await writeFile(join(input, 'spectral.md'), '# 合成光谱单篇\n\n这是合成文字。\n\n## 2 黑体辐射的颜色\n\n合成黑体目标。\n\n## 3 蓝天的颜色\n\n正文 $x_i$。\n\n![自行生成的占位图](test.svg)\n\n![不许复制的占位图](omit.svg)\n\n## 4 彩虹的颜色\n\n$$x^2$$\n');
+await writeFile(join(input, 'spectral.md'), '# 合成光谱单篇\n\n这是合成文字。\n\n## 2 黑体辐射的颜色\n\n合成黑体目标。\n\n## 3 蓝天的颜色\n\n正文 $x_i$。\n\n![自行生成的占位图](test.svg)\n\n![合成阅读图](reading.png)\n\n![不许复制的占位图](omit.svg)\n\n## 4 彩虹的颜色\n\n$$x^2$$\n');
 await writeFile(join(input, 'single.md'), '# 合成独立单篇\n\n不属于任何系列。\n\n## 合成正文\n\n返回 [旧文](https://zhuanlan.zhihu.com/p/24312022#4-彩虹的颜色)。\n');
 const preview = await previewManuscripts({ checkouts: { [halo.id]: { directory: haloDir, sha: haloSha } }, sources: [
   { id: 'fixture-preview-spectral', directory: input, documents: [{ path: 'spectral.md', routeId: 'spectral-rendering', sourceId: 'spectral-rendering', guideSourceId: 'spectral-rendering', historicalUrl: 'https://zhuanlan.zhihu.com/p/24312022', linkOnlyImages: { 'omit.svg': { url: 'https://example.test/attribution', label: '仅链接、不复制' } }, sectionNotes: [
@@ -40,7 +42,10 @@ assert(!project.includes('《光谱渲染的几个例子》导读'));
 assert(decodeURI(single).includes('/writing/articles/spectral-rendering/#4-彩虹的颜色'));
 assert(!single.includes('article-series-return') && !single.includes('article-pagination'));
 assert(preview.manifest.articles.every(article => article.manuscriptSourceId === 'ice-halos' || !article.chapter && !article.seriesId));
-assert.equal(preview.evidence.inputs[0].images.length, 1);
+assert.equal(preview.evidence.inputs[0].images.length, 2);
+const responsive = preview.manifest.articles.find(article => article.id === 'spectral-rendering').resources.find(resource => resource.variants.length);
+assert(responsive && html.includes(`src="${responsive.display}"`) && html.includes('sizes="auto, '));
+assert(html.includes(`href="${responsive.original}"`));
 assert.equal(preview.evidence.inputs[0].omittedImages.length, 1);
 assert.deepEqual(manuscriptSources, initialRegistry);
 console.log('Synthetic standalone/guide-upgrade/section-note/local-only preview passed.');

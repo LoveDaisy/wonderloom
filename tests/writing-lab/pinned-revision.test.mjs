@@ -72,9 +72,10 @@ test('daily watch still observes real main drift for pinned repositories', async
 test('independent provenance guard rejects matching generated/public metadata at the wrong pinned SHA', async () => {
   const root = await mkdtemp(join(tmpdir(), 'wonderloom-pinned-provenance-'));
   try {
-    for (const path of ['scripts/lib', 'src/data', 'src/generated/writing-lab', 'dist/writing-lab']) await mkdir(join(root, path), { recursive: true });
+    for (const path of ['scripts/lib', 'src/data', 'src/lib', 'src/generated/writing-lab', 'dist/writing-lab']) await mkdir(join(root, path), { recursive: true });
     await cp(new URL('../../scripts/check-writing-lab.mjs', import.meta.url), join(root, 'scripts/check-writing-lab.mjs'));
     await cp(new URL('../../scripts/lib/writing-lab', import.meta.url), join(root, 'scripts/lib/writing-lab'), { recursive: true });
+    await cp(new URL('../../src/lib/reading-images.mjs', import.meta.url), join(root, 'src/lib/reading-images.mjs'));
     await symlink(new URL('../../node_modules', import.meta.url).pathname, join(root, 'node_modules'), 'dir');
     await writeFile(join(root, 'package.json'), '{"type":"module"}');
     await writeFile(join(root, 'src/data/manuscript-sources.ts'), `export const manuscriptSources = ${JSON.stringify([{ ...halo, pinnedSha: a }])};`);

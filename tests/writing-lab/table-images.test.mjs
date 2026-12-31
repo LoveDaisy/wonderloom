@@ -63,7 +63,7 @@ test('table attributes escape pipes, quotes, HTML and line breaks without introd
   assert.match(code, /alt="&#x22; &#x26; <script> \| text"/);
   assert(converted.includes('&#124;'));
   const selected = selectManuscriptImages(table), image = selected.images[0];
-  const edits = tableImageEdits(image, selected.tableImages.get(image), {url:'/image.png',alt:'"\nonerror="x"\r|',width:20,height:30});
+  const edits = tableImageEdits(image, selected.tableImages.get(image), {url:'/image.png',attributes:{src:'/image.png\n|x'},alt:'"\nonerror="x"\r|',width:20,height:30});
   assert(!edits[0].value.includes('\n'));
   assert(edits[0].value.includes('&quot;&#10;onerror=&quot;x&quot;&#13;&#124;'));
 });

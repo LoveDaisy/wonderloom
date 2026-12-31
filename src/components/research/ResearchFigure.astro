@@ -1,4 +1,5 @@
 ---
+import { readingImageAttributes } from '../../lib/reading-images.mjs';
 import { getCatalogue } from '../../lib/content';
 import { Image } from 'astro:assets';
 import { media, type MediaId, type ResearchMedium } from '../../data/media';
@@ -13,7 +14,7 @@ const original = 'image' in item ? item.image.src : generated!.original;
 ---
 <figure class:list={['research-figure', `figure-${id}`]}>
   <a class="figure-image" href={original} aria-label={`查看完整图像：${item.alt}`}>
-    {'image' in item ? <Image src={item.image} alt={item.alt} width={1200} loading={eager ? 'eager' : 'lazy'} /> : <img src={original} alt={item.alt} width={generated!.width} height={generated!.height} loading={eager ? 'eager' : 'lazy'} />}
+    {'image' in item ? <Image src={item.image} alt={item.alt} width={1200} loading={eager ? 'eager' : 'lazy'} /> : <img {...readingImageAttributes(generated!, { eager })} alt={item.alt} width={generated!.width} height={generated!.height} loading={eager ? 'eager' : 'lazy'} />}
     查看图像 ↗
   </a>
   <figcaption><span>{caption ?? item.caption}</span><small>{item.creditUrl ? <><a href={item.creditUrl}>{item.credit}</a> · <a href={item.licenseUrl}>{item.license}</a></> : item.credit}</small></figcaption>
