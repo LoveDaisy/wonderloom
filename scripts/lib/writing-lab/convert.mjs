@@ -11,15 +11,32 @@ export const parseMarkdown = (text) => unified().use(remarkParse).use(remarkMath
 // Keep image-like syntax inside math/code opaque, and fail closed on media we
 // cannot convert. Callers may edit only the exact returned string.
 export function selectManuscriptImages(text) {
-  const markdown = normalizeMathFences(text), tree = parseMarkdown(markdown), images = [];
+  const markdown = normalizeMathFences(text), tree = parseMarkdown(markdown), images = [], tableImages = new Map();
   visit(tree, 'image', node => { images.push(node); });
+  visit(tree, 'table', table => {
+    const [header, ...rows] = table.children;
+    const imageOnly = cell => cell.children.length === 1 && (cell.children[0].type === 'image' ||
+      ['link', 'linkReference'].includes(cell.children[0].type) && cell.children[0].children.length === 1 && cell.children[0].children[0].type === 'image');
+    // Opt in only complete image comparison rows, never mixed scientific data.
+    let headerImage = false;
+    visit(header, 'image', () => { headerImage = true; });
+    const comparison = header.children.length >= 2 && rows.length > 0 && !headerImage &&
+      rows.every(row => row.children.length === header.children.length && row.children.every(imageOnly));
+    visit(table, 'image', image => { tableImages.set(image, { comparison }); });
+    // Inline formatting may separate an image from its authored wrapping link.
+    visit(table, ['link', 'linkReference'], link => {
+      visit(link, 'image', image => { tableImages.get(image).link = link; });
+    });
+  });
   visit(tree, 'imageReference', () => { throw new Error('Reference images require explicit conversion support'); });
   visit(tree, 'html', node => { if (/<(?:img|video|audio|iframe)\b/i.test(node.value)) throw new Error('Embedded media must use Markdown images'); });
-  return { markdown, images };
+  return { markdown, images, tableImages };
 }
 export function applyEdits(text, edits) {
   let boundary = text.length;
-  for (const { start, end, value = '' } of edits.sort((a, b) => b.start - a.start)) {
+  // Replace ranges before inserting at their start; reverse shared insertions
+  // so their final text retains the caller's order (e.g. originals after a link).
+  for (const { start, end, value = '' } of edits.toReversed().sort((a, b) => b.start - a.start || b.end - a.end)) {
     if (end > boundary || start > end) throw new Error('Overlapping manuscript edits');
     text = text.slice(0, start) + value + text.slice(end);
     boundary = start;
@@ -69,6 +86,18 @@ export function rewriteLinks(markdown, resolveWiki, resolveExternal) {
   return applyEdits(markdown, edits);
 }
 export const escapeHtml = (value) => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
+// A table cell accepts phrasing content, not blank lines or block figures.
+// Keep an authored wrapping link intact; provide a separate original-image link
+// after it rather than generating nested anchors or discarding its destination.
+export function tableImageEdits(image, context, { url, alt, width, height }) {
+  // GFM splits on literal pipes even inside inline HTML attributes.
+  const attribute = value => escapeHtml(value).replaceAll('|', '&#124;').replaceAll('\n', '&#10;').replaceAll('\r', '&#13;');
+  const href = attribute(url), label = attribute(`${alt}（查看原图）`);
+  const img = `<img class="article-table-image${context.comparison ? ' article-comparison-image' : ''}" src="${href}" alt="${attribute(alt)}" width="${width}" height="${height}" loading="lazy" decoding="async" />`;
+  const original = content => `<a class="article-image-original" href="${href}" aria-label="${label}">${content}</a>`;
+  if (context.link) return [range(image, img), { start: context.link.position.end.offset, end: context.link.position.end.offset, value: ` ${original('查看原图')}` }];
+  return [range(image, original(`${img}<span>查看原图</span>`))];
+}
 // remark-math requires standalone display fences. Historical exports may share
 // a fence with TeX, append a Markdown hard-break after it, or use lazy quote
 // continuation lines. Normalize those delimiters, never the TeX. Inline math,
