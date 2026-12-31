@@ -3,6 +3,8 @@
 export type ManuscriptSource = {
   id: string;
   repository?: string;
+  // Temporary publication window: exact public commit, otherwise follow main.
+  pinnedSha?: string;
   // Local-only sources are accepted solely by the isolated preview API, never CLI.
   localOnly?: true;
   inputRevision?: string;
@@ -54,6 +56,8 @@ export const manuscriptSources: ManuscriptSource[] = [{
 },
 }, {
   id: 'writing-notes', frontmatterIdentity: true, repository: 'https://github.com/LoveDaisy/writing-notes',
+  // Remove with the shared-repository publication PR; see docs/manuscript-sources.md.
+  pinnedSha: 'cab61dde06c9bc3da503f80423f3be4005c5ab42',
   routePrefix: 'writing-notes',
   standalone: {
   "articles/camera-colour/相机拍到的颜色，是怎么和人眼吻合的？.md": {

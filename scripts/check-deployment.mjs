@@ -3,6 +3,7 @@ import { appendFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { manuscriptSources } from '../src/data/manuscript-sources.ts';
+import { pinnedSourceSha } from './lib/manuscript-revision.mjs';
 
 export function parseMainRef(output) {
   const rows = output.trim().split('\n');
@@ -23,7 +24,7 @@ export function isCurrent(candidate, current) {
   return candidate.website === current.website && candidate.source === current.source;
 }
 export function readCurrent({ sources = manuscriptSources, lsRemote = url => execFileSync('git', ['-c', 'core.hooksPath=/dev/null', 'ls-remote', '--refs', url, 'refs/heads/main'], { encoding: 'utf8', timeout: 30000, env: { ...process.env, GIT_TERMINAL_PROMPT: '0' }, stdio: ['ignore', 'pipe', 'pipe'] }) } = {}) {
-  const snapshots = sources.map(source => ({ id: source.id, sourceRepository: source.repository, sourceSha: parseMainRef(lsRemote(source.repository)) }));
+  const snapshots = sources.map(source => ({ id: source.id, sourceRepository: source.repository, sourceSha: pinnedSourceSha(source) ?? parseMainRef(lsRemote(source.repository)) }));
   sourceVector(snapshots);
   return { website: parseMainRef(lsRemote('https://github.com/LoveDaisy/wonderloom')), source: snapshots.find(source => source.id === 'ice-halos')?.sourceSha, sources: snapshots };
 }

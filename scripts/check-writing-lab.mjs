@@ -25,6 +25,10 @@ for (const config of manuscriptSources) {
   assert.equal(source.sourceRepository, config.repository);
   assert.equal(source.seriesId, config.seriesId);
   assert.match(source.sourceSha, /^[0-9a-f]{40}$/);
+  if (config.pinnedSha !== undefined) {
+    assert.match(config.pinnedSha, /^[0-9a-f]{40}$/, 'invalid publication pin');
+    assert.equal(source.sourceSha, config.pinnedSha, `pinned provenance differs: ${config.id}`);
+  }
   if (checkouts[config.id]?.sha) assert.equal(source.sourceSha, checkouts[config.id].sha);
   const articles = manifest.articles.filter(article => article.manuscriptSourceId === config.id);
   assert(articles.length > 0, `empty author corpus: ${config.id}`);

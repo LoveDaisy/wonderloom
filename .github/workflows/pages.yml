@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       source_hint:
-        description: '仅供审计的 Writing-Lab 触发提示；构建仍读取开始时的 main'
+        description: '仅供审计的 Writing-Lab 触发提示；构建按准入表读取固定 SHA 或开始时的 main'
         required: false
 
 permissions:
