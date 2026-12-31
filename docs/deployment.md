@@ -14,7 +14,7 @@ PR 不上传生产 artifact，也不会部署。PR 的旧检查可被同一 PR �
 
 ### Writing-Lab 作者稿刷新
 
-检查 job 的 `checkout-manuscript-sources.mjs` 只读检出来源准入表中的全部 HTTPS GitHub 仓（含 LFS），未锁定仓只解析一次 `main`，锁定仓读取准入表 `pinnedSha`，按取得的完整 SHA 检出；生成 `WRITING_LAB_CHECKOUTS` 成对目录/SHA，交给 check/build/test:site。当前同步来源为 LoveDaisy 下的 `ice_halo_notes`、`reinvent-nongli` 和 `writing-notes`；临时版本锁定的启用、解除和回退见[来源发布窗口](manuscript-sources.md#共享作者仓的临时发布窗口)。正文、资源和 `public/writing-lab/source.json.sources[]` 必须共享每源 SHA；任一转换、资源校验、测试或构建失败都会阻止 artifact 上传，线上上一次成功版本保持不变。正式稿边界与新计算条件见[色彩文章](colour-publication.md)，历史包仅保留归档核验。
+检查 job 的 `checkout-manuscript-sources.mjs` 只读检出来源准入表中的全部 HTTPS GitHub 仓（含 LFS），未锁定仓只解析一次 `main`，锁定仓读取准入表 `pinnedSha`，按取得的完整 SHA 检出；生成 `WRITING_LAB_CHECKOUTS` 成对目录/SHA，交给 check/build/test:site。当前同步来源为 LoveDaisy 下的 `ice_halo_notes`、`reinvent-nongli`、`writing-notes` 和 `folds-notes`；临时版本锁定的启用、解除和回退见[来源发布窗口](manuscript-sources.md#共享作者仓的临时发布窗口)。正文、资源和 `public/writing-lab/source.json.sources[]` 必须共享每源 SHA；任一转换、资源校验、测试或构建失败都会阻止 artifact 上传，线上上一次成功版本保持不变。正式稿边界与新计算条件见[色彩文章](colour-publication.md)，历史包仅保留归档核验。
 
 源仓可安装 [`ops/writing-lab/notify-wonderloom.yml`](../ops/writing-lab/notify-wonderloom.yml)：在源仓的 `main` 推送后向本仓 `pages.yml` 发送 `workflow_dispatch`。在源仓 Actions secret 中设置 `WONDERLOOM_DISPATCH_TOKEN`，它应是**仅**针对 `LoveDaisy/wonderloom` 的细粒度 PAT 或 GitHub App 凭据，并只有 `Actions: write`（Metadata 自动只读）。不要复制本机 `gh` token，也不要在日志或聊天中粘贴密钥。撤销刷新权限时删除该 secret；通知失败可从 wonderloom 的 Actions 页面在 `main` 手动重跑。
 
@@ -24,8 +24,8 @@ PR 不上传生产 artifact，也不会部署。PR 的旧检查可被同一 PR �
 nvm use
 npm ci
 npm run test:content
-export WRITING_LAB_SOURCE_DIR="$HALO_DIR"
-export WRITING_LAB_SOURCE_SHA="$HALO_SHA"
+# 按 manuscript-sources.md 的同批检出示例生成 sources.json，四源复用同一向量
+export WRITING_LAB_CHECKOUTS="$(node -e 'console.log(JSON.stringify(require(process.argv[1]).checkouts))' "$ARTIFACTS/sources.json")"
 npm run sync:content
 npm run check
 npm run build
@@ -79,3 +79,10 @@ npm run test:site
 `ops/writing-lab/notify-wonderloom.yml` 安装到源仓 `.github/workflows/notify-wonderloom.yml`。源仓 `main` push 或手动重试触发网站 `pages.yml`；`source_hint` 只作审计。源仓 secret `WONDERLOOM_DISPATCH_TOKEN` 使用仅选 `LoveDaisy/wonderloom` 的 fine-grained token，Repository permissions 为 Actions: Read and write（Metadata 自动附带），不需要 Contents 写权限。到期或撤销后通知会失败；替换同名 secret 后重跑通知即可。撤销自动通知时禁用源 workflow 并删除 secret；网站仍可手动构建。
 
 本地 `dev/check/build` 都先同步。显式 `WRITING_LAB_SOURCE_DIR` 必须是干净 checkout；可附 `WRITING_LAB_SOURCE_SHA` 验证预期提交。不设置目录时，脚本优先读取准入表锁定 SHA，否则解析固定 `refs/heads/main` 并检出该 SHA，仅获取正文实际引用的 LFS 对象。转换失败会使生成态失效，不回退到本地残留正文。准入表锁定不能被检出环境变量覆盖，日常 staleness 仍观察真实 main 漂移。新增 published 作者稿无需预先创建知乎记录。
+
+
+### Folds 接入后的发布核对
+
+准入表新增 `folds`（`LoveDaisy/folds-notes`），无需另加 checkout 或绕过门禁：CI 检出、manifest/source.json、部署前后 freshness 与日常 staleness 都遍历该表。真实本地核验使用四源同批 SHA；`writing-notes` 的 `cab61dd` 临时锁和其反例测试保持。褶皱四章 33 项去重静图进入资源哈希校验，不托管作品仓的视频或实验数据。
+
+Owner 合入与发布时还需核对作品仓 `LoveDaisy/folds` 的公开状态、Pages 展览/玩具/视频及 from=wonderloom 反链、作者仓通知配置，以及主站公网新页面。作品 Pages 并行交付，本地站点构建成功不作为其上线凭据；本任务不设置 secret、不 dispatch、不推送或部署。详见[褶皱接入说明](folds-publication.md)。

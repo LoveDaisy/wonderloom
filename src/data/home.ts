@@ -22,12 +22,18 @@ export const home = {
   headline: ['理解一个现象，', '试着把它重新造出来。'],
   description: '天空中的光环怎样形成，日月的周期怎样拼成日历？我写文章，把理解讲清楚；也写程序，把这些理解变成可计算的条件，看看能不能重现眼前的现象。',
   featured: ['calendar', 'mountains', 'ice-halos'],
-  reading: ['ice-halos', 'colour-space-spectral-rendering', 'calendar', 'mountains'],
+  reading: ['ice-halos', 'colour-space-spectral-rendering', 'calendar', 'mountains', 'folds'],
   paths: ['understand-halos', 'spectrum-to-colour'],
   questionSummaries: {
     calendar: '假如一个外星人来到地球，对已有的历法一无所知，它会怎样设计日历？先观测太阳和月亮，再试着协调那些不肯整齐合拍的周期。',
   } as Record<string, string>,
   about: '「光怪陆离的小屋」原来是我的微信公众号。搬到这里，文章和程序有了可以互相串门的地方：一篇推导里没讲完的事，可以接着去模型里试；程序遇到的难题，也值得回来写清楚。',
+  folds: {
+    question: '核桃仁为什么长得那么像大脑？',
+    summary: '把硬壳拿掉，褶皱还会长出来吗？从核桃仁和大脑出发，沿着生长、厚度与自接触，一边读，一边在模型里试。',
+    projectId: 'folds', seriesId: 'folds',
+    mediaIds: ['foldsWalnut', 'foldsBrain'] as const,
+  },
   lightPath,
   // 正式首页首屏绕线板的说明与光线线索的收束句。
   stitch: {

@@ -17,10 +17,10 @@ Node 精确版本见 `.nvmrc`。不更改全局默认版本。依赖版本与 lo
 
 ## 内容与布局
 
-- `src/content/`：网站专属项目、系列与导读。全部 27 篇正式全文从三个公开仓库单向生成：`ice-halos`（13 篇，`LoveDaisy/ice_halo_notes`）、`calendar`（5 篇，`LoveDaisy/reinvent-nongli`）、`writing-notes`（9 篇，`LoveDaisy/writing-notes`）。本站 `src/content/articles/` 只保留冰晕第 0、6 篇的读前导言，不维护第二份正文或 `public/article-assets/`。生成稿与资源不提交。 `summary`、`firstPublished`、`revised` 从源稿传递；只导入 published 作者稿，outline、note、草稿不导入。
+- `src/content/`：网站专属项目、系列与导读。当前接入的 31 篇正式全文从四个公开仓库单向生成：`ice-halos`（13 篇，`LoveDaisy/ice_halo_notes`）、`calendar`（5 篇，`LoveDaisy/reinvent-nongli`）、`writing-notes`（9 篇，`LoveDaisy/writing-notes`）、`folds`（4 篇，`LoveDaisy/folds-notes`）。本站 `src/content/articles/` 只保留冰晕第 0、6 篇的读前导言，不维护第二份正文或 `public/article-assets/`。生成稿与资源不提交。 `summary`、`firstPublished`、`revised` 从源稿传递；只导入 published 作者稿，outline、note、草稿不导入。
 - `src/data/home.ts`：首页策展顺序与开场文案。使用内容 ID，不复制详情正文。`src/data/writing.ts` 保存正式文章索引的展示分组。
 - `src/data/content-sources.ts`：人工条目标题与历史 URL 的唯一权威；导读和系列章节只保存 `sourceId`。新作者稿来源从稿件派生；显式升级的既有导读保留人工历史记录及 `source-evidence.ts` 独立核验，不覆盖历史标题/URL。
-- `src/data/manuscript-sources.ts`：公开作者稿同步的唯一准入表，当前生产同步冰晕、历法与 writing-notes 三源，27 篇文章、4 个系列与冰晕资产地址保持兼容。章号按来源/系列区分，升级导读须显式绑定历史 URL；不登记未经核实的来源。色彩六篇的旧文重写、新计算、配图和发布边界见 `docs/colour-publication.md`，旧历史包只作存档，不覆盖正式稿。
+- `src/data/manuscript-sources.ts`：公开作者稿同步的唯一准入表，当前接入冰晕、历法、writing-notes 与 folds 四源，31 篇文章、5 个系列与冰晕资产地址保持兼容。章号按来源/系列区分，升级导读须显式绑定历史 URL；不登记未经核实的来源。色彩六篇的旧文重写、新计算、配图和发布边界见 `docs/colour-publication.md`，旧历史包只作存档，不覆盖正式稿。
 - `src/data/content-network.ts`：主题、阅读路径和人工关系；不得从共享标签自动推导关系。
 - `src/data/media.ts`：图片元数据，来源记录在 `docs/content-sources.md`。
 - `src/lib/content.ts`：引用解析和路由的唯一实现；缺少引用直接失败。作者稿的稳定路由规则在 `src/data/article-identities.ts`。

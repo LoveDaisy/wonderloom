@@ -10,13 +10,14 @@ export const migrationSnapshot = { 'ice-halos': '3189fdba3b0387564ead4c0a8bc6db9
 export async function checkPublicationIdentities(manifest, root) {
   const expected = {
     'ice-halos': ['halo-introduction', 'halo-1', 'halo-2', 'halo-3', 'halo-4', 'halo-5', 'halo-direct-integration', 'halo-7', 'halo-8', 'halo-8-1', 'halo-9', 'halo-9-1', 'halo-10'],
+    folds: ['folds-1', 'folds-2', 'folds-3', 'folds-4'],
     calendar: ['calendar-1', 'calendar-2', 'calendar-3', 'calendar-4', 'calendar-5'],
     'writing-notes': ['camera-colour', 'color-space-basics', 'color-space-conversion', 'drawing-light', 'measure-latitude', 'mie-rainbow', 'mountains-1', 'spectral-rendering', 'white-balance'],
   };
   assert.deepEqual(manifest.sources.map(source => source.id).sort(), Object.keys(expected).sort());
   for (const [source, ids] of Object.entries(expected)) {
     const actual = manifest.articles.filter(article => article.manuscriptSourceId === source);
-    if (!['ice-halos', 'calendar'].includes(source)) assert.deepEqual(actual.map(article => article.id).sort(), ids.sort());
+    if (!['ice-halos', 'calendar', 'folds'].includes(source)) assert.deepEqual(actual.map(article => article.id).sort(), ids.sort());
     else {
       for (const id of ids) assert(actual.some(article => article.id === id), `missing baseline ${source} article: ${id}`);
       assert.equal(new Set(actual.map(article => article.chapter)).size, actual.length, `duplicate ${source} chapter`);
@@ -30,8 +31,9 @@ export async function checkPublicationIdentities(manifest, root) {
       }
     }
   }
-  if (manifest.sources.every(source => migrationSnapshot[source.id] === source.sourceSha)) assert.equal(manifest.articles.length, 27, 'fixed migration snapshot must contain exactly 27 articles');
-  for (const id of ['ice-halos', 'calendar', 'colour-space-spectral-rendering', 'mountains']) {
+  // The original three-source migration remains independently frozen, even as new sources join.
+  if (Object.entries(migrationSnapshot).every(([id, sha]) => manifest.sources.some(source => source.id === id && source.sourceSha === sha))) assert.equal(manifest.articles.filter(article => Object.hasOwn(migrationSnapshot, article.manuscriptSourceId)).length, 27, 'fixed migration snapshot must contain exactly 27 articles');
+  for (const id of ['ice-halos', 'calendar', 'colour-space-spectral-rendering', 'mountains', 'folds']) {
     const html = await readFile(join(root, 'dist/writing', id, 'index.html'), 'utf8');
     assert(html.includes('id="chapters"') && html.includes('/writing/articles/'));
   }

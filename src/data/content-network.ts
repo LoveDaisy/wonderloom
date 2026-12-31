@@ -21,6 +21,11 @@ export const topics: Topic[] = [
     description: '同一束光，人眼、相机和屏幕会怎样表达？从色觉与色彩空间，走到白平衡和相机颜色匹配。',
     workIds: ['article:color-space-basics', 'article:color-space-conversion', 'article:spectral-rendering', 'article:mie-rainbow', 'article:white-balance', 'article:camera-colour', 'project:cerulea', 'project:umbrelume'],
   },
+  {
+    id: 'morphogenesis', title: '万物成形',
+    description: '形状怎样从生长中出现？从核桃仁、大脑与菌类的褶皱开始，把局部规则放进模型，看看它们怎样长成眼前的样子。',
+    workIds: ['series:folds', 'project:folds'],
+  },
 ];
 
 export const readingPaths: ReadingPath[] = [
@@ -55,6 +60,7 @@ export const readingPaths: ReadingPath[] = [
 ];
 
 export const relations: Relation[] = [
+  { from: 'series:folds', to: 'project:folds', explanation: '文章沿着生长差异、厚度与自接触拆解褶皱，项目把这些条件变成可观看的展览与可调节的模型。读到一个问题，就能去实验里换一组条件。' },
   { from: 'series:calendar', to: 'article:measure-latitude', explanation: '两处都从地面观测建立天球模型：历法用日月的轨迹测周期，测纬度则从一天的日影反推出极轴与地面的夹角。可以先动手测一测，再回到历法第五篇看三道与坐标。' },
   { from: 'project:cerulea', to: 'article:spectral-rendering', explanation: '天空模型先求各方向的光谱，再经色匹配函数与显示映射成为画面；这篇文章解释后半条链。' },
   { from: 'project:cerulea', to: 'article:white-balance', explanation: '比较臭氧或气溶胶的颜色效应时，需要分清大气改变了光谱，还是观看端改变了白点与曝光。' },
