@@ -128,6 +128,69 @@ test('EXIF orientation is applied once with uncropped full-frame dimensions', ()
   }
 }));
 
+for (const format of ['png', 'webp', 'avif']) for (const orientation of [2, 6, 8]) {
+  test(`${format} orientation ${orientation}: full sync preserves visual frame, original bytes and cold/warm validation`, () => fixture(async ({ root }) => {
+    // An asymmetric two-colour frame catches rotation, mirroring and cropping,
+    // unlike a solid-colour dimension-only fixture. AVIF stores irot/imir here.
+    const raw = Buffer.alloc(300 * 600 * 3);
+    for (let y = 0; y < 600; y++) for (let x = 0; x < 300; x++) {
+      const offset = (y * 300 + x) * 3;
+      raw[offset + (y < 200 && x < 100 ? 0 : 2)] = 255;
+    }
+    const bytes = await sharp(raw, { raw: { width: 300, height: 600, channels: 3 } })
+      [format]({ lossless: true }).withMetadata({ orientation }).toBuffer();
+    const expected = await sharp(bytes).autoOrient().raw().toBuffer({ resolveWithObject: true });
+    const [width, height] = orientation >= 5 ? [600, 300] : [300, 600];
+    assert.equal(expected.info.width, width); assert.equal(expected.info.height, height);
+    if (format === 'avif') assert.equal((await sharp(bytes).metadata()).orientation, undefined, 'exercise container transform without EXIF orientation');
+    const source = join(root, 'source'), outputRoot = join(root, 'site'), halo = manuscriptSources[0];
+    const image = `img/oriented.${format}`;
+    await createSource(source, halo, [{ body: `![Ordinary](${image})\n\n![Caption](${image})\n*Credit [author](https://example.test/author).*\n\n| A | B |\n| --- | --- |\n| ![A](${image}) | ![B](${image}) |` }]);
+    await writeFile(join(source, '03-fixture', image), bytes);
+    const options = { sourceDirectory: source, expectedSha: commitFixture(source), trustedSources: [halo], outputRoot };
+    const cold = await syncWritingLab(options);
+    const validate = async manifest => {
+      const article = manifest.articles[0];
+      const markdown = await readFile(join(outputRoot, 'src/generated/writing-lab/articles/halo-3.md'), 'utf8');
+      const tags = [...markdown.matchAll(/<img\b[^>]*>/g)].map(match => match[0]);
+      assert.equal(tags.length, 4);
+      for (const [index, resource] of article.resources.entries()) {
+        assert.equal(resource.width, width); assert.equal(resource.height, height);
+        assert.equal(resource.sha256, digest(bytes));
+        assert.equal(resource.original, `/writing-lab-assets/original/${digest(bytes)}.${format}`);
+        assert.deepEqual(await readFile(join(outputRoot, 'public', resource.original)), bytes);
+        checkReadingImageTag(tags[index], resource, 'oriented sync');
+        // No cache: independently reconstruct all candidates from source bytes.
+        await checkReadingResource(resource, { root: join(outputRoot, 'public'), namespace: '', sourceDirectory: source });
+        await checkReadingResource(resource, { root: join(outputRoot, 'public'), namespace: '', sourceDirectory: source, cacheRoot: join(outputRoot, '.astro/reading-images') });
+        for (const variant of resource.variants) {
+          const decoded = await sharp(await readFile(join(outputRoot, 'public', variant.url))).autoOrient().raw().toBuffer({ resolveWithObject: true });
+          assert.equal(decoded.info.width, variant.width); assert.equal(decoded.info.height, variant.height);
+          assert.equal(variant.height, Math.round(height * variant.width / width));
+          // Compare to an independently decoded and explicitly rotated frame.
+          const reference = await sharp(expected.data, { raw: expected.info }).resize(variant.width, variant.height, { fit: 'fill' }).raw().toBuffer();
+          if (format !== 'avif' && variant.width === width) assert(decoded.data.equals(reference), 'native lossless pixels must match the oriented source');
+          else {
+            let error = 0;
+            for (let i = 0; i < reference.length; i++) error += Math.abs(decoded.data[i] - reference[i]);
+            // Decoder shrink and resampling may round edge pixels differently
+            // from the raw reference. Wrong rotation/aspect loses whole regions.
+            assert(error / reference.length < (format === 'avif' ? 4 : 2), 'resized image must preserve the oriented full frame');
+          }
+        }
+      }
+    };
+    await validate(cold);
+    const cache = join(outputRoot, '.astro/reading-images');
+    const snapshot = async () => Promise.all((await readdir(cache)).sort().map(async file => [file, (await stat(join(cache, file))).mtimeMs]));
+    const before = await snapshot();
+    const warm = await syncWritingLab(options);
+    assert.deepEqual(warm.articles[0].resources, cold.articles[0].resources);
+    await validate(warm);
+    assert.deepEqual(await snapshot(), before, 'warm sync and validation must reuse cache without writes');
+  }));
+}
+
 test('validation rejects missing, corrupt, wrong and stale variants and eager original references', () => fixture(async ({ root, generate }) => {
   const bytes = await sharp({ create: { width: 800, height: 300, channels: 4, background: 'blue' } }).png().toBuffer();
   const resource = await resourceFor(bytes, 'png', 800, 300);
@@ -137,6 +200,13 @@ test('validation rejects missing, corrupt, wrong and stale variants and eager or
   Object.assign(resource, await generate(bytes, resource));
   const validate = r => checkReadingResource(r, { root, namespace: '' });
   await validate(resource);
+  const absentCache = join(root, 'absent-cache');
+  await checkReadingResource(resource, { root, namespace: '', cacheRoot: absentCache });
+  await assert.rejects(access(absentCache), /ENOENT/, 'verification must not create an absent cache');
+  const corruptCacheFile = join(root, 'cache', resource.candidates[0].url.split('/').at(-1));
+  await writeFile(corruptCacheFile, 'corrupt cache');
+  await checkReadingResource(resource, { root, namespace: '', cacheRoot: join(root, 'cache') });
+  assert.equal(await readFile(corruptCacheFile, 'utf8'), 'corrupt cache', 'verification must not repair cache on disk');
   await assert.rejects(validate({ ...resource, recipe: 'obsolete' }), /stale reading recipe/);
   await assert.rejects(validate({ ...resource, variants: resource.variants.slice(1) }), /reading widths differ/);
   const missingCandidate = structuredClone(resource); missingCandidate.candidates.pop();

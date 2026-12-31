@@ -6,8 +6,7 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import matter from 'gray-matter';
 import { parseMainRef } from './check-deployment.mjs';
-import { imageSize } from 'image-size';
-import { createReadingImageGenerator, readingImageAttributes, readingAttributeHtml } from './lib/writing-lab/reading-images.mjs';
+import { createReadingImageGenerator, readingImageAttributes, readingAttributeHtml, visualImageInfo } from './lib/writing-lab/reading-images.mjs';
 import { slug } from 'github-slugger';
 import { manuscriptIdentity, compareChapters } from '../src/data/article-identities.ts';
 import { manuscriptSources } from '../src/data/manuscript-sources.ts';
@@ -267,8 +266,7 @@ export async function syncWritingLab({ sourceDirectory, expectedSha, checkouts =
           body = execFileSync('git', ['-c', 'core.hooksPath=/dev/null', 'lfs', 'smudge', '--', assetPath], { cwd: source, input: committed, maxBuffer: 64 * 1024 * 1024, timeout: 120000, env: { ...process.env, GIT_LFS_SKIP_SMUDGE: '0', GIT_TERMINAL_PROMPT: '0' }, stdio: ['pipe', 'pipe', 'pipe'] });
         }
         validateAssetBytes(body, committed);
-        const sha256 = hash(body), info = imageSize(body);
-        if (info.orientation >= 5) [info.width, info.height] = [info.height, info.width];
+        const sha256 = hash(body), info = await visualImageInfo(body);
         const extensions = { png: '.png', jpg: '.jpg', jpeg: '.jpg', gif: '.gif', webp: '.webp', svg: '.svg', avif: '.avif' };
         if (!extensions[info.type]) throw new Error(`Unsupported image format: ${assetPath}`);
         // Halo URLs are a published compatibility contract; reject a mismatch.

@@ -2,12 +2,13 @@ import sharp from 'sharp';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { imageSize } from 'image-size';
 
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 // A content + recipe address invalidates derivatives when input, encoder or
 // policy changes. SVG/GIF and all multi-frame inputs keep their exact semantics.
 export const readingImagePolicy = {
-  version: 2, encoding: 'jpeg-vp8-avif-lossy-png-vp8l-lossless', pruning: 'byte-pareto-original-cap', nativeGap: 1.2, fallback: 720, maximum: 2100, resize: 'explicit-rounded-full-frame', animation: 'svg-gif-apng-multiframe-pass', orientation: 'auto', colour: 'keep-icc', widths: [180, 360, 540, 720, 1080, 1440, 2100],
+  version: 3, encoding: 'jpeg-vp8-avif-lossy-png-vp8l-lossless', pruning: 'byte-pareto-original-cap', nativeGap: 1.2, fallback: 720, maximum: 2100, resize: 'explicit-rounded-full-frame', animation: 'svg-gif-apng-multiframe-pass', orientation: 'sharp-autoOrient-dimensions', colour: 'keep-icc', widths: [180, 360, 540, 720, 1080, 1440, 2100],
   photo: { quality: 88, effort: 4 }, diagram: { lossless: true, effort: 4 },
   encoder: sharp.versions,
 };
@@ -56,12 +57,25 @@ export function isAnimatedPng(bytes) {
   return false;
 }
 
-export function createReadingImageGenerator({ assetsRoot, cacheRoot }) {
+// image-size identifies formats and handles vectors without rasterizing them.
+// For rasters, use the same decoder as autoOrient: EXIF can occur outside JPEG,
+// and AVIF container transforms are already reflected by Sharp's metadata.
+export async function visualImageInfo(body) {
+  const info = imageSize(body);
+  if (['jpg', 'jpeg', 'png', 'webp', 'avif'].includes(info.type)) {
+    const metadata = await sharp(body).metadata();
+    return { ...info, width: metadata.autoOrient.width, height: metadata.autoOrient.height };
+  }
+  return info;
+}
+
+export function createReadingImageGenerator({ assetsRoot, cacheRoot, writeCache = true }) {
   const generated = new Map();
   return async (body, resource) => {
     if (['svg', 'gif'].includes(resource.type) || isAnimatedPng(body)) return { display: resource.original, variants: [] };
     const metadata = await sharp(body, { animated: true }).metadata();
     if ((metadata.pages ?? 1) > 1 || metadata.depth !== 'uchar') return { display: resource.original, variants: [] };
+    if (resource.width !== metadata.autoOrient.width || resource.height !== metadata.autoOrient.height) throw new Error('Reading resource dimensions differ from visually oriented raster');
     if (generated.has(resource.sha256)) return generated.get(resource.sha256);
     const work = (async () => {
       const candidates = [], bodies = new Map();
@@ -71,6 +85,7 @@ export function createReadingImageGenerator({ assetsRoot, cacheRoot }) {
         const height = Math.max(1, Math.round(resource.height * width / resource.width));
         let bytes;
         try {
+          if (!cacheRoot) throw new Error('No reading cache');
           const record = JSON.parse(await readFile(join(cacheRoot, file + '.json'), 'utf8'));
           bytes = await readFile(join(cacheRoot, file));
           if (record.sha256 !== digest(bytes) || record.recipe !== readingImageRecipe || record.original !== resource.sha256) bytes = undefined;
@@ -81,9 +96,11 @@ export function createReadingImageGenerator({ assetsRoot, cacheRoot }) {
         } catch { bytes = undefined; }
         if (!bytes) {
           bytes = await sharp(body).autoOrient().resize({ width, height, fit: 'fill', withoutEnlargement: true }).keepIccProfile().webp(['jpg', 'jpeg', 'avif'].includes(resource.type) || resource.type === 'webp' && !isLosslessWebp(body) ? readingImagePolicy.photo : readingImagePolicy.diagram).toBuffer();
-          await mkdir(cacheRoot, { recursive: true });
-          await writeFile(join(cacheRoot, file), bytes);
-          await writeFile(join(cacheRoot, file + '.json'), JSON.stringify({ sha256: digest(bytes), recipe: readingImageRecipe, original: resource.sha256 }));
+          if (cacheRoot && writeCache) {
+            await mkdir(cacheRoot, { recursive: true });
+            await writeFile(join(cacheRoot, file), bytes);
+            await writeFile(join(cacheRoot, file + '.json'), JSON.stringify({ sha256: digest(bytes), recipe: readingImageRecipe, original: resource.sha256 }));
+          }
         }
         bodies.set(url, bytes);
         candidates.push({ url, width, height, bytes: bytes.length, sha256: digest(bytes) });

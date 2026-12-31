@@ -1,4 +1,5 @@
-import { checkReadingImageTag } from '../../scripts/lib/writing-lab/check-reading-images.mjs';
+import { checkReadingImageTag } from '../../src/lib/reading-images.mjs';
+import { visualImageInfo } from '../../scripts/lib/writing-lab/reading-images.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFile } from 'node:fs/promises';
@@ -53,10 +54,9 @@ for (const [id, first, series, figures] of identities) test(`${id}: complete loc
     assert(src.startsWith('/writing-lab-assets/'));
     assert(attr('alt')?.trim());
     const bytes = await readFile(new URL(`public${resource.original}`, root));
-    const info = imageSize(bytes);
+    const info = await visualImageInfo(bytes);
     assert.equal(extname(resource.original), info.type === 'jpg' ? '.jpg' : `.${info.type}`, `${src}: suffix differs from bytes`);
-    if (info.orientation >= 5) [info.width, info.height] = [info.height, info.width];
-    const displayInfo = imageSize(await readFile(new URL(`public${src}`, root)));
+    const displayInfo = await visualImageInfo(await readFile(new URL(`public${src}`, root)));
     const displayed = resource.variants.find(variant => variant.url === src) ?? resource;
     assert.equal(displayInfo.width, displayed.width, `${id}: reading width differs from bytes`);
     assert.equal(displayInfo.height, displayed.height, `${id}: reading height differs from bytes`);

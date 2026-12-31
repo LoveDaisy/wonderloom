@@ -3,19 +3,17 @@ import sharp from 'sharp';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { imageSize } from 'image-size';
-import { readingImageRecipe, readingWidths, readingVariantUrl, isAnimatedPng, readingOriginalUrl, pruneReadingCandidates, readingFallback, readingImagePolicy, createReadingImageGenerator } from './reading-images.mjs';
+import { readingImageRecipe, readingWidths, readingVariantUrl, isAnimatedPng, readingOriginalUrl, pruneReadingCandidates, readingFallback, readingImagePolicy, createReadingImageGenerator, visualImageInfo } from './reading-images.mjs';
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 
-export async function checkReadingResource(resource, { root, namespace, sourceDirectory, checked = new Map() }) {
+export async function checkReadingResource(resource, { root, namespace, sourceDirectory, cacheRoot, checked = new Map() }) {
   const context = resource.sourcePath;
   assert(resource.original.startsWith(`/writing-lab-assets/${namespace}original/${resource.sha256}.`), `${context}: unscoped original resource`);
   const original = await readFile(join(root, resource.original));
   assert.equal(digest(original), resource.sha256, `${context}: asset digest mismatch`);
   assert.equal(original.length, resource.bytes, `${context}: asset size mismatch`);
   if (sourceDirectory) assert.equal(digest(await readFile(join(sourceDirectory, resource.sourcePath))), resource.sha256, `${context}: author asset digest mismatch`);
-  const info = imageSize(original);
-  if (info.orientation >= 5) [info.width, info.height] = [info.height, info.width];
+  const info = await visualImageInfo(original);
   assert.equal(resource.width, info.width, `${context}: original width mismatch`);
   assert.equal(resource.height, info.height, `${context}: original height mismatch`);
   assert.equal(resource.type, info.type, `${context}: original format mismatch`);
@@ -46,7 +44,7 @@ export async function checkReadingResource(resource, { root, namespace, sourceDi
   const auditKey = 'audit:' + resource.sha256;
   let expected = checked.get(auditKey);
   if (!expected) {
-    expected = await createReadingImageGenerator({ cacheRoot: join(root, '../.astro/reading-images') })(original, resource);
+    expected = await createReadingImageGenerator({ cacheRoot, writeCache: false })(original, resource);
     checked.set(auditKey, expected);
   }
   assert.deepEqual(resource.candidates, expected.candidates, `${context}: reading candidate audit differs`);
@@ -59,7 +57,7 @@ export async function checkReadingResource(resource, { root, namespace, sourceDi
     assert.equal(variant.height, Math.max(1, Math.round(resource.height * variant.width / resource.width)), `${context}: reading aspect ratio differs`);
     let actual = checked.get(variant.url);
     if (!actual) {
-      const bytes = await readFile(join(root, variant.url)), dimensions = imageSize(bytes);
+      const bytes = await readFile(join(root, variant.url)), dimensions = await visualImageInfo(bytes);
       actual = { bytes: bytes.length, sha256: digest(bytes), width: dimensions.width, height: dimensions.height, type: dimensions.type };
       checked.set(variant.url, actual);
     }

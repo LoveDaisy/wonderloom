@@ -87,7 +87,7 @@ for (const article of manifest.articles) {
   assert.equal(images.length, article.resources.length, `${article.id}: reading image count differs`);
   for (const [index, resource] of article.resources.entries()) {
     const namespace = source.id === 'ice-halos' ? '' : `${source.id}/`;
-    await checkReadingResource(resource, { root: join(root, 'dist'), namespace, sourceDirectory: directory, checked: checkedReading });
+    await checkReadingResource(resource, { root: join(root, 'dist'), namespace, sourceDirectory: directory, cacheRoot: join(root, '.astro/reading-images'), checked: checkedReading });
     checkReadingImageTag(images[index], resource, article.id);
   }
 }
