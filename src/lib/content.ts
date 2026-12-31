@@ -113,7 +113,7 @@ async function buildCatalogue() {
     const labels = entry.data.chapters.map((chapter) => chapter.label);
     if (new Set(labels).size !== labels.length) throw new Error(`Duplicate chapter labels in ${entry.id}`);
     if (entry.data.authorFeed) {
-      if (!manuscriptSources.some(source => source.seriesId === entry.id)) throw new Error(`Series ${entry.id}: unknown author feed`);
+      if (!manuscriptSources.some(source => source.seriesId === entry.id || Object.values(source.standalone ?? {}).some(article => article.seriesId === entry.id))) throw new Error(`Series ${entry.id}: unknown author feed`);
       if (!authorArticles.some(author => author.data.seriesId === entry.id)) throw new Error(`Series ${entry.id}: author feed is empty`);
     } else for (const chapter of entry.data.chapters) requireSource(chapter.sourceId, entry.id);
   }

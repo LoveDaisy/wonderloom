@@ -1,3 +1,5 @@
+import type { ImageMetadata } from 'astro';
+
 import celestial from '../assets/celestial-sphere.png';
 import mountains from '../assets/mountain-view.png';
 import pyramids from '../assets/pyramid-halos.png';
@@ -18,7 +20,20 @@ import umbrelumeShadowProfile from '../assets/umbrelume-shadow-profile-zh.png';
 import foldsWalnut from '../assets/folds-walnut-top.webp';
 import foldsBrain from '../assets/folds-brain-top.webp';
 
+export type ResearchMedium = {
+  alt: string; caption: string; credit: string;
+  creditUrl?: string; license?: string; licenseUrl?: string;
+} & ({ image: ImageMetadata } | { articleId: string; asset: string });
+
 export const media = {
+  darjeeling: {
+    articleId: 'mountains-1', asset: 'darjeeling-hills.jpg',
+    alt: '从大吉岭圣保罗学校远望城镇和干城章嘉峰，近处是校舍与山坡上的屋舍。',
+    caption: '从大吉岭圣保罗学校望出去。',
+    credit: 'Chenu2607',
+    creditUrl: 'https://commons.wikimedia.org/wiki/File:View_of_kanchenjunga_and_darjeeling_hills_from_st.pauls_school,darjeeling.jpg',
+    license: 'CC BY-SA 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0',
+  },
   foldsWalnut: {
     image: foldsWalnut,
     alt: '核桃仁模型的俯视图，两侧各有一道横向缺口。',
@@ -127,8 +142,10 @@ export const media = {
     caption: '追踪冰晶中所有折射和反射的光线。',
     credit: '《绘光：冰晕模拟的故事》原文示意图 · 章佳杰',
   },
-} as const;
+} as const satisfies Record<string, ResearchMedium>;
 
 export type MediaId = keyof typeof media;
+
+export type StaticMediaId = { [K in MediaId]: typeof media[K] extends { image: unknown } ? K : never }[MediaId];
 
 export const mediaIds = Object.keys(media) as [MediaId, ...MediaId[]];

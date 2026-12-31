@@ -1,5 +1,7 @@
 # 历法、山川与测纬度正式稿
 
+> 下文保留 2026-12-24 迁移时点的素材处置与计算记录；高山四篇定稿及发布边界以[高山与 Altiora](mountains-altiora-preview.md)为准，不将原 13 幅图的清单套到新稿。
+
 更新：2026-12-24。全部 27 篇正式全文从三个公开仓库单向生成：`ice-halos`（13 篇，`LoveDaisy/ice_halo_notes`）、`calendar`（5 篇，`LoveDaisy/reinvent-nongli`）、`writing-notes`（9 篇，`LoveDaisy/writing-notes`）。本站 `src/content/articles/` 只保留冰晕第 0、6 篇的读前导言，不维护第二份正文或 `public/article-assets/`。生成稿与资源不提交。 历法五篇唯一编辑源在公开 reinvent-nongli；高山与测纬度在公开 writing-notes。旧 Writing-Lab 材料和快照保持只读；私有研究源码与原始 DEM 不进入本站。
 
 ## 内容与时间

@@ -83,6 +83,12 @@ npm run test:site
 
 ### Folds 接入后的发布核对
 
-准入表新增 `folds`（`LoveDaisy/folds-notes`），无需另加 checkout 或绕过门禁：CI 检出、manifest/source.json、部署前后 freshness 与日常 staleness 都遍历该表。真实本地核验使用四源同批 SHA；`writing-notes` 的 `cab61dd` 临时锁和其反例测试保持。褶皱四章 33 项去重静图进入资源哈希校验，不托管作品仓的视频或实验数据。
+准入表新增 `folds`（`LoveDaisy/folds-notes`），无需另加 checkout 或绕过门禁：CI 检出、manifest/source.json、部署前后 freshness 与日常 staleness 都遍历该表。真实本地核验使用四源同批 SHA；褶皱接入时保留了 `writing-notes` 的 `cab61dd` 临时锁，其后高山解除见下节。褶皱四章 33 项去重静图进入资源哈希校验，不托管作品仓的视频或实验数据。
 
-Owner 合入与发布时还需核对作品仓 `LoveDaisy/folds` 的公开状态、Pages 展览/玩具/视频及 from=wonderloom 反链、作者仓通知配置，以及主站公网新页面。作品 Pages 并行交付，本地站点构建成功不作为其上线凭据；本任务不设置 secret、不 dispatch、不推送或部署。详见[褶皱接入说明](folds-publication.md)。
+Owner 合入与发布时还需核对作品仓 `LoveDaisy/folds` 的公开状态、Pages 展览/玩具/视频及 from=wonderloom 反链、作者仓通知配置，以及主站公网新页面。作品 Pages 独立交付，本地站点构建成功不作为其上线凭据。详见[褶皱接入说明](folds-publication.md)。
+
+### 高山与 Altiora 的发布与回退
+
+完整契约与历史固定输入见[专题发布说明](mountains-altiora-preview.md)。高山接入后的四源基线为 34 篇；31 篇与 writing-notes `cab61dd` pin 属于接入前的历史配置，不代表当前线上状态。正式发布须先验真实 Altiora DNS、HTTPS、交互和研究资料，再交付作者稿 PR/CI 并核对公开 main 与 LFS，最后在最新网站 main 上准备接入 PR 解除临时 pin。真实 PR CI、main CI、Pages 部署和全部新路由/跨站往返的公网复验依次通过后才可声明上线；历史 loopback 演练不能代替这些证据。
+
+回退在最新网站 main 上通过正常 PR 结合专题选择性 revert 与兼容的 writing-notes pin，经过同样的 CI/Pages 和公网复验。历史 `cab61dd` 仅适配对应旧准入，不能只锁旧输入却保留新版必需稿；还须保护并行系列，若共享源已有新交付，选用同时兼容它们的已核验提交。具体兼容判断见[回退步骤](mountains-altiora-preview.md#兼容回退)，不要整体恢复旧站快照或重放旧 artifact。

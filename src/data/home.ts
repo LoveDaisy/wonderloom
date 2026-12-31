@@ -1,5 +1,5 @@
 import type { WorkId } from './content-network';
-import type { MediaId } from './media';
+import type { StaticMediaId } from './media';
 
 type LightPathStep = {
   id: string;
@@ -7,7 +7,7 @@ type LightPathStep = {
   description: string;
   workId: WorkId;
   sourceIds: string[];
-  mediaId: MediaId;
+  mediaId: StaticMediaId;
 };
 
 const lightPath: LightPathStep[] = [

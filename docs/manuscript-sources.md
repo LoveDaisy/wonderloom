@@ -2,7 +2,7 @@
 
 ## 生产边界
 
-`src/data/manuscript-sources.ts` 是**外部公开作者稿同步的唯一准入表**，当前启用四个来源。当前接入的 31 篇正式全文从四个公开仓库单向生成：`ice-halos`（13 篇，`LoveDaisy/ice_halo_notes`）、`calendar`（5 篇，`LoveDaisy/reinvent-nongli`）、`writing-notes`（9 篇，`LoveDaisy/writing-notes`）、`folds`（4 篇，`LoveDaisy/folds-notes`）。本站 `src/content/articles/` 只保留冰晕第 0、6 篇的读前导言，不维护第二份正文或 `public/article-assets/`。生成稿与资源不提交。历史公开包仍可作为存档核验，外部原写作仓、候选和快照保持只读。
+`src/data/manuscript-sources.ts` 是**外部公开作者稿同步的唯一准入表**，当前启用四个来源。高山四篇接入后的全文基线共 34 篇，从四个公开仓库单向生成：`ice-halos`（13 篇，`LoveDaisy/ice_halo_notes`）、`calendar`（5 篇，`LoveDaisy/reinvent-nongli`）、`writing-notes`（12 篇，`LoveDaisy/writing-notes`）、`folds`（4 篇，`LoveDaisy/folds-notes`）。本站 `src/content/articles/` 只保留冰晕第 0、6 篇的读前导言，不维护第二份正文或 `public/article-assets/`。生成稿与资源不提交。历史公开包仍可作为存档核验，外部原写作仓、候选和快照保持只读。
 
 每个来源明确指定仓库和身份方式：系列用 `seriesId` / `routePrefix`，独立单篇用 `standalone` 的文件路径白名单。章节身份是 `(来源, 系列, 规范化章号)`；`03` 规范化为 `3`，不再把另一系列第 03 章映射到 `halo-3`。系列目录沿用 `03-名称/作者稿.md`，默认只导入 `type: directors-cut` 且 `status: published` 的已跟踪稿件，并先检查下述发布否决标记。独立单篇同样要求已发表状态，但不解析目录章号，不要求或虚构系列；每个文件显式映射 `{ routeId, sourceId?, guideSourceId? }`，其中 `guideSourceId` 升级既有导读时同样核对原 URL。声明缺文件、未登记的已发表稿与混用系列/单篇配置都直接失败。
 
@@ -39,12 +39,12 @@ WRITING_LAB_CHECKOUTS='{"<已登记来源ID>":{"directory":"<干净检出目录>
 
 ## 共享作者仓的临时发布窗口
 
-本次仅将 `writing-notes` 的 `pinnedSha` 锁为 `cab61dde06c9bc3da503f80423f3be4005c5ab42`，隔离共享仓后续对 mountains-1 的原地修改、新增 published 及其他并行系列。此锁定仅限制 writing-notes 的输入，不限制独立新源。冰晕、历法与新接入的 folds 继续跟随各自 main。完整 SHA 只在准入表声明；`inputRevision` 仍专属私有预览，不承担生产锁定。
+高山接入前的发布窗口曾将 `writing-notes.pinnedSha` 锁为 `cab61dde06c9bc3da503f80423f3be4005c5ab42`，隔离共享仓对 mountains-1 的修改和新增 published。该历史配置对应 writing-notes 9 篇、四源合计 31 篇；高山四篇接入配置移除了该字段，基线为 34 篇。此处记录 pin 机制，不断言线上当前版本。实际配置以部署的网站提交及公开来源记录为准；正式发布顺序见[高山与 Altiora](mountains-altiora-preview.md#正式发布顺序)。
 
 - **启用**：兼容变更先经正常 PR 检查、合入与部署，再允许作者仓推进。默认本地同步、CI 一次检出、生成 manifest / source.json / blob URL，以及 Pages 锁内与部署后新鲜度判断均使用准入表目标。锁定源 main 前进不会被误判为需要反复刷新；网站 main 与未锁定源的过期 artifact 仍会被拒绝并请求最新构建。锁定提交不可获取、错误 origin、错误 SHA 均失败；身份、历史 URL、published veto、LFS 与资源校验照常执行。
 - **日常漂移**：`source-staleness` 继续比较实际远端 main 与部署来源，按原 24 小时历史/祖先规则告警。锁定期的预期漂移仍可见；这条巡检不自动刷新，不据此取消锁定。源仓正常通知仍可触发一次构建，但部署 settle 不会因锁定源 main 漂移自行循环。
-- **解除**：Owner 在最新网站 main 上准备完整专题 PR，核对共享仓当时所有 published 与准入路径/身份/历史 URL、系列目录和资源一起就绪，然后只删除 writing-notes 条目的 `pinnedSha`（不是改成 `main` 字符串）。无需修改环境变量、CI 或部署脚本，即恢复跟随 main。重跑同步测试、真实 check/build/test:site，并审核来源向量；本次针对“仅 writing-notes 锁定”的测试断言也应随解除更新为无锁定，保留通用机制测试。解除后的未知 published 必须报错，不能靠扩大过滤规则绕过。
-- **回退**：专题解除失败时，将该同一字段恢复到本次已核验 SHA，并按正常 PR 检查/部署流程回退相关专题变更；仅回滚网站页面而遗漏源锁定仍会读取已前进的作者仓。兼容 PR 自身仅能在 main 已重新与站点准入匹配、或专题解除方案已验证时整体 revert；上游已前进而尚未接入时不能裸删锁定。不要强推、重置作者仓或重跑旧 artifact。
+- **解除**：先通过实验公网验收及作者稿 PR/CI、公开 main 与 LFS 核查，再在最新网站 main 上准备完整专题接入 PR，核对共享仓当时所有 published 与准入路径/身份/历史 URL、系列目录和资源一起就绪，然后只删除 writing-notes 条目的 `pinnedSha`（不是改成 `main` 字符串）。无需修改环境变量、CI 或部署脚本，即恢复跟随 main。重跑无真实源环境的同步回归、同批四源 check/build/test:site 和 PR CI；只更新针对实际锁定配置的断言，保留通用 pin 机制测试。未知 published 或已登记 published directors-cut 缺失必须报错，不能靠扩大过滤规则绕过。
+- **回退**：在最新网站 main 上用正常 PR 结合选择性 revert 与兼容 pin，保护其他已接入系列。历史 `cab61dd` 仅与相应旧版准入兼容，不能作为新版四篇准入的输入；共享源若已有其他交付，应选择同时兼容它们的已核验版本。具体步骤见[兼容回退](mountains-altiora-preview.md#兼容回退)。仅退页面而不恢复兼容 pin 会继续读取前进的作者仓；仅加旧 pin 会触发缺稿失败。不要强推、重置作者仓、裸删必要锁定或重跑旧 artifact。
 
 本地复验（依赖 `.nvmrc`、git-lfs；临时目录放台账 artifacts）：
 
@@ -97,7 +97,7 @@ npm --prefix "$OUTPUT/guide" run preview -- stop
 
 ## 三源迁移与富图注（2026-12-24）
 
-历法迁移基线 `ba6b9523045c2a88857e41211837eb7b4914b196`；writing-notes 基线 `cab61dde06c9bc3da503f80423f3be4005c5ab42`，后续默认跟随各自公开 main；当前 writing-notes 临时锁定见上文发布窗口。历法只接受五个登记路径，`authorFeed` 自动排序；颜色三章和高山第一篇仍使用人工系列目录。14 条人工来源与独立 SHA-256 证据保持原样。
+历法迁移基线 `ba6b9523045c2a88857e41211837eb7b4914b196`；writing-notes 基线 `cab61dde06c9bc3da503f80423f3be4005c5ab42`，这是迁移时的固定输入，不代表后续公开 main。历史临时锁定及其解除见上文发布窗口；高山后续采用共享作者源的精确身份 authorFeed，发布依赖见[专题说明](mountains-altiora-preview.md)。历法只接受五个登记路径，`authorFeed` 自动排序；颜色三章保留人工系列目录。14 条人工来源与独立 SHA-256 证据保持原样。
 
 源稿中图片紧接下一行的强调图注转换为 figure、可点击完整图片与 figcaption，图注保留链接、粗体、代码及其他已支持的行内格式，文本与 URL 转义；不支持的节点或不安全链接直接失败。表格外无紧邻强调图注时保持冰晕既有 figure 字节结构。摘要、原发年月和修订日期从源稿进入 schema 与页面，不改原首发事实。
 
@@ -112,4 +112,10 @@ GFM 表格中的图片由同一转换链按语法树位置生成行内图片与�
 
 ## 褶皱独立来源（2026-12-31）
 
-`folds` 接入公开 `LoveDaisy/folds-notes`，来源/seriesId/routePrefix 同名，使用 authorFeed。基线 `af1df3f458757e587bd4b060c3ffe0cb605a4c90` 含四篇、33 项去重静图；新作不声明历史 URL 和 firstPublished，四章经同一转换器解析相对稿件链接、富图注与数学。此源跟随 main，不改 writing-notes 的 `cab61dd` 临时锁。完整来源、计数、同批复验与外部 Pages 交付边界见[接入说明](folds-publication.md)。CI 和日常 staleness 已从同一准入表遍历四源；源仓通知安装与真实部署由 Owner 整合验收。
+`folds` 接入公开 `LoveDaisy/folds-notes`，来源/seriesId/routePrefix 同名，使用 authorFeed。基线 `af1df3f458757e587bd4b060c3ffe0cb605a4c90` 含四篇、33 项去重静图；新作不声明历史 URL 和 firstPublished，四章经同一转换器解析相对稿件链接、富图注与数学。此源跟随 main；褶皱接入时保持了 writing-notes 的 `cab61dd` 临时锁，高山后续解除见上文发布窗口。完整来源、计数、同批复验与外部 Pages 交付边界见[接入说明](folds-publication.md)。CI 和日常 staleness 已从同一准入表遍历四源；源仓通知安装与真实部署由 Owner 整合验收。
+
+## 高山四篇接入（2026-12-31）
+
+高山接入使用 writing-notes 精确白名单与 authorFeed，移除临时 pin，保留 pin 能力与通用回归。四源 34 篇、67 次高山图片引用/65 唯一内容、七个显式 H2，以及历史固定演练向量、正式发布和兼容回退均见[高山与 Altiora](mountains-altiora-preview.md)。历史输入不代表已公开合入或已部署；未知 published、已登记定稿缺失、错身份、错历史 URL、LFS 不实或章节目标变化仍直接失败。
+
+`tests/writing-lab/standalone.test.mjs` 直接沿用真实 writing-notes 准入表，离线合成完整输入，再删除或过滤其中一篇高山稿；必须报 `Missing standalone manuscript: writing-notes (published directors-cut)`，清除旧 manifest、公开来源及资源，恢复输入后同步成功。此回归与真实四源构建互补，不以旧稿数量或第二份白名单替代准入机制。

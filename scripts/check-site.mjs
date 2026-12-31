@@ -40,10 +40,18 @@ const authors = manifest.articles;
 const mediaSource = ts.createSourceFile('media.ts', await readFile(join(project, 'src/data/media.ts'), 'utf8'), ts.ScriptTarget.Latest, true);
 const imageImports = new Map(mediaSource.statements.filter(ts.isImportDeclaration).map(node => [node.importClause?.name?.text, node.moduleSpecifier.text]));
 const mediaDeclaration = mediaSource.statements.filter(ts.isVariableStatement).flatMap(node => [...node.declarationList.declarations]).find(node => node.name.getText(mediaSource) === 'media');
-const mediaObject = ts.isAsExpression(mediaDeclaration.initializer) ? mediaDeclaration.initializer.expression : mediaDeclaration.initializer;
+let mediaObject = mediaDeclaration.initializer;
+while (ts.isAsExpression(mediaObject) || ts.isSatisfiesExpression(mediaObject)) mediaObject = mediaObject.expression;
 assert(ts.isObjectLiteralExpression(mediaObject), 'media: expected a declared media object');
 const mediaAssets = new Map(mediaObject.properties.map(property => {
   const image = property.initializer.properties.find(field => field.name.getText(mediaSource) === 'image');
+  if (!image) {
+    const value = name => property.initializer.properties.find(field => field.name.getText(mediaSource) === name)?.initializer.text;
+    const article = authors.find(article => article.id === value('articleId'));
+    const matches = article?.resources.filter(resource => resource.sourcePath.endsWith('/' + value('asset')));
+    assert.equal(matches?.length, 1, `media: missing or ambiguous generated original for ${property.name.getText(mediaSource)}`);
+    return [property.name.getText(mediaSource), { original: matches[0].original }];
+  }
   const asset = imageImports.get(image.initializer.getText(mediaSource));
   assert(asset, `media: missing image import for ${property.name.getText(mediaSource)}`);
   return [property.name.getText(mediaSource), parse(asset)];
@@ -56,8 +64,13 @@ function assertFigures(html, expected, context) {
     assert(asset, `${context}: unknown media ${id}`);
     const original = decode(figure.match(/<a class="figure-image" href="([^"]+)"/)?.[1] ?? '');
     const displayed = decode(figure.match(/<img\b[^>]*\bsrc="([^"]+)"/)?.[1] ?? '');
-    assert(original.startsWith(`/_astro/${asset.name}.`) && original.endsWith(asset.ext), `${context}: original figure differs from declared media`);
-    assert(displayed.startsWith(`/_astro/${asset.name}.`), `${context}: displayed figure differs from declared media`);
+    if (asset.original) {
+      assert.equal(original, asset.original, `${context}: generated original differs from author resource`);
+      assert.equal(displayed, asset.original, `${context}: generated display differs from author resource`);
+    } else {
+      assert(original.startsWith(`/_astro/${asset.name}.`) && original.endsWith(asset.ext), `${context}: original figure differs from declared media`);
+      assert(displayed.startsWith(`/_astro/${asset.name}.`), `${context}: displayed figure differs from declared media`);
+    }
     assert(htmlText(figure.match(/<figcaption>([\s\S]*?)<\/figcaption>/)?.[1] ?? ''), `${context}: figure caption missing`);
   }
 }

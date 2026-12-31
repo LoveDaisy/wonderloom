@@ -2,12 +2,13 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { access, cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { syncWritingLab } from '../../scripts/sync-writing-lab.mjs';
 import { insertSectionNotes } from '../../scripts/lib/writing-lab/section-notes.mjs';
 import { isManuscriptSourceUrl } from '../../src/data/manuscript-source-link.ts';
 import { manuscriptSources } from '../../src/data/manuscript-sources.ts';
+import { contentSources } from '../../src/data/content-sources.ts';
 import { commitFixture, createSource, writeChapter } from './fixtures.mjs';
 
 const halo = manuscriptSources.find(source => source.id === 'ice-halos');
@@ -51,6 +52,49 @@ test('standalone declarations and primary source fail closed, clearing stale out
   const sha = commitFixture(singleDir);
   await assert.rejects(syncWritingLab({ ...options, checkouts: { ...options.checkouts, [standalone.id]: { directory: singleDir, sha } } }), /Unregistered standalone/);
 }));
+
+test('registered writing-notes requires every published directors-cut and clears stale snapshots on missing admission', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'wonderloom-required-manuscript-'));
+  try {
+    // Exercise the real allowlist; all prose and Git histories are synthetic.
+    const source = manuscriptSources.find(source => source.id === 'writing-notes');
+    const directory = join(root, 'writing-notes'), haloDir = join(root, 'halo'), outputRoot = join(root, 'site');
+    const haloSha = await createSource(haloDir, halo, [{}]);
+    await createSource(directory, source, [{ status: 'draft' }]);
+    const manuscripts = new Map();
+    for (const [path, entry] of Object.entries(source.standalone)) {
+      const { guideSourceId, ...identity } = entry;
+      const fields = { type: 'directors-cut', status: 'published', ...identity, summary: 'Synthetic summary.', revised: '2026-12-31', ...(guideSourceId ? { url: contentSources.find(record => record.id === guideSourceId).url } : {}) };
+      const sections = (source.sectionExperiments?.[entry.routeId] ?? []).map(section => `## ${section.heading}\n\nSynthetic section.\n`).join('\n');
+      const text = `---\n${Object.entries(fields).map(([key, value]) => `${key}: ${JSON.stringify(value)}`).join('\n')}\n---\n# Synthetic ${entry.routeId}\n\n${sections}`;
+      manuscripts.set(path, text);
+      await mkdir(dirname(join(directory, path)), { recursive: true });
+      await writeFile(join(directory, path), text);
+    }
+    const sync = () => syncWritingLab({ trustedSources: [halo, source], outputRoot, checkouts: { [halo.id]: { directory: haloDir, sha: haloSha }, [source.id]: { directory, sha: commitFixture(directory) } } });
+    const target = Object.keys(source.standalone).find(path => source.standalone[path].routeId === 'mountains-2');
+    assert(target, 'regression must exercise a newly admitted mountain manuscript');
+    const original = manuscripts.get(target);
+    const assertComplete = async () => {
+      const manifest = await sync();
+      assert.deepEqual(manifest.articles.filter(article => article.manuscriptSourceId === source.id).map(article => article.id).sort(), Object.values(source.standalone).map(entry => entry.routeId).sort());
+      await access(join(outputRoot, 'src/generated/writing-lab/manifest.json'));
+      await access(join(outputRoot, 'public/writing-lab/source.json'));
+    };
+    for (const replacement of [null, original.replace('"published"', '"draft"'), original.replace('"directors-cut"', '"note"'), original.replace('status: "published"', 'status: "published"\npublish: false')]) {
+      await assertComplete();
+      if (replacement === null) await rm(join(directory, target));
+      else await writeFile(join(directory, target), replacement);
+      await assert.rejects(sync(), { message: 'Missing standalone manuscript: writing-notes (published directors-cut)' });
+      for (const path of ['src/generated/writing-lab', 'public/writing-lab-assets', 'public/writing-lab']) {
+        await assert.rejects(access(join(outputRoot, path)), { code: 'ENOENT' });
+        await assert.rejects(access(join(outputRoot, `${path}.staging`)), { code: 'ENOENT' });
+      }
+      await writeFile(join(directory, target), original);
+    }
+    await assertComplete();
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
 
 test('independent site provenance checker rejects removal of the primary even when registry and manifests agree', async () => {
   const root = await mkdtemp(join(tmpdir(), 'wonderloom-primary-check-'));
