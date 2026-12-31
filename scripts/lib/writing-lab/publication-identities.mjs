@@ -14,6 +14,10 @@ export async function checkPublicationIdentities(manifest, root) {
     calendar: ['calendar-1', 'calendar-2', 'calendar-3', 'calendar-4', 'calendar-5'],
     'writing-notes': ['camera-colour', 'color-space-basics', 'color-space-conversion', 'drawing-light', 'measure-latitude', 'mie-rainbow', 'mountains-1', 'spectral-rendering', 'white-balance'],
   };
+  const frozenMigration = Object.entries(migrationSnapshot).every(([id, sha]) => manifest.sources.some(source => source.id === id && source.sourceSha === sha));
+  // Freeze the original migration independently of the current mountain candidate.
+  if (frozenMigration) assert.equal(manifest.articles.filter(article => Object.hasOwn(migrationSnapshot, article.manuscriptSourceId)).length, 27, 'fixed migration snapshot must contain exactly 27 articles');
+  if (manifest.sources.find(source => source.id === 'writing-notes')?.sourceSha !== migrationSnapshot['writing-notes']) expected['writing-notes'].push('mountains-2', 'mountains-3', 'mountains-4');
   assert.deepEqual(manifest.sources.map(source => source.id).sort(), Object.keys(expected).sort());
   for (const [source, ids] of Object.entries(expected)) {
     const actual = manifest.articles.filter(article => article.manuscriptSourceId === source);
@@ -31,8 +35,6 @@ export async function checkPublicationIdentities(manifest, root) {
       }
     }
   }
-  // The original three-source migration remains independently frozen, even as new sources join.
-  if (Object.entries(migrationSnapshot).every(([id, sha]) => manifest.sources.some(source => source.id === id && source.sourceSha === sha))) assert.equal(manifest.articles.filter(article => Object.hasOwn(migrationSnapshot, article.manuscriptSourceId)).length, 27, 'fixed migration snapshot must contain exactly 27 articles');
   for (const id of ['ice-halos', 'calendar', 'colour-space-spectral-rendering', 'mountains', 'folds']) {
     const html = await readFile(join(root, 'dist/writing', id, 'index.html'), 'utf8');
     assert(html.includes('id="chapters"') && html.includes('/writing/articles/'));

@@ -1,3 +1,5 @@
+import { mountainSections } from './mountain-experiments.ts';
+
 // This is the publication allowlist, not a discovery mechanism. Add a repository
 // only after its public contents and publication authority have been verified.
 export type ManuscriptSource = {
@@ -14,6 +16,7 @@ export type ManuscriptSource = {
   frontmatterIdentity?: true;
   // Frozen public snapshots are machine-derived, never directors' cuts.
   publicationKind?: 'historical-publication';
+  sectionExperiments?: Record<string, { heading: string; id: string; conditions: string; links: { label: string; url: string }[] }[]>;
   sectionNotes?: Record<string, { afterSection: string; paragraphs: string[]; href: string; label: string }[]>;
   routePrefix: string;
   routeOverrides?: Record<string, string>;
@@ -60,9 +63,8 @@ export const manuscriptSources: ManuscriptSource[] = [{
 },
 }, {
   id: 'writing-notes', frontmatterIdentity: true, repository: 'https://github.com/LoveDaisy/writing-notes',
-  // Remove with the shared-repository publication PR; see docs/manuscript-sources.md.
-  pinnedSha: 'cab61dde06c9bc3da503f80423f3be4005c5ab42',
   routePrefix: 'writing-notes',
+  sectionExperiments: mountainSections,
   standalone: {
   "articles/camera-colour/相机拍到的颜色，是怎么和人眼吻合的？.md": {
     "routeId": "camera-colour",
@@ -116,6 +118,24 @@ export const manuscriptSources: ManuscriptSource[] = [{
     "seriesId": "mountains",
     "chapter": "1",
     "guideSourceId": "mountains-1"
+  },
+  "series/mountains/02-mountains-2/寻找高山（2）.md": {
+    "routeId": "mountains-2",
+    "sourceId": "mountains-2",
+    "seriesId": "mountains",
+    "chapter": "2"
+  },
+  "series/mountains/03-mountains-3/寻找高山（3）.md": {
+    "routeId": "mountains-3",
+    "sourceId": "mountains-3",
+    "seriesId": "mountains",
+    "chapter": "3"
+  },
+  "series/mountains/04-mountains-4/寻找高山（4）.md": {
+    "routeId": "mountains-4",
+    "sourceId": "mountains-4",
+    "seriesId": "mountains",
+    "chapter": "4"
   }
 },
 }];

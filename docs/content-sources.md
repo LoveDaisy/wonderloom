@@ -16,7 +16,7 @@
 - Umbrelume：公开仓库 <https://github.com/LoveDaisy/Umbrelume>。开场图原取件提交为 `ca318806bf8df03edf16c57a76708d740e907e8f`，本轮三态月面屏及剖面图固定在 `5995fd06f04e39463e235296814451aed89033b8`，其中双层图字节与既有开场图完全相同，复用同一资产。依据 `docs/MAINLINE.zh.md`、`figures/mainline/README.md` 与 `metadata.json` 编写实验叙事；运行入口为 `uv run lunar-eclipse simulate`。中性屏不代表真实月壤或已获验证的完整月食颜色。项目页直接链接 <https://umbrelume.wonderloom.space/>，附准确的参数实验入口，不再经站内 iframe 包裹页；演示在浏览器里即时计算并响应交互，不替代离线 Python 生产流程。
 - 现代冰晕研究漫谈：`Writing-Lab/现代冰晕研究漫谈/README.md`，版本 `b7784b8c96c742ee4f49f2277fe424bfda213ae4`。首版列出 0—9 与 8.1 番外的已发表文章，不列未发表提纲。
 - 重新发明农历：`Writing-Lab/日月运行与历法/`，版本 `5c1a5d0c1e15189dc4e5c17a45e568d22392ba4e`，公开快照确认五篇文章。
-- 寻找高山：<https://zhuanlan.zhihu.com/p/666675246>，首版只列已发表第一篇。不提供未确认公开的源码入口，不展示第二篇为已发表文章。
+- 寻找高山：第一篇保留 <https://zhuanlan.zhihu.com/p/666675246> 的历史证据。2026-12-31 隔离演练使用 writing-notes `423222b` 的四篇定稿与原图，以及 Altiora 研究仓固定提交 `87ba11d`；这些 SHA 不代表将来的公开 main。二至四篇以本站为第一发表平台，来源、研究契约及正式发布取证顺序见[专题发布说明](mountains-altiora-preview.md)，该记录不作为上线凭据。
 - 作者姓名与网站介绍：作者本人在本次建站讨论中的陈述；GitHub 用户名来自已登录账号与公开项目。
 
 ## 图片

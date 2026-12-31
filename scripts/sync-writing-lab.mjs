@@ -12,6 +12,7 @@ import { manuscriptIdentity, compareChapters } from '../src/data/article-identit
 import { manuscriptSources } from '../src/data/manuscript-sources.ts';
 import { pinnedSourceSha } from './lib/manuscript-revision.mjs';
 import { contentSources } from '../src/data/content-sources.ts';
+import { insertSectionExperiments } from './lib/writing-lab/section-experiments.mjs';
 import { insertSectionNotes } from './lib/writing-lab/section-notes.mjs';
 import { isPublishedManuscript } from './lib/writing-lab/publication.mjs';
 import { applyEdits, escapeHtml, normalizeMathFences, parseMarkdown, rewriteLinks, selectManuscriptImages, richFigureCaption, stripPublicationScaffolding, tableImageEdits } from './lib/writing-lab/convert.mjs';
@@ -249,6 +250,8 @@ export async function syncWritingLab({ sourceDirectory, expectedSha, checkouts =
       };
       let output = rewriteLinks(stripPublicationScaffolding(normalizeMathFences(article.raw)), resolveWiki, resolveExternal);
       output = insertSectionNotes(output, sectionNotes[article.id] ?? config.sectionNotes?.[article.id]);
+      const experiments = config.sectionExperiments?.[article.id];
+      output = insertSectionExperiments(output, experiments);
       const selection = selectManuscriptImages(output), images = selection.images, edits = [], resources = [];
       output = selection.markdown;
       for (const node of images) {
@@ -300,7 +303,7 @@ export async function syncWritingLab({ sourceDirectory, expectedSha, checkouts =
         await mkdir(dirname(join(stageRoots[2], localSourceUrl.replace('/writing-lab/', ''))), { recursive: true });
         await writeFile(join(stageRoots[2], localSourceUrl.replace('/writing-lab/', '')), git(['show', `${sourceSha}:${article.path}`], source, null));
       }
-      const record = { id: article.id, manuscriptSourceId: config.id, seriesId: config.seriesId ?? config.standalone?.[article.path]?.seriesId, firstPublished: article.data.firstPublished, revised: article.data.revised, contentSourceId: article.contentSourceId, guideSourceId: config.guideUpgrades?.[article.chapter]?.sourceId ?? config.standalone?.[article.path]?.guideSourceId, chapter: article.chapter, localOnly: config.localOnly, title: article.title, ...(config.publicationKind ? { publicationKind: config.publicationKind, historicalSnapshotDigest: article.data.snapshotDigest, historicalUpdated: article.data.historicalUpdated } : {}), historicalUrl: article.data.url, sourcePath: article.path, sourceDigest: hash(git(['show', `${sourceSha}:${article.path}`], source, null)), sourceUrl: config.localOnly ? localSourceUrl : `${config.repository}/blob/${sourceSha}/${article.path.split('/').map(encodeURIComponent).join('/')}`, sourceSha, summary, resources };
+      const record = { ...(experiments ? { sectionAnchors: experiments.map(({ heading, id }) => ({ heading, id })) } : {}), id: article.id, manuscriptSourceId: config.id, seriesId: config.seriesId ?? config.standalone?.[article.path]?.seriesId, firstPublished: article.data.firstPublished, revised: article.data.revised, contentSourceId: article.contentSourceId, guideSourceId: config.guideUpgrades?.[article.chapter]?.sourceId ?? config.standalone?.[article.path]?.guideSourceId, chapter: article.chapter, localOnly: config.localOnly, title: article.title, ...(config.publicationKind ? { publicationKind: config.publicationKind, historicalSnapshotDigest: article.data.snapshotDigest, historicalUpdated: article.data.historicalUpdated } : {}), historicalUrl: article.data.url, sourcePath: article.path, sourceDigest: hash(git(['show', `${sourceSha}:${article.path}`], source, null)), sourceUrl: config.localOnly ? localSourceUrl : `${config.repository}/blob/${sourceSha}/${article.path.split('/').map(encodeURIComponent).join('/')}`, sourceSha, summary, resources };
       manifest.articles.push(record);
       const frontmatter = Object.entries(record).filter(([, value]) => value !== undefined).map(([key, value]) => `${key}: ${JSON.stringify(value)}`).join('\n');
       await writeFile(join(stageRoots[0], 'articles', `${article.id}.md`), `---\n${frontmatter}\n---\n${output}`);

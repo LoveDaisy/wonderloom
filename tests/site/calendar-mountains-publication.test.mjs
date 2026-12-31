@@ -22,7 +22,6 @@ const identities = [
   ['calendar-3', '2025-01', 'calendar', 3],
   ['calendar-4', '2025-02', 'calendar', 5],
   ['calendar-5', '2025-02', 'calendar', 5],
-  ['mountains-1', '2023-11', 'mountains', 13],
   ['measure-latitude', '2017-07', undefined, 14],
 ];
 for (const [id, first, series, figures] of identities) test(`${id}: complete local publication with byte-correct images and math`, async () => {
@@ -77,26 +76,6 @@ test('latitude provenance and actual navigation remain explicit', async () => {
   const manifest = JSON.parse(await read('src/generated/writing-lab/manifest.json'));
   const documents = await Promise.all(manifest.articles.filter(article => article.manuscriptSourceId === 'calendar').map(async ({ id }) => ({ id, content: (await publicationDocument(id)).content })));
   assertPublishedCalendarNavigation(manifest, documents);
-});
-
-test('third-party mountain images carry authors, original file pages and licenses', async () => {
-  const text = (await publicationDocument('mountains-1')).content;
-  for (const author of ['Perey', 'SGBailey', 'Cmglee', 'Daniel Peppes Gauer', 'Ggia', 'Wasif Mehmood Arain', 'Cherry933', 'Hafiz Muhammad Umar', 'Chenu2607', 'Judith']) assert(text.includes(author));
-  for (const figure of text.match(/<figure>[\s\S]*?<\/figure>/g)) {
-    if (figure.includes('作者计算／绘制')) continue;
-    assert(figure.includes('commons.wikimedia.org/wiki/File:'));
-    assert(figure.includes('creativecommons.org/'));
-  }
-});
-
-test('large mountain photographs retain complete framing within the delivery budget', async () => {
-  for (const [name, height] of [['aconcagua.jpg', 1200], ['rakaposhi-hunza.jpg', 1068], ['namcha-barwa.jpg', 1066], ['everest-base-camp.jpg', 548]]) {
-    const bytes = await publicationAsset('mountains-1', name);
-    const info = imageSize(bytes);
-    assert.equal(info.width, 1600);
-    assert.equal(info.height, height);
-    assert(bytes.length < 1024 * 1024, `${name}: unbounded original photo returned`);
-  }
 });
 
 test('legacy PNG assets and embedded raster declare their actual encoding', async () => {

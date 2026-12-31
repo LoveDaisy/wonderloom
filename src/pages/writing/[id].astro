@@ -34,5 +34,6 @@ const continuations = relatedRelations(work.id).filter((relation) => !chapterWor
       <div><p class="loom-chapter-count">{chapters.length} 篇文章</p><ol class="loom-thread-list">{chapters.map((chapter) => <li><a href={chapter.href}><span class="loom-thread-node" aria-hidden="true"></span><span class="loom-thread-number">{chapter.chapterLabel}</span><span class="loom-thread-title">{chapter.title}</span><span class="loom-thread-action">{chapter.internal ? '读本站全文' : '阅读原出处'}</span></a></li>)}</ol></div>
     </section>
     <NotebookRelations relations={continuations} currentId={work.id} title="把理解放进程序" />
+    {entry.data.historicalNote && <p class="loom-prose">{entry.data.historicalNote.text} <a href={entry.data.historicalNote.url}>{entry.data.historicalNote.label}</a>。</p>}
   </div>
 </BaseLayout>

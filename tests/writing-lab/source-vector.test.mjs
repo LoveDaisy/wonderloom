@@ -86,7 +86,7 @@ test('CI hands every source to final freshness gate and avoids fixture env conta
   assert(!yaml.includes('WRITING_LAB_SOURCE_DIR:'));
 });
 
-test('production four-source checkout, deployment and drift cover folds while retaining the writing-notes pin', async () => {
+test('candidate four-source checkout, deployment and drift cover folds and unpinned writing-notes', async () => {
   const { manuscriptSources } = await import('../../src/data/manuscript-sources.ts');
   assert.deepEqual(manuscriptSources.map(source => source.id).sort(), ['calendar', 'folds', 'ice-halos', 'writing-notes']);
   const root = await mkdtemp(join(tmpdir(), 'wonderloom-four-sources-'));
@@ -95,16 +95,17 @@ test('production four-source checkout, deployment and drift cover folds while re
     const result = await checkoutManuscriptSources(join(root, 'checkouts'), { git: args => {
       calls.push(args);
       if (args[0] === 'ls-remote') return `${a}\trefs/heads/main\n`;
-      if (args.includes('rev-parse')) return args.includes('writing-notes') || args.some(arg => arg.endsWith('/writing-notes')) ? manuscriptSources.find(source => source.id === 'writing-notes').pinnedSha : a;
+      if (args.includes('rev-parse')) return a;
       return '';
     } });
     assert.equal(result.snapshots.length, 4);
     assert.equal(result.checkouts.folds.sha, a);
-    assert(!calls.some(args => args[0] === 'ls-remote' && args.includes('https://github.com/LoveDaisy/writing-notes')));
+    assert(calls.some(args => args[0] === 'ls-remote' && args.includes('https://github.com/LoveDaisy/writing-notes')));
     const candidate = { website: a, source: a, sources: result.snapshots };
     assert(isCurrent(candidate, readCurrent({ lsRemote: () => `${a}\trefs/heads/main\n` })));
     const advanced = readCurrent({ lsRemote: url => `${url.endsWith('/folds-notes') ? b : a}\trefs/heads/main\n` });
     assert(!isCurrent(candidate, advanced), 'folds advancing must invalidate an old deployment candidate');
+    assert(!isCurrent(candidate, readCurrent({ lsRemote: url => `${url.endsWith('/writing-notes') ? b : a}\trefs/heads/main\n` })), 'writing-notes advancing must invalidate the unlocked candidate');
     assert(!isCurrent(candidate, { ...candidate, sources: candidate.sources.filter(source => source.id !== 'folds') }));
     const observed = [];
     const exit = await run({ sources: manuscriptSources, now: new Date(), token: 'test', lsRemote: () => `${a}\trefs/heads/main\n`, request: async url => {

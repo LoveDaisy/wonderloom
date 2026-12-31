@@ -7,6 +7,11 @@ export type Relation = { from: WorkId; to: WorkId; explanation: string };
 
 export const topics: Topic[] = [
   {
+    id: 'mountains', title: '山川',
+    description: '一堵山墙为什么让人觉得巍峨？从高差、峡谷和站位，走到家门口的雪山。',
+    workIds: ['series:mountains', 'project:altiora', 'article:mountains-1', 'article:mountains-2', 'article:mountains-3', 'article:mountains-4'],
+  },
+  {
     id: 'ice-halos', title: '冰晕',
     description: '天空中的弧和环，能否从冰晶的形状与姿态算出来？从光路的对称性，一直追到模拟噪声与直接积分。',
     workIds: ['article:drawing-light', 'article:halo-introduction', 'series:ice-halos', 'article:halo-direct-integration', 'project:lumice', 'project:lumice-integral'],
@@ -60,6 +65,7 @@ export const readingPaths: ReadingPath[] = [
 ];
 
 export const relations: Relation[] = [
+  { from: 'series:mountains', to: 'project:altiora', explanation: '文章把看山的感受拆成问题；Altiora 让峡谷、山墙和站位成为可以亲手改变的条件。' },
   { from: 'series:folds', to: 'project:folds', explanation: '文章沿着生长差异、厚度与自接触拆解褶皱，项目把这些条件变成可观看的展览与可调节的模型。读到一个问题，就能去实验里换一组条件。' },
   { from: 'series:calendar', to: 'article:measure-latitude', explanation: '两处都从地面观测建立天球模型：历法用日月的轨迹测周期，测纬度则从一天的日影反推出极轴与地面的夹角。可以先动手测一测，再回到历法第五篇看三道与坐标。' },
   { from: 'project:cerulea', to: 'article:spectral-rendering', explanation: '天空模型先求各方向的光谱，再经色匹配函数与显示映射成为画面；这篇文章解释后半条链。' },

@@ -19,6 +19,7 @@ const series = defineCollection({
     topic: z.string(),
     media: mediaId,
     readingNote: z.string(),
+    historicalNote: z.object({ text: z.string(), url: publicUrl, label: z.string() }).optional(),
     chapters: z.array(z.object({ label: z.string(), sourceId })).default([]),
     authorFeed: z.boolean().default(false),
   }).superRefine((value, context) => {
@@ -75,7 +76,7 @@ const authorArticles = defineCollection({
     historicalUpdated: z.string().optional(),
     sourceUrl: z.string(), firstPublished: z.string().regex(/^\d{4}(?:-(?:0[1-9]|1[0-2]))?$/).optional(), revised: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
     sourceSha: z.string().regex(/^[0-9a-f]{40}$/), summary: z.string(),
-    resources: z.array(z.object({ original: z.string(), display: z.string(), sha256: z.string().length(64), width: z.number().int().positive(), height: z.number().int().positive(), type: z.string() })),
+    resources: z.array(z.object({ sourcePath: z.string(), original: z.string(), display: z.string(), sha256: z.string().length(64), width: z.number().int().positive(), height: z.number().int().positive(), type: z.string() })),
   }).superRefine((value, context) => {
     if (value.publicationKind && (!value.historicalSnapshotDigest || !value.historicalUpdated)) context.addIssue({ code: 'custom', message: 'Historical edition requires frozen snapshot provenance' });
     if (!!value.seriesId !== !!value.chapter) context.addIssue({ code: 'custom', message: 'Chapter and series must be present together' });

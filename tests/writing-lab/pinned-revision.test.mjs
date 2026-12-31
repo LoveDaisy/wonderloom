@@ -16,8 +16,8 @@ const halo = { ...manuscriptSources.find(source => source.id === 'ice-halos'), r
 const single = { id: 'fixture-single', repository: 'https://github.com/example/fixture-single', routePrefix: 'fixture-single', standalone: { '03-fixture/相同文件名.md': { routeId: 'fixture-single' } } };
 const sources = [halo, { ...single, pinnedSha: a }];
 
-test('production allowlist locks only writing-notes at the reviewed public commit', () => {
-  assert.deepEqual(manuscriptSources.filter(source => source.pinnedSha !== undefined).map(({ id, repository, pinnedSha }) => ({ id, repository, pinnedSha })), [{ id: 'writing-notes', repository: 'https://github.com/LoveDaisy/writing-notes', pinnedSha: 'cab61dde06c9bc3da503f80423f3be4005c5ab42' }]);
+test('candidate allowlist follows public main while generic pin support remains tested', () => {
+  assert.deepEqual(manuscriptSources.filter(source => source.pinnedSha !== undefined), []);
 });
 
 test('CI and both deployment observations share the pin; unlocked sources and website still advance', async () => {

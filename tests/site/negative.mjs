@@ -78,7 +78,13 @@ try {
   await mustReject('dist/index.html', /(<a href="\/writing\/articles\/spectral-rendering\/">读本站全文<\/a>[\s\S]*?<\/p>)/, /sources differ from availability/, '$1<p class="cy-station-source">出处：<a href="https://zhuanlan.zhihu.com/p/24312022">旧出处</a></p>');
   await mustReject('dist/writing/articles/drawing-light/index.html', /原发于 <time[^>]*>[^<]+<\/time> · /, /publication timeline differs from content/);
   await mustReject('dist/writing/articles/drawing-light/index.html', /datetime="2018-07"/, /publication time semantics differ from content/, 'datetime="2026-12"');
-  await mustReject('dist/writing/index.html', /(<span class="loom-series-status">单篇探索(?: · 本站全文)?<\/span>)/, /single exploration must not use tally strip/, '<span class="cy-ticks" aria-hidden="true"><i></i></span>$1');
+  // All real series now contain multiple articles. Exercise the single-article
+  // branch with a positive synthetic row, then corrupt that same row in isolation.
+  const checkerText = await readFile(checker, 'utf8');
+  await writeFile(checker, checkerText + `\nassertSeriesState('<span class="loom-series-status">单篇探索</span>', { data: { authorFeed: false } }, [{ href: '/synthetic-single/' }], 'synthetic single');\n`);
+  assert.equal(check().status, 0, 'synthetic single-article positive control failed');
+  await mustReject('scripts/check-site.mjs', /(<span class="loom-series-status">单篇探索<\/span>)/, /single exploration must not use tally strip/, '<span class="cy-ticks" aria-hidden="true"><i></i></span>$1');
+  await writeFile(checker, checkerText);
   await mustReject('dist/projects/index.html', /<article class="loom-project-row"[\s\S]*?<\/article>/, /visible project identities\/order changed/);
   const localLoom = 'dist/writing/articles/spectral-rendering/index.html';
   const fullSiteArticle = matter(await readFile(local('src/generated/writing-lab/articles/spectral-rendering.md'), 'utf8')).data.revised;
