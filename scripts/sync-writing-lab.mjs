@@ -14,7 +14,7 @@ import { pinnedSourceSha } from './lib/manuscript-revision.mjs';
 import { contentSources } from '../src/data/content-sources.ts';
 import { insertSectionNotes } from './lib/writing-lab/section-notes.mjs';
 import { isPublishedManuscript } from './lib/writing-lab/publication.mjs';
-import { applyEdits, escapeHtml, normalizeMathFences, parseMarkdown, rewriteLinks, selectManuscriptImages, richFigureCaption, stripPublicationScaffolding } from './lib/writing-lab/convert.mjs';
+import { applyEdits, escapeHtml, normalizeMathFences, parseMarkdown, rewriteLinks, selectManuscriptImages, richFigureCaption, stripPublicationScaffolding, tableImageEdits } from './lib/writing-lab/convert.mjs';
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const pointerHeader = 'version https://git-lfs.github.com/spec/v1';
@@ -275,6 +275,11 @@ export async function syncWritingLab({ sourceDirectory, expectedSha, checkouts =
         const url = `/writing-lab-assets/${path}`;
         resources.push({ sourcePath: assetPath, original: url, display: url, sha256, bytes: body.length, width: info.width, height: info.height, type: info.type });
         const alt = node.alt?.trim() || `${article.title} · 配图 ${images.indexOf(node) + 1}`;
+        const tableContext = selection.tableImages.get(node);
+        if (tableContext) {
+          edits.push(...tableImageEdits(node, tableContext, { url, alt, width: info.width, height: info.height }));
+          continue;
+        }
         const caption = richFigureCaption(output, node, target => target === node.url ? url : target);
         if (caption) edits.push({ start: caption.start, end: caption.end, value: `\n\n<figure><a href="${url}"><img src="${url}" alt="${escapeHtml(alt)}" width="${info.width}" height="${info.height}" loading="lazy" decoding="async" /></a><figcaption>${caption.html}</figcaption></figure>\n\n` });
         else edits.push({ start: node.position.start.offset, end: node.position.end.offset, value: `\n\n<figure><img src="${url}" alt="${escapeHtml(alt)}" width="${info.width}" height="${info.height}" loading="lazy" decoding="async" /><figcaption>${node.alt ? `${escapeHtml(node.alt)} · ` : ''}<a href="${url}">查看原图</a></figcaption></figure>\n\n` });
