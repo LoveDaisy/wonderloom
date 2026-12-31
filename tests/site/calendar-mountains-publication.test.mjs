@@ -1,3 +1,4 @@
+import { checkReadingImageTag } from '../../scripts/lib/writing-lab/check-reading-images.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFile } from 'node:fs/promises';
@@ -46,14 +47,22 @@ for (const [id, first, series, figures] of identities) test(`${id}: complete loc
   for (const [tag] of images) {
     const attr = name => tag.match(new RegExp(`\\b${name}="([^"]+)"`))?.[1];
     const src = attr('src');
+    const resource = data.resources.find(resource => resource.display === src);
+    assert(resource, `${id}: reading image must belong to its manuscript`);
+    checkReadingImageTag(tag, resource, id);
     assert(src.startsWith('/writing-lab-assets/'));
     assert(attr('alt')?.trim());
-    const bytes = await readFile(new URL(`public${src}`, root));
+    const bytes = await readFile(new URL(`public${resource.original}`, root));
     const info = imageSize(bytes);
-    assert.equal(extname(src), info.type === 'jpg' ? '.jpg' : `.${info.type}`, `${src}: suffix differs from bytes`);
+    assert.equal(extname(resource.original), info.type === 'jpg' ? '.jpg' : `.${info.type}`, `${src}: suffix differs from bytes`);
+    if (info.orientation >= 5) [info.width, info.height] = [info.height, info.width];
+    const displayInfo = imageSize(await readFile(new URL(`public${src}`, root)));
+    const displayed = resource.variants.find(variant => variant.url === src) ?? resource;
+    assert.equal(displayInfo.width, displayed.width, `${id}: reading width differs from bytes`);
+    assert.equal(displayInfo.height, displayed.height, `${id}: reading height differs from bytes`);
     assert.equal(Number(attr('width')), info.width, `${src}: wrong width`);
     assert.equal(Number(attr('height')), info.height, `${src}: wrong height`);
-    if ((await publicationDocument(id)).data.resources.find(resource => resource.original === src)?.sourcePath.endsWith('/world-prominence.svg')) {
+    if (resource.sourcePath.endsWith('/world-prominence.svg')) {
       const svg = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
       assert.match(svg, /encoding="UTF-8"/);
       assert.match(svg, /viewBox="-950 -12430 21000 18000"/);

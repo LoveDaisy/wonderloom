@@ -1,3 +1,4 @@
+import { checkReadingImageTag } from '../../scripts/lib/writing-lab/check-reading-images.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFile } from 'node:fs/promises';
@@ -41,10 +42,18 @@ for (const [id, figures, displays, firstPublished, sourceId = id] of articles) t
   for (const [tag] of images) {
     const attr = name => tag.match(new RegExp(`\\b${name}="([^"]+)"`))?.[1];
     const src = attr('src');
+    const resource = data.resources.find(resource => resource.display === src);
+    assert(resource, `${id}: reading image must belong to its manuscript`);
+    checkReadingImageTag(tag, resource, id);
     assert(src.startsWith('/writing-lab-assets/'), 'only selected public assets belong here');
-    if (id === 'mie-rainbow') assert(src.endsWith('.png'), 'use unwatermarked author plot originals, not platform JPEG snapshots');
+    if (id === 'mie-rainbow') assert(resource.original.endsWith('.png'), 'use unwatermarked author plot originals, not platform JPEG snapshots');
     assert(attr('alt')?.trim());
-    const info = imageSize(await readFile(new URL(`public${src}`, root)));
+    const info = imageSize(await readFile(new URL(`public${resource.original}`, root)));
+    if (info.orientation >= 5) [info.width, info.height] = [info.height, info.width];
+    const displayInfo = imageSize(await readFile(new URL(`public${src}`, root)));
+    const displayed = resource.variants.find(variant => variant.url === src) ?? resource;
+    assert.equal(displayInfo.width, displayed.width, `${id}: reading width differs from bytes`);
+    assert.equal(displayInfo.height, displayed.height, `${id}: reading height differs from bytes`);
     assert.equal(Number(attr('width')), info.width, `${id}: image width differs from bytes`);
     assert.equal(Number(attr('height')), info.height, `${id}: image height differs from bytes`);
   }

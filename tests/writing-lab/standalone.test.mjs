@@ -1,3 +1,4 @@
+import sharp from 'sharp';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { access, cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
@@ -115,7 +116,7 @@ test('independent site provenance checker rejects removal of the primary even wh
 
 test('new-source filenames follow detected bytes, not misleading extensions', async () => setup(async ({ options, singleDir }) => {
   // A synthetic one-pixel PNG, not a scientific or third-party figure.
-  const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=', 'base64');
+  const pixel = await sharp({ create: { width: 1, height: 1, channels: 4, background: '#fff' } }).png().toBuffer();
   await writeFile(join(singleDir, '03-fixture/img/test.svg'), pixel);
   const sha = commitFixture(singleDir);
   const manifest = await syncWritingLab({ ...options, checkouts: { ...options.checkouts, [standalone.id]: { directory: singleDir, sha } } });

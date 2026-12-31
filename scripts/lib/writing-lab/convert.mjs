@@ -1,3 +1,4 @@
+import { readingAttributeHtml } from './reading-images.mjs';
 import { unified } from 'unified';
 import remarkParse from 'remark-parse';
 import remarkMath from 'remark-math';
@@ -22,7 +23,7 @@ export function selectManuscriptImages(text) {
     visit(header, 'image', () => { headerImage = true; });
     const comparison = header.children.length >= 2 && rows.length > 0 && !headerImage &&
       rows.every(row => row.children.length === header.children.length && row.children.every(imageOnly));
-    visit(table, 'image', image => { tableImages.set(image, { comparison }); });
+    visit(table, 'image', image => { tableImages.set(image, { comparison, columns: header.children.length }); });
     // Inline formatting may separate an image from its authored wrapping link.
     visit(table, ['link', 'linkReference'], link => {
       visit(link, 'image', image => { tableImages.get(image).link = link; });
@@ -89,11 +90,11 @@ export const escapeHtml = (value) => String(value).replaceAll('&', '&amp;').repl
 // A table cell accepts phrasing content, not blank lines or block figures.
 // Keep an authored wrapping link intact; provide a separate original-image link
 // after it rather than generating nested anchors or discarding its destination.
-export function tableImageEdits(image, context, { url, alt, width, height }) {
+export function tableImageEdits(image, context, { url, alt, width, height, attributes = { src: url } }) {
   // GFM splits on literal pipes even inside inline HTML attributes.
   const attribute = value => escapeHtml(value).replaceAll('|', '&#124;').replaceAll('\n', '&#10;').replaceAll('\r', '&#13;');
   const href = attribute(url), label = attribute(`${alt}（查看原图）`);
-  const img = `<img class="article-table-image${context.comparison ? ' article-comparison-image' : ''}" src="${href}" alt="${attribute(alt)}" width="${width}" height="${height}" loading="lazy" decoding="async" />`;
+  const img = `<img class="article-table-image${context.comparison ? ' article-comparison-image' : ''}"${readingAttributeHtml(attributes)} alt="${attribute(alt)}" width="${width}" height="${height}" loading="lazy" decoding="async" />`;
   const original = content => `<a class="article-image-original" href="${href}" aria-label="${label}">${content}</a>`;
   if (context.link) return [range(image, img), { start: context.link.position.end.offset, end: context.link.position.end.offset, value: ` ${original('查看原图')}` }];
   return [range(image, original(`${img}<span>查看原图</span>`))];

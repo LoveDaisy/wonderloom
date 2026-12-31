@@ -8,6 +8,7 @@ import katex from 'katex';
 import { mathOptions } from './lib/writing-lab/math-options.mjs';
 import { normalizeMathFences, parseMarkdown, stripPublicationScaffolding } from './lib/writing-lab/convert.mjs';
 import { manuscriptSources } from '../src/data/manuscript-sources.ts';
+import { checkReadingResource, checkReadingImageTag } from './lib/writing-lab/check-reading-images.mjs';
 import { visit } from 'unist-util-visit';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -44,6 +45,7 @@ for (const key of ['sourceSha', 'sourceRepository']) {
 }
 assert.equal(new Set(manifest.articles.map(article => article.id)).size, manifest.articles.length, 'duplicate generated routes');
 const math = text => { const values = []; visit(parseMarkdown(text), node => { if (node.type === 'math' || node.type === 'inlineMath') values.push([node.type, node.value]); }); return values; };
+const checkedReading = new Map();
 for (const article of manifest.articles) {
   const source = manifest.sources.find(source => source.id === article.manuscriptSourceId);
   assert(source, `${article.id}: unknown source`);
@@ -80,12 +82,13 @@ for (const article of manifest.articles) {
     }
     assert.deepEqual(math(parsed.content), math(stripPublicationScaffolding(normalizeMathFences(matter(original.toString()).content))), `${article.id}: math changed`);
   }
-  for (const resource of article.resources) for (const path of new Set([resource.display, resource.original])) {
+  const prose = html.match(/<article class="article-prose">([\s\S]*?)<\/article>/)?.[1] ?? '';
+  const images = [...prose.matchAll(/<img\b(?:[^"'>]|"[^"]*"|'[^']*')*>/g)].map(match => match[0]);
+  assert.equal(images.length, article.resources.length, `${article.id}: reading image count differs`);
+  for (const [index, resource] of article.resources.entries()) {
     const namespace = source.id === 'ice-halos' ? '' : `${source.id}/`;
-    assert(path.startsWith(`/writing-lab-assets/${namespace}original/`), `${article.id}: unscoped resource`);
-    const body = await readFile(join(root, 'dist', path));
-    assert.equal(digest(body), resource.sha256, `${article.id}: asset digest mismatch`);
-    assert.equal(body.length, resource.bytes, `${article.id}: asset size mismatch`);
+    await checkReadingResource(resource, { root: join(root, 'dist'), namespace, sourceDirectory: directory, checked: checkedReading });
+    checkReadingImageTag(images[index], resource, article.id);
   }
 }
 assert.equal(provenance.articleCount, manifest.articles.length);

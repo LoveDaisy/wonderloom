@@ -1,0 +1,176 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import sharp from 'sharp';
+import { createHash } from 'node:crypto';
+import { mkdtemp, readFile, readdir, rm, writeFile, stat, access } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createReadingImageGenerator, readingImageAttributes, readingImageRecipe } from '../../scripts/lib/writing-lab/reading-images.mjs';
+import { checkReadingResource, checkReadingImageTag } from '../../scripts/lib/writing-lab/check-reading-images.mjs';
+import { syncWritingLab } from '../../scripts/sync-writing-lab.mjs';
+import { manuscriptSources } from '../../src/data/manuscript-sources.ts';
+import { createSource, commitFixture } from './fixtures.mjs';
+const digest = bytes => createHash('sha256').update(bytes).digest('hex');
+async function fixture(run) {
+  const root = await mkdtemp(join(tmpdir(), 'wonderloom-reading-'));
+  try {
+    const generate = createReadingImageGenerator({ assetsRoot: join(root, 'writing-lab-assets'), cacheRoot: join(root, 'cache') });
+    await run({ root, generate });
+  } finally { await rm(root, { recursive: true, force: true }); }
+}
+async function resourceFor(bytes, type, width, height) {
+  return { sourcePath: 'synthetic.' + type, original: `/writing-lab-assets/original/${digest(bytes)}.${type}`, sha256: digest(bytes), bytes: bytes.length, width, height, type };
+}
+
+test('bounded sizes never upscale and PNG pixels/alpha/colour survive lossless encoding at native size', () => fixture(async ({ root, generate }) => {
+  const bytes = await sharp({ create: { width: 400, height: 200, channels: 4, background: '#234a7380' } }).png().toBuffer();
+  const resource = await resourceFor(bytes, 'png', 400, 200);
+  Object.assign(resource, await generate(bytes, resource));
+  assert.deepEqual(resource.variants.map(({ width }) => width), [180, 360, 400]);
+  const native = await readFile(join(root, resource.variants.at(-1).url));
+  assert.deepEqual(await sharp(native).raw().toBuffer(), await sharp(bytes).raw().toBuffer());
+  assert.notEqual(resource.display, resource.original);
+  const small = await sharp({ create: { width: 32, height: 18, channels: 3, background: 'white' } }).jpeg().toBuffer();
+  assert.deepEqual((await generate(small, await resourceFor(small, 'jpg', 32, 18))).variants.map(item => item.width), [32]);
+}));
+
+test('content and recipe addressing deduplicates across references; warm cache is reused, corrupt cache regenerates', () => fixture(async ({ root, generate }) => {
+  const bytes = await sharp({ create: { width: 2200, height: 800, channels: 3, background: '#234a73' } }).jpeg().toBuffer();
+  const resource = await resourceFor(bytes, 'jpg', 2200, 800);
+  const result = await generate(bytes, resource);
+  assert.equal(await generate(bytes, { ...resource, sourcePath: 'elsewhere.jpg' }), result);
+  assert.equal(result.variants.at(-1).width, 2100);
+  const first = result.variants[0], path = join(root, 'cache', first.url.split('/').at(-1));
+  const before = await stat(path);
+  const freshGenerator = () => createReadingImageGenerator({ assetsRoot: join(root, 'writing-lab-assets'), cacheRoot: join(root, 'cache') });
+  assert.deepEqual(await freshGenerator()(bytes, resource), result);
+  assert.equal((await stat(path)).mtimeMs, before.mtimeMs);
+  await writeFile(path, 'corrupt cache');
+  assert.deepEqual(await freshGenerator()(bytes, resource), result);
+  const different = await sharp(bytes).modulate({ brightness: 0.5 }).jpeg().toBuffer();
+  assert.notEqual((await generate(different, await resourceFor(different, 'jpg', 2200, 800))).display, result.display);
+  assert.equal((await readdir(join(root, 'writing-lab-assets/reading'))).length, result.variants.length * 2);
+}));
+
+test('SVG, GIF and animated WebP keep their original bytes and animation', () => fixture(async ({ generate }) => {
+  const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200"/>');
+  const raw = Buffer.concat([Buffer.alloc(4 * 4 * 3, 120), Buffer.alloc(4 * 4 * 3, 240)]);
+  const animation = sharp(raw, { raw: { width: 4, height: 8, channels: 3, pageHeight: 4 } });
+  for (const [bytes, type, width, height] of [[svg, 'svg', 300, 200], [await animation.clone().gif({ loop: 0, delay: [100, 100] }).toBuffer(), 'gif', 4, 4], [await animation.clone().webp({ loop: 0, delay: [100, 100] }).toBuffer(), 'webp', 4, 4]]) {
+    if (type !== 'svg') assert.equal((await sharp(bytes, { animated: true }).metadata()).pages, 2);
+    const resource = await resourceFor(bytes, type, width, height);
+    const output = await generate(bytes, resource);
+    assert.equal(output.display, resource.original);
+    assert.deepEqual(output.variants, []);
+    const anotherSource = { ...resource, original: resource.original.replace('/original/', '/other-source/original/') };
+    assert.equal((await generate(bytes, anotherSource)).display, anotherSource.original);
+  }
+}));
+
+test('APNG control chunks are preserved even when the decoder sees only its default frame', () => fixture(async ({ generate }) => {
+  const { crc32 } = await import('node:zlib');
+  const chunk = (type, data) => {
+    const payload = Buffer.concat([Buffer.from(type), data]), size = Buffer.alloc(4), crc = Buffer.alloc(4);
+    size.writeUInt32BE(data.length); crc.writeUInt32BE(crc32(payload));
+    return Buffer.concat([size, payload, crc]);
+  };
+  const frame = async background => {
+    const png = await sharp({ create: { width: 4, height: 4, channels: 4, background } }).png().toBuffer();
+    const chunks = [];
+    for (let offset = 8; offset < png.length;) {
+      const length = png.readUInt32BE(offset), type = png.toString('ascii', offset + 4, offset + 8);
+      chunks.push({ type, data: png.subarray(offset + 8, offset + 8 + length) }); offset += length + 12;
+    }
+    return chunks;
+  };
+  const first = await frame('red'), second = await frame('blue');
+  const control = seq => {
+    const data = Buffer.alloc(26); data.writeUInt32BE(seq); data.writeUInt32BE(4, 4); data.writeUInt32BE(4, 8);
+    data.writeUInt16BE(1, 20); data.writeUInt16BE(10, 22); return chunk('fcTL', data);
+  };
+  const animation = Buffer.alloc(8); animation.writeUInt32BE(2);
+  const sequence = Buffer.alloc(4); sequence.writeUInt32BE(2);
+  const bytes = Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), chunk('IHDR', first.find(c => c.type === 'IHDR').data), chunk('acTL', animation), control(0), ...first.filter(c => c.type === 'IDAT').map(c => chunk('IDAT', c.data)), control(1), chunk('fdAT', Buffer.concat([sequence, ...second.filter(c => c.type === 'IDAT').map(c => c.data)])), chunk('IEND', Buffer.alloc(0))]);
+  const resource = await resourceFor(bytes, 'png', 4, 4);
+  const result = await generate(bytes, resource);
+  assert.equal(result.display, resource.original); assert.deepEqual(result.variants, []);
+}));
+
+test('explicit full-frame resize fixes half-pixel and decoder-shrink heights and remains cacheable', () => fixture(async ({ root, generate }) => {
+  const bytes = await sharp({ create: { width: 3421, height: 1778, channels: 3, background: 'white' } }).jpeg().toBuffer();
+  const resource = await resourceFor(bytes, 'jpg', 3421, 1778);
+  const result = await generate(bytes, resource);
+  for (const variant of result.variants) {
+    const meta = await sharp(await readFile(join(root, variant.url))).metadata();
+    assert.equal(variant.height, meta.height);
+    assert.equal(variant.height, Math.round(variant.width * 1778 / 3421));
+  }
+  const fresh = createReadingImageGenerator({ assetsRoot: join(root, 'writing-lab-assets'), cacheRoot: join(root, 'cache') });
+  assert.deepEqual(await fresh(bytes, resource), result);
+}));
+
+test('high bit-depth scientific PNG stays original instead of silently quantizing to eight bits', () => fixture(async ({ generate }) => {
+  const bytes = await sharp({ create: { width: 30, height: 20, channels: 3, background: 'white' } }).toColourspace('rgb16').png().toBuffer();
+  assert.equal((await sharp(bytes).metadata()).depth, 'ushort');
+  const resource = await resourceFor(bytes, 'png', 30, 20), output = await generate(bytes, resource);
+  assert.equal(output.display, resource.original); assert.deepEqual(output.variants, []);
+}));
+
+test('EXIF orientation is applied once with uncropped full-frame dimensions', () => fixture(async ({ root, generate }) => {
+  const bytes = await sharp({ create: { width: 300, height: 600, channels: 3, background: 'red' } }).jpeg().withMetadata({ orientation: 6 }).toBuffer();
+  const resource = await resourceFor(bytes, 'jpg', 600, 300);
+  const result = await generate(bytes, resource);
+  for (const variant of result.variants) {
+    const meta = await sharp(await readFile(join(root, variant.url))).metadata();
+    assert.equal(meta.width, variant.width); assert.equal(meta.height, variant.height);
+    assert(!meta.orientation || meta.orientation === 1);
+  }
+}));
+
+test('validation rejects missing, corrupt, wrong and stale variants and eager original references', () => fixture(async ({ root, generate }) => {
+  const bytes = await sharp({ create: { width: 800, height: 300, channels: 4, background: 'blue' } }).png().toBuffer();
+  const resource = await resourceFor(bytes, 'png', 800, 300);
+  const { mkdir } = await import('node:fs/promises');
+  await mkdir(join(root, 'writing-lab-assets/original'), { recursive: true });
+  await writeFile(join(root, resource.original), bytes);
+  Object.assign(resource, await generate(bytes, resource));
+  const validate = r => checkReadingResource(r, { root, namespace: '' });
+  await validate(resource);
+  await assert.rejects(validate({ ...resource, recipe: 'obsolete' }), /stale reading recipe/);
+  await assert.rejects(validate({ ...resource, variants: resource.variants.slice(1) }), /reading widths differ/);
+  const wrong = structuredClone(resource); wrong.variants[0].url = wrong.variants[1].url;
+  await assert.rejects(validate(wrong), /stale or wrong reading address/);
+  const first = resource.variants[0], path = join(root, first.url), baseline = await readFile(path);
+  await rm(path); await assert.rejects(validate(resource), /ENOENT/);
+  await writeFile(path, 'bad bytes'); await assert.rejects(validate(resource));
+  await writeFile(path, baseline);
+  const attrs = readingImageAttributes(resource);
+  const tag = `<img ${Object.entries(attrs).map(([key,value]) => `${key}="${value}"`).join(' ')} width="800" height="300" loading="lazy">`;
+  checkReadingImageTag(tag, resource, 'probe');
+  assert.throws(() => checkReadingImageTag(tag.replace(resource.display, resource.original), resource, 'probe'), /generated display differs/);
+  assert.throws(() => checkReadingImageTag(tag.replace('auto, ', ''), resource, 'probe'), /actual layout/);
+  assert.equal(readingImageRecipe.length, 64);
+}));
+
+test('real sync covers ordinary figures, rich captions and table cells with identical reused derivatives', async () => fixture(async ({ root }) => {
+  const source = join(root, 'source'), outputRoot = join(root, 'site'), halo = manuscriptSources[0];
+  await createSource(source, halo, [{ body: '![Ordinary](img/photo.png)\n\n![Caption](img/photo.png)\n*Credit [author](https://example.test/author).*\n\n| Tall | Wide |\n| --- | --- |\n| ![A](img/photo.png) | ![B](img/photo.png) |' }]);
+  const bytes = await sharp({ create: { width: 1200, height: 600, channels: 3, background: 'white' } }).png().toBuffer();
+  await writeFile(join(source, '03-fixture/img/photo.png'), bytes);
+  const manifest = await syncWritingLab({ sourceDirectory: source, expectedSha: commitFixture(source), trustedSources: [halo], outputRoot });
+  const [article] = manifest.articles, output = await readFile(join(outputRoot, 'src/generated/writing-lab/articles/halo-3.md'), 'utf8');
+  assert.equal(article.resources.length, 4);
+  assert(article.resources.every(r => r.display === article.resources[0].display));
+  assert.equal((output.match(/sizes="auto,/g) ?? []).length, 4);
+  assert(output.includes('/ 2 - 22px)'));
+  assert(output.includes('<figcaption>Credit <a href="https://example.test/author">'));
+  assert(output.includes(`href="${article.resources[0].original}"`));
+  assert.equal((await readdir(join(outputRoot, 'public/writing-lab-assets/reading'))).length, article.resources[0].variants.length);
+  const oldDisplay = article.resources[0].display;
+  await writeFile(join(source, '03-fixture/img/photo.png'), await sharp({ create: { width: 800, height: 400, channels: 3, background: 'blue' } }).png().toBuffer());
+  const changed = await syncWritingLab({ sourceDirectory: source, expectedSha: commitFixture(source), trustedSources: [halo], outputRoot });
+  assert.notEqual(changed.articles[0].resources[0].display, oldDisplay);
+  await assert.rejects(access(join(outputRoot, 'public', oldDisplay)), /ENOENT/);
+  assert.equal(changed.articles[0].resources[0].width, 800);
+
+}));
