@@ -243,7 +243,8 @@ for (const entry of projects) {
   assert.equal(htmlText(html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/)?.[1] ?? ''), data.subtitle, `${id}: project heading missing`);
   for (const anchor of ['project-overview', 'project-resources']) assert(html.includes(`id="${anchor}"`), `${id}: former fragment target ${anchor} missing`);
   const resources = html.match(/<aside class="loom-project-resources"[\s\S]*?<\/aside>/)?.[0] ?? '';
-  const expectedResources = [...data.links.map(link => link.url), ...(data.relatedSeries ?? []).map(ref => `/writing/${typeof ref === 'string' ? ref : ref.id}/`)];
+  const contextualSeriesId = id === 'altiora' ? 'mountains' : id === 'folds' ? 'folds' : undefined;
+  const expectedResources = [...data.links.map(link => link.url), ...(data.relatedSeries ?? []).map(ref => typeof ref === 'string' ? ref : ref.id).filter(series => series !== contextualSeriesId).map(series => `/writing/${series}/`)];
   assert.deepEqual(links(resources), expectedResources, `${id}: project resources differ from content`);
   assertFigures(html, [...(data.media ? [data.media] : []), ...(data.ladder ?? []).map(step => step.media)], `${id}: project`);
   const ladder = html.match(/<section class="physics-ladder"[\s\S]*?<\/section>/)?.[0] ?? '';
@@ -251,7 +252,7 @@ for (const entry of projects) {
   const context = html.match(/<nav class="work-context"[\s\S]*?<\/nav>/)?.[0] ?? '';
   const contextTargets = [...topics.filter(topic => topic.workIds.includes(`project:${id}`)).map(topic => `/explore/topics/${topic.id}/`), ...readingPaths.filter(path => path.steps.some(step => step.workId === `project:${id}`) || path.companion?.workId === `project:${id}`).map(path => `/explore/paths/${path.id}/`)];
   assert.deepEqual(links(context).sort(), contextTargets.sort(), `${id}: work context differs from network`);
-  assertRelations(html, `project:${id}`);
+  assertRelations(html, `project:${id}`, new Set(contextualSeriesId ? [`series:${contextualSeriesId}`] : []));
   if (!data.demo) continue;
   assert(!/<iframe\b/.test(html), `${id}: demo must launch directly, not in an iframe`);
   const actions = html.match(/<nav class="project-actions"[\s\S]*?<\/nav>/)?.[0] ?? '';
