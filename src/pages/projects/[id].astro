@@ -17,8 +17,14 @@ const { entry } = Astro.props;
 const { Content } = await render(entry);
 const catalogue = await getCatalogue();
 const work = requireEntry(catalogue.worksById, `project:${entry.id}`, entry.id);
-const connections = relatedRelations(work.id).map((relation) => ({ relation, other: requireEntry(catalogue.worksById, relation.from === work.id ? relation.to : relation.from, entry.id) }));
 const related = entry.data.relatedSeries.map((ref) => requireEntry(catalogue.seriesById, ref.id, entry.id));
+// These paired guides already have an opening action and a contextual prose link.
+// Project-only projection: keep the network facts and any other distinct edge.
+const contextualSeriesId = ({ altiora: 'mountains', folds: 'folds' } as Record<string, string>)[entry.id];
+const resourceSeries = related.filter(series => series.id !== contextualSeriesId);
+const connections = relatedRelations(work.id)
+  .filter(relation => relation.from !== `series:${contextualSeriesId}` && relation.to !== `series:${contextualSeriesId}`)
+  .map((relation) => ({ relation, other: requireEntry(catalogue.worksById, relation.from === work.id ? relation.to : relation.from, entry.id) }));
 const { homepage, demo, ladder } = entry.data;
 const source = entry.data.links.find((link) => new URL(link.url, Astro.site).hostname === 'github.com');
 const spectralEntry = catalogue.articlesById.get('spectral-rendering');
@@ -73,9 +79,10 @@ const spectralReturn = spectral
       <aside class="loom-project-resources" id="project-resources">
         <h2>试用与了解</h2>
         <ul>{entry.data.links.map((link) => <li><a href={link.url}>{link.label}</a></li>)}</ul>
-        {related.length > 0 && <div><h3>背后的探索</h3><ul>{related.map((series) => <li><a href={seriesUrl(series)}>{series.data.title}</a></li>)}</ul></div>}
+        {resourceSeries.length > 0 && <div><h3>背后的探索</h3><ul>{resourceSeries.map((series) => <li><a href={seriesUrl(series)}>{series.data.title}</a></li>)}</ul></div>}
       </aside>
     </div>
     {connections.length > 0 && <section id="related-works" class="loom-split loom-project-connections" aria-labelledby="connections-title"><div class="loom-section-heading"><h2 id="connections-title">这些问题，也通向这里</h2><p>从这里接着读。</p></div><div class="loom-connections-body" data-work-id={work.id}><div class="loom-connection-origin"><span class="loom-origin-node" aria-hidden="true"></span><strong>{entry.data.title}</strong><span>{entry.data.subtitle}</span></div><ul>{connections.map(({ relation, other }) => <li><span class="loom-connection-node" aria-hidden="true"></span><a href={other.href} data-work-id={other.id}>{other.title}</a><p>{relation.explanation}</p></li>)}</ul></div></section>}
+    {contextualSeriesId && connections.length === 0 && <div id="related-works"><span id="connections-title" aria-hidden="true"></span></div>}
   </div>
 </BaseLayout>

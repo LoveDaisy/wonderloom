@@ -69,6 +69,22 @@ def bounds(page):
     return m
 
 
+def resize(page, width, height):
+    page.set_viewport_size({'width': width, 'height': height})
+    page.wait_for_function('size=>innerWidth===size[0]&&innerHeight===size[1]', arg=[width, height])
+    # Let Chromium apply the new viewport and responsive layout before comparing
+    # the dialog's geometry to Playwright's updated viewport dimensions.
+    page.evaluate('()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))')
+
+
+def closed(page):
+    # close() removes `open` immediately; its close event restores scroll and
+    # clears the reader asynchronously. Wait for that actual completion state.
+    page.wait_for_function('''()=>!document.querySelector('dialog').open
+      && document.documentElement.style.overflow!=='hidden'
+      && !document.querySelector('.article-reader-viewport img')''')
+
+
 try:
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
@@ -140,7 +156,9 @@ try:
                         # Real touch interaction with the native range, not a JS input event.
                         if width < 900:
                             box = slider.bounding_box()
-                            page.touchscreen.tap(box['x'] + box['width'] * .5, box['y'] + box['height'] / 2)
+                            # Locator tap waits for the scrollable disclosure's
+                            # range to be visible and stable before native touch.
+                            slider.tap(position={'x': box['width'] * .5, 'y': box['height'] / 2})
                             assert 5 < int(slider.input_value()) < 95
                         act(caption_details.locator('summary'))
                         assert not page.locator('.article-reader-paper-options').evaluate('d=>d.open')
@@ -189,13 +207,13 @@ try:
                     page.screenshot(path=str(args.artifacts / f'after-{width}x{height}-{name}-zoom-pan.png'))
                     result['steps'].append(zoom_label + (' zoom, keyboard scroll, native touch pan' if width < 900 else ' zoom, keyboard scroll, two-axis mouse wheel'))
                     if width == 390:
-                        page.set_viewport_size({'width': 844, 'height': 390})
+                        resize(page, 844, 390)
                         bounds(page)
                         assert page.locator('[data-reader-scale]').inner_text() == zoom_label
                         if name.startswith('paper'):
                             assert page.locator('#reader-paper-range').input_value() == '0'
                         page.screenshot(path=str(args.artifacts / f'after-rotated-{name}.png'))
-                        page.set_viewport_size({'width': width, 'height': height})
+                        resize(page, width, height)
                         bounds(page)
                         result['steps'].append('portrait → landscape → portrait preserves zoom and paper')
                     act(page.locator('[data-reader-zoom-out]'))
@@ -215,6 +233,7 @@ try:
                             assert page.evaluate('!!document.activeElement.closest("dialog")')
                     result['steps'].append('Tab stays in dialog; disclosures and range work with keyboard')
                 page.keyboard.press('Escape')
+                closed(page)
                 assert not page.locator('dialog').evaluate('d=>d.open')
                 assert button.evaluate('e=>e===document.activeElement')
                 assert abs(page.evaluate('scrollY') - saved_y) <= 2
@@ -226,6 +245,7 @@ try:
                     assert page.locator('dialog details[open]').count() == 0
                     assert page.locator('[data-reader-scale]').inner_text() == ('300%' if name == 'profile' else '100%')
                     act(page.locator('[data-reader-close]'))
+                    closed(page)
                     assert button.evaluate('e=>e===document.activeElement')
                     result['steps'].append('reopen resets disclosures and zoom; close button restores focus')
                 print(args.phase, width, height, name, round(m['availableHeight'], 1), 'PASS', flush=True)
@@ -268,14 +288,15 @@ try:
             button.scroll_into_view_if_needed()
             relative_top = button.evaluate('e=>e.getBoundingClientRect().top/innerHeight')
             button.tap()
-            page.set_viewport_size({'width': 844, 'height': 390})
+            resize(page, 844, 390)
             page.locator('[data-reader-close]').tap()
-            page.wait_for_function('document.documentElement.style.overflow!=="hidden"')
+            closed(page)
             assert button.evaluate('e=>e===document.activeElement')
             assert abs(button.evaluate('e=>e.getBoundingClientRect().top/innerHeight') - relative_top) < .01
             button.tap()
             assert page.locator('[data-reader-scale]').inner_text() == '100%'
             page.locator('[data-reader-close]').tap()
+            closed(page)
             supplemental['rotatedClose'] = 'Closed and reopened in landscape; opener focus and relative reading position restored'
             context.close()
         assert not errors, errors
