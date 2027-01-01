@@ -24,6 +24,7 @@ import foldsBrain from '../assets/folds-brain-top.webp';
 export type ResearchMedium = {
   alt: string; caption: string; credit: string;
   creditUrl?: string; license?: string; licenseUrl?: string;
+  sourceLinks?: readonly { label: string; url: string }[];
 } & ({ image: ImageMetadata } | { articleId: string; asset: string });
 
 export const media = {
@@ -54,6 +55,16 @@ export const media = {
     alt: '大脑模型的俯视图，沟在两个半球上各自蜿蜒。',
     caption: '大脑 · 生长模拟',
     credit: 'Folds 生长模拟 · 章佳杰',
+  },
+  foldsCageCompare: {
+    articleId: 'folds-1', asset: 'walnut-cage-compare.webp',
+    alt: '左：无壳、无隔板的子叶向外铺展；右：有壳、有隔板的子叶遇壁折回。',
+    caption: '左：无壳、无隔板，子叶向外铺展。右：有壳、有隔板，子叶遇壁折回。这是生长模拟。两组采用相同的指定生长规则，但形变会改变拥挤反馈，两组最终增长量并不相同。',
+    credit: 'Folds 生长模拟 · 章佳杰',
+    sourceLinks: [
+      { label: '来源与版本', url: 'https://github.com/LoveDaisy/folds/blob/18280d9f057e239450b12b1c0c62951f952b0680/web/story/media/stage2/walnut-cage-compare.webp' },
+      { label: '展览对照原图', url: 'https://folds.wonderloom.space/web/story/media/stage2/walnut-cage-compare.webp' },
+    ],
   },
   celestial: {
     image: celestial,

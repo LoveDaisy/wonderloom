@@ -39,9 +39,8 @@ test('read, play and investigate have distinct destinations without an early cod
     assert(!header.includes('href="https://github.com/'));
     assert(!header.includes(`<h1>${id === 'altiora' ? 'Altiora' : 'Folds · 褶皱'}</h1>`));
   }
-  const folds = await read('writing/folds/index.html');
-  assert(folds.includes('有壳与无壳') && folds.includes('web/story/?from=wonderloom'));
-  for (const toy of ['growth', 'cortex']) assert(folds.includes(`web/toys/${toy}.html?from=wonderloom#canvas`));
+  // Guide image identity, visible conditions and exact reader destinations are
+  // checked against the built HTML/resources in folds-comparison.test.mjs.
   const project = await read('projects/folds/index.html');
   assert(project.includes('裙边圆盘') && project.includes('刚度比为 5'));
 });

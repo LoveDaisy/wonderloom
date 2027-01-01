@@ -346,7 +346,7 @@ function assertSeriesState(row, entry, chapters, context) {
 for (const entry of series) {
   const html = await page(workUrl(`series:${entry.id}`));
   const chapters = chaptersFor(entry);
-  assertFigures(html, [entry.data.media], `${entry.id}: series`);
+  assertFigures(html, [entry.data.overviewMedia ?? entry.data.media], `${entry.id}: series`);
   const directory = section(html, 'chapters');
   assert(directory.includes('id="chapters-title"'), `${entry.id}: chapter heading missing`);
   assert.equal(htmlText(directory.match(/<p class="loom-chapter-count">([\s\S]*?)<\/p>/)?.[1] ?? ''), `${chapters.length} 篇文章`, `${entry.id}: chapter count differs from source`);

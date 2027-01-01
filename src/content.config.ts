@@ -18,6 +18,13 @@ const series = defineCollection({
     summary: z.string(),
     topic: z.string(),
     media: mediaId,
+    // The guide may show a different experiment from its sharing image.
+    overviewMedia: mediaId.optional(),
+    afterFigureLinks: z.array(z.object({
+      label: z.string().min(1),
+      url: z.string().refine(isProjectLinkTarget, 'Use HTTPS or a site-relative destination'),
+      note: z.string().optional(),
+    })).optional(),
     readingNote: z.string(),
     historicalNote: z.object({ text: z.string(), url: publicUrl, label: z.string() }).optional(),
     chapters: z.array(z.object({ label: z.string(), sourceId })).default([]),
