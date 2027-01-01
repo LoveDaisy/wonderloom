@@ -72,13 +72,34 @@ export function initArticleReader() {
       canvas.id = 'reader-paper-canvas';
       controls.querySelector('label')!.htmlFor = range.id;
       controls.querySelector('output')!.setAttribute('for', range.id);
+      // Keep the comparison one tap away; the original explanation and native
+      // range remain intact in a disclosure, using the same update mechanism.
+      const cover = controls.querySelector<HTMLButtonElement>('[data-paper-cover]')!;
+      cover.setAttribute('aria-label', `遮纸：${cover.textContent}`);
+      cover.textContent = '遮纸';
+      const options = document.createElement('details');
+      options.className = 'article-reader-paper-options';
+      options.name = 'article-reader-information';
+      const summary = document.createElement('summary');
+      summary.textContent = '遮纸细调';
+      const body = document.createElement('div');
+      body.tabIndex = 0;
+      body.setAttribute('role', 'region');
+      body.setAttribute('aria-label', '遮纸说明与滑杆，可滚动查看');
+      for (const child of [...controls.children]) {
+        if (!child.classList.contains('article-reader-actions')) body.append(child);
+      }
+      options.append(summary, body);
+      controls.append(options);
       paperPanel.append(controls);
       connectPaper(controls, paper.update);
       paper.update(Number(paper.controls.querySelector<HTMLInputElement>('input')!.value));
     }
     caption.replaceChildren(...(figcaption ? [...figcaption.childNodes].map(node => node.cloneNode(true)) : []));
+    dialog!.querySelector<HTMLElement>('.article-reader-notes-content')!.scrollTop = 0;
     original.href = link.href;
     zoom(1);
+    dialog!.querySelectorAll('details').forEach(detail => { detail.open = false; });
     dialog!.showModal();
     document.documentElement.style.overflow = 'hidden';
     viewport.scrollTo(0, 0);
@@ -96,6 +117,12 @@ export function initArticleReader() {
   dialog.querySelector('[data-reader-fit]')!.addEventListener('click', () => { zoom(1); viewport.scrollTo(0, 0); });
   dialog.querySelector('[data-reader-zoom-in]')!.addEventListener('click', () => zoom(scale * 1.5));
   dialog.querySelector('[data-reader-zoom-out]')!.addEventListener('click', () => zoom(scale / 1.5));
+  // Also enforce disclosure exclusivity in browsers without details[name].
+  dialog.addEventListener('toggle', event => {
+    const target = event.target;
+    if (!(target instanceof HTMLDetailsElement) || !target.open) return;
+    dialog.querySelectorAll('details').forEach(detail => { if (detail !== target) detail.open = false; });
+  }, true);
   dialog.addEventListener('close', () => {
     document.documentElement.style.overflow = previousOverflow;
     opener?.focus({ preventScroll: true });
@@ -103,6 +130,7 @@ export function initArticleReader() {
     viewport.replaceChildren();
     caption.replaceChildren();
     paperPanel.replaceChildren();
+    dialog.querySelectorAll('details').forEach(detail => { detail.open = false; });
     image = undefined;
   });
   for (const source of article.querySelectorAll<HTMLImageElement>('figure img, .article-table-image')) {

@@ -10,13 +10,20 @@ import '../styles/article-reader.css';
       <button type="button" data-reader-zoom-out aria-label="缩小图像">−</button>
       <button type="button" data-reader-zoom-in aria-label="放大图像">＋</button>
       <output data-reader-scale aria-live="polite"></output>
-      <a data-reader-original>查看原图</a>
     </div>
     <div data-reader-paper></div>
-    <p>可放大后横向、纵向滚动读图；关闭后回到刚才的位置。</p>
   </header>
   <div class="article-reader-viewport" tabindex="0" role="region" aria-label="图像，可滚动查看"></div>
-  <div class="article-reader-caption" tabindex="0" role="region" aria-label="图注，可滚动查看"></div>
+  <footer class="article-reader-notes">
+    <details class="article-reader-information" name="article-reader-information">
+      <summary>图注、来源与说明</summary>
+      <div class="article-reader-notes-content" tabindex="0" role="region" aria-label="完整图注与操作说明，可滚动查看">
+        <div class="article-reader-caption"></div>
+        <p>放大后可横向、纵向滑动，或用方向键滚动读图；“适合宽度”回到全图宽度。按 Esc 或关闭后回到正文刚才的位置。</p>
+      </div>
+    </details>
+    <a data-reader-original>查看原图</a>
+  </footer>
 </dialog>
 <script>
   import { initArticleReader } from '../scripts/article-reader';
