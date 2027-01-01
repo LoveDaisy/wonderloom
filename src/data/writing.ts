@@ -18,3 +18,5 @@ export const writingGroups: { title: string; note: string; ids: WorkId[] }[] = [
     ids: ['article:color-space-basics', 'article:color-space-conversion', 'article:spectral-rendering', 'article:white-balance', 'article:camera-colour', 'article:mie-rainbow'],
   },
 ];
+
+export const writingSeriesOrder = ['ice-halos', 'colour-space-spectral-rendering', 'mountains', 'folds', 'calendar'];

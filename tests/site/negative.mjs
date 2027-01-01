@@ -56,6 +56,9 @@ try {
   await mustReject('dist/index.html', /<img\b[^>]*>/, /image needs dimensions/, '<img src="/favicon.svg" alt="Probe" width="0" height="10">');
   await mustReject('dist/index.html', /<img\b[^>]*>/, /image needs dimensions/, '<img src="/favicon.svg" alt="K>0 与 K<0" width="0" height="10">');
   await mustReject('dist/index.html', /(<img\b)/, /missing target/, '$1 srcset="/missing-image.webp 2x"');
+  await mustReject('dist/about/index.html', /<meta property="og:image"[^>]+>/, /sharing image missing/);
+  await mustReject('dist/about/index.html', /(<meta property="og:image" content=")[^"]+/, /missing target/, '$1https://wonderloom.space/missing-share-image.png');
+  await mustReject('dist/explore/index.html', /<article class="reader-trail" id="trail-time"[\s\S]*?<\/article>/, /explore: time entrances differ/);
   const firstPath = readingPaths[0];
   await mustReject('dist/explore/index.html', /<li><a\b[^>]*data-work="[^"]+"[^>]*>[\s\S]*?<\/a><\/li>/, new RegExp(`explore: ${firstPath.id} stations changed`));
   await mustReject('dist/explore/index.html', /<header class="cx-path[^>]*>[\s\S]*?<\/header>/, /visible reading path links changed/);
@@ -74,8 +77,8 @@ try {
   await mustReject('dist/writing/index.html', / data-reading-state="full"/, /reading states missing/);
   await mustReject('dist/writing/index.html', /本站全文/, /hosted series state missing/);
   await mustReject('dist/writing/index.html', /(<h3><a href="\/writing\/colour-space-spectral-rendering\/">[\s\S]*?<span class="loom-series-status">)[\s\S]*?<\/span>/, /hosted series state missing/, '$1已写 3 篇</span>');
-  await mustReject('dist/index.html', /读本站全文/, /reading action differs from availability/, '读本站导读');
-  await mustReject('dist/index.html', /(<a href="\/writing\/articles\/spectral-rendering\/">读本站全文<\/a>[\s\S]*?<\/p>)/, /sources differ from availability/, '$1<p class="cy-station-source">出处：<a href="https://zhuanlan.zhihu.com/p/24312022">旧出处</a></p>');
+  await mustReject('dist/index.html', /href="\/explore\/#trail-light"/, /光 needs one forward destination/, 'href="/writing/ice-halos/"');
+  await mustReject('dist/index.html', /(<section\b[^>]*id="trails"[^>]*>)/, /sources differ from availability/, '$1<p class="cy-station-source">出处：<a href="https://zhuanlan.zhihu.com/p/24312022">旧出处</a></p>');
   await mustReject('dist/writing/articles/drawing-light/index.html', /原发于 <time[^>]*>[^<]+<\/time> · /, /publication timeline differs from content/);
   await mustReject('dist/writing/articles/drawing-light/index.html', /datetime="2018-07"/, /publication time semantics differ from content/, 'datetime="2026-12"');
   // All real series now contain multiple articles. Exercise the single-article
@@ -147,6 +150,11 @@ try {
     await writeFile(local('src/data/writing.ts'), writingData);
     await writeFile(local('dist/writing/index.html'), writingHtml);
   }
+  // Attributed, wrapped paper figures retain the same independent image gate.
+  const paperPage = 'dist/writing/articles/mountains-2/index.html';
+  const paperArticle = manifest.articles.find(article => article.id === 'mountains-2');
+  await mustReject(paperPage, /<figure\b[^>]*data-paper-figure[^>]*>[\s\S]*?<\/figure>/, /article figure lost/);
+  await mustReject(paperPage, /(<figure\b[^>]*data-paper-figure[^>]*>[\s\S]*?<a href=")[^"]+/, /figure original differs from author resource/, `$1${paperArticle.resources[0].original}`);
   const author = manifest.articles.find(article => !articleFiles.includes(`${article.id}.md`));
   const authorPage = `dist/writing/articles/${author.id}/index.html`;
   const fallbackAuthor = manifest.articles.find(article => !relations.some(edge => edge.from === `article:${article.id}` || edge.to === `article:${article.id}`));
@@ -186,8 +194,8 @@ try {
     await mustReject(mediaPage, /(<a class="figure-image" href=")[^"]+/, /original figure differs from declared media/, `$1${wrongAsset}`);
   }
   await mustReject(projectPage, /(<aside class="loom-project-resources"[\s\S]*?href=")[^"]+/, /project resources differ from content/, '$1https://example.invalid/repository');
-  await mustReject(projectPage, /<nav class="project-actions"[\s\S]*?<\/nav>/, /primary direct demo\/source actions differ from content/);
-  await mustReject(projectPage, /(<a class="project-launch" href="[^"]+)\?from=wonderloom/, /primary direct demo\/source actions differ from content/, '$1?from=other');
+  await mustReject(projectPage, /<nav class="project-actions"[\s\S]*?<\/nav>/, /primary direct demo\/reading actions differ from content/);
+  await mustReject(projectPage, /(<a class="project-launch" href="[^"]+)\?from=wonderloom/, /primary direct demo\/reading actions differ from content/, '$1?from=other');
   await mustReject(projectPage, /(<section class="project-experiments"[\s\S]*?<a href=")[^"]+/, /experiment deep links differ from content/, '$1https://example.invalid/?from=wonderloom');
   await mustReject(projectPage, /(<section class="project-experiments"[\s\S]*?<li>)[\s\S]*?<\/li>/, /experiment deep links differ from content/, '$1</li>');
   await mustReject(projectPage, /(<section class="project-experiments"[\s\S]*?<a\b[^>]*>)[\s\S]*?<\/a>/, /experiment questions differ from content/, '$1Different question</a>');
@@ -195,7 +203,7 @@ try {
   await mustReject(projectPage, /(<section id="related-works"[\s\S]*?<a\b[^>]*data-work-id=")[^"]+/, /direct relationships differ from data/, '$1project:wrong');
   await mustReject(projectPage, /(<section class="physics-ladder"[\s\S]*?<h3>[\s\S]*?<\/span>)[\s\S]*?<\/h3>/, /physics ladder order differs from content/, '$1Wrong layer</h3>');
   await mustReject(projectPage, /(<a class="project-launch" href=")[^"]+/, /stale demo wrapper link/, `$1/projects/${demoProject.id}/demo/`);
-  await mustReject('dist/index.html', /(<a href="https:\/\/[^"]+)\?from=wonderloom/, /direct demo launch differs from content/, '$1?from=other');
+  await mustReject('dist/index.html', /(<a href="https:\/\/[^"]+)\?from=wonderloom/, /home: folds missing/, '$1?from=other');
 
   // A missing hero and optional experiment list are valid; ladder remains intact.
   const sourcePath = local(`src/content/projects/${demoProject.id}.md`);

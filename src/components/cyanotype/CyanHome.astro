@@ -1,124 +1,164 @@
 ---
 import { Image } from 'astro:assets';
 import StitchBoard from './StitchBoard.astro';
+import MeiliFill from './MeiliFill.astro';
 import { home } from '../../data/home';
+import { readerTrails } from '../../data/reader-trails';
 import { media } from '../../data/media';
-import { articleIsHosted, getCatalogue, requireEntry, seriesChapters, seriesIsHosted, sourceTitle, sourceUrl } from '../../lib/content';
+import { getCatalogue, requireEntry } from '../../lib/content';
 import { demoUrl } from '../../lib/demo';
-
 const catalogue = await getCatalogue();
-const lightPath = home.lightPath.map((step) => {
-  const project = step.workId.startsWith('project:')
-    ? requireEntry(catalogue.projectsById, step.workId.slice('project:'.length), `Light path ${step.id}`) : undefined;
-  return {
-    ...step,
-    work: requireEntry(catalogue.worksById, step.workId, `Light path ${step.id}`),
-    demo: project?.data.demo,
-    hosted: step.workId.startsWith('article:') && articleIsHosted(step.workId.slice('article:'.length), catalogue),
-    sources: step.sourceIds.length
-      ? step.sourceIds.filter(id => {
-          const article = catalogue.authorArticles.find(article => article.data.contentSourceId === id) ?? catalogue.articles.find(article => article.data.sourceId === id);
-          return !article || !articleIsHosted(article.id, catalogue);
-        }).map((id) => ({ title: sourceTitle(id, `Light path ${step.id}`), href: sourceUrl(id, `Light path ${step.id}`) }))
-      : (project?.data.links ?? []).map((link) => ({ title: link.label, href: link.url })),
-    medium: media[step.mediaId],
-  };
+const project = (id: string) => requireEntry(catalogue.projectsById, id, 'Home selection');
+const folds = project(home.folds.projectId);
+const eclipse = project('umbrelume');
+if (!folds.data.demo || !eclipse.data.demo) throw new Error('Home: interactive destinations required');
+const trails = home.trails.map(entrance => {
+  const trail = readerTrails.find(trail => trail.id === entrance.id);
+  if (!trail) throw new Error(`Home: unknown reader trail ${entrance.id}`);
+  return { ...entrance, title: trail.title };
 });
-const questions = home.featured.map((id) => {
-  const entry = requireEntry(catalogue.seriesById, id, 'Home series');
-  return { entry, chapters: seriesChapters(entry, catalogue.authorArticles, catalogue.articles).length };
-});
-const foldsProject = requireEntry(catalogue.projectsById, home.folds.projectId, 'Home folds');
-const foldsSeries = requireEntry(catalogue.seriesById, home.folds.seriesId, 'Home folds');
-if (!foldsProject.data.demo) throw new Error('Home folds: exhibition required');
 ---
 <section class="cy-hero site-shell" aria-labelledby="home-title">
   <div class="cy-hero-copy">
     <p class="cy-greeting">{home.introduction}</p>
-    <h1 id="home-title">{home.headline.map((line) => <span>{line}</span>)}</h1>
+    <h1 id="home-title">{home.headline.map(line => <span>{line}</span>)}</h1>
     <p class="cy-opening-intro">{home.description}</p>
-    <a class="cy-coda-link" href="#light-path">从一条光的线索读起</a>
+    <a class="cy-coda-link" href="#folds">从一个好奇的问题开始</a>
   </div>
   <StitchBoard />
 </section>
 
-<section class="cy-thread site-shell" id="light-path" aria-labelledby="light-path-title">
-  <header class="cy-heading">
-    <h2 id="light-path-title">一条光的线索</h2>
-    <p>从冰晶光路与光谱出发，搭出天空，再走进地影。可以读，也可以带着一个问题动手调节。</p>
-  </header>
-  <ol class="cy-stations">
-    {lightPath.map((step, index) => <li class="cy-station">
-      <span class="cy-station-mark" aria-hidden="true"><i></i><span>{index + 1}</span><i></i></span>
-      <h3><a href={step.work.href}>{step.title}</a></h3>
-      <p class="cy-station-text">{step.description}</p>
-      <figure>
-        <a href={step.medium.image.src} aria-label={`查看完整图片：${step.medium.alt}`}><Image src={step.medium.image} alt={step.medium.alt} width={560} loading="lazy" /></a>
-        <figcaption>{step.medium.credit}</figcaption>
-      </figure>
-      <p class="cy-station-links">
-        <a href={step.work.href}>{step.work.kind === '项目' ? '了解项目与实验' : step.hosted ? '读本站全文' : '读本站导读'}</a>
-        {step.demo && <a href={demoUrl(step.demo.url)}>打开在线交互演示</a>}
-      </p>
-      {step.sources.length > 0 && <p class="cy-station-source">出处：{step.sources.map((source, i) => <><a href={source.href}>{source.title}</a>{i < step.sources.length - 1 && '；'}</>)}</p>}
-    </li>)}
-  </ol>
-  <p class="cy-thread-closing">{home.lightPathClosing}</p>
-</section>
-
 <section class="cy-folds site-shell" id="folds" aria-labelledby="folds-title">
-  <header class="cy-heading">
+  <div class="home-folds-copy home-copy">
+    <span id="questions-title" aria-hidden="true"></span>
     <h2 id="folds-title">{home.folds.question}</h2>
     <p>{home.folds.summary}</p>
-  </header>
-  <div class="cy-folds-pair">
-    {home.folds.mediaIds.map(id => {
-      const medium = media[id];
-      return <figure>
-        <a href={medium.image.src} aria-label={`查看完整图片：${medium.alt}`}><Image src={medium.image} alt={medium.alt} width={640} loading="lazy" /></a>
-        <figcaption>{medium.caption}</figcaption>
-      </figure>;
-    })}
+    <nav class="home-links" aria-label="褶皱的入口">
+      <a href={demoUrl(folds.data.demo.url)}>走进褶皱展览</a>
+      <a href={`/writing/${home.folds.seriesId}/`}>读《万物成形 · 褶皱》</a>
+      <a href="/projects/folds/">了解项目与实验</a>
+    </nav>
   </div>
-  <p class="cy-folds-credit">Folds 生长模拟 · 章佳杰。两图为俯视对照，展示比例经过调整。</p>
-  <nav class="cy-station-links" aria-label="褶皱的两个入口">
-    <a href={demoUrl(foldsProject.data.demo.url)}>{foldsProject.data.demo.label}</a>
-    <a href={`/writing/${foldsSeries.id}/`}>读《{foldsSeries.data.title}》</a>
-    <a href={`/projects/${foldsProject.id}/`}>了解项目与实验</a>
+  <div>
+    <div class="cy-folds-pair">
+      {home.folds.mediaIds.map(id => {
+        const medium = media[id];
+        return <figure>
+          <a href={medium.image.src} aria-label={`查看完整图片：${medium.alt}`}><Image src={medium.image} alt={medium.alt} width={640} loading="lazy" /></a>
+          <figcaption>{medium.caption}</figcaption>
+        </figure>;
+      })}
+    </div>
+    <p class="cy-folds-credit">Folds 生长模拟 · 章佳杰。两图为俯视对照，展示比例经过调整。</p>
+  </div>
+</section>
+
+<section class="home-meili site-shell" id="meili" aria-labelledby="meili-title">
+  <header class="home-meili-heading home-copy">
+    <h2 id="meili-title">{home.meili.question}</h2>
+    <p>{home.meili.summary}</p>
+  </header>
+  <MeiliFill />
+  <nav class="home-links" aria-label="从梅里填谷继续">
+    <a href="https://altiora.wonderloom.space/?from=wonderloom">去梅里实验，亲手填谷</a>
+    <a href="/writing/articles/mountains-2/#hidden-valley">读第二篇：澜沧江大峡谷</a>
+    <a href="/writing/mountains/">读《寻找高山》</a>
+    <a href="/projects/altiora/">继续试山墙与站位</a>
   </nav>
 </section>
 
-<section class="cy-questions site-shell" aria-labelledby="questions-title">
-  <header class="cy-heading">
-    <h2 id="questions-title">更多正在追问的事</h2>
-    <p>光是其中的一条路。历法与山川，也各有自己的入口。</p>
-  </header>
-  {questions.map(({ entry, chapters }) => <article class="cy-question">
-    <p class="cy-question-topic">{entry.data.topic}</p>
-    <h3><a href={`/writing/${entry.id}/`}>{entry.data.question}</a></h3>
-    <p class="cy-question-summary">{home.questionSummaries[entry.id] ?? entry.data.summary}</p>
-    <div class="cy-question-meta">
-      {chapters > 1 && <span class="cy-ticks" aria-hidden="true">{Array.from({ length: chapters }, () => <i></i>)}</span>}
-      <span class="cy-question-count">{entry.data.title}，{chapters > 1 ? `已写 ${chapters} 篇` : '单篇探索'}{seriesIsHosted(entry, catalogue) && ' · 本站全文'}</span>
-      <a href={`/writing/${entry.id}/`}>{chapters > 1 ? '进入系列' : '读这篇探索'}</a>
-    </div>
-  </article>)}
+<section class="home-crystal site-shell" id="light-path" aria-labelledby="light-path-title">
+  <figure class="home-figure">
+    <a href={media.crystalPath.image.src} aria-label="查看完整冰晶光路图"><Image src={media.crystalPath.image} alt={media.crystalPath.alt} width={700} loading="lazy" /></a>
+    <figcaption>{media.crystalPath.credit}</figcaption>
+  </figure>
+  <div class="home-copy">
+    <h2 id="light-path-title">{home.crystal.question}</h2>
+    <p>{home.crystal.summary}</p>
+    <nav class="home-links" aria-label="从冰晶光路继续">
+      <a href="/writing/articles/drawing-light/">读《绘光：冰晕模拟的故事》</a>
+      <a href="/projects/lumice/">看看怎样追踪光路</a>
+    </nav>
+  </div>
 </section>
 
-<section class="cy-coda site-shell" aria-labelledby="routes-title">
-  <div class="cy-routes">
-    <h2 id="routes-title">把一个问题，读得更远一点。</h2>
-    {catalogue.homePaths.map((path) => <a href={`/explore/paths/${path.id}/`}>
-      <span class="cy-route-steps" aria-hidden="true">{path.steps.map(() => <i></i>)}</span>
-      <strong>{path.title}</strong>
-      <span>{path.description}</span>
-      <span class="cy-route-count">{path.steps.length} 站</span>
-    </a>)}
-    <a class="cy-coda-link" href="/explore/">在探索里看两条路怎样交织</a>
-  </div>
-  <div class="cy-about">
-    <h2>关于这间小屋</h2>
-    <p>{home.about}</p>
-    <a class="cy-coda-link" href="/about/">关于我与这间小屋</a>
-  </div>
+<div class="home-sky-pair site-shell">
+  <section class="home-calendar home-copy" id="calendar" aria-labelledby="calendar-title">
+    <h2 id="calendar-title">{home.calendar.question}</h2>
+    <p>{home.calendar.summary}</p>
+    <figure class="home-figure">
+      <a href={media.celestial.image.src} aria-label="查看完整天球示意图"><Image src={media.celestial.image} alt={media.celestial.alt} width={500} loading="lazy" /></a>
+      <figcaption>{media.celestial.credit}</figcaption>
+    </figure>
+    <nav class="home-links" aria-label="从日历继续"><a href="/writing/calendar/">从头读《重新发明农历》</a></nav>
+  </section>
+  <section class="home-eclipse home-copy" id="eclipse" aria-labelledby="eclipse-title">
+    <figure class="home-figure">
+      <a href={media.umbrelumeEclipse.image.src} aria-label="查看完整月食模拟图"><Image src={media.umbrelumeEclipse.image} alt={media.umbrelumeEclipse.alt} width={560} loading="lazy" /></a>
+      <figcaption>{media.umbrelumeEclipse.credit}</figcaption>
+    </figure>
+    <h2 id="eclipse-title">{home.eclipse.question}</h2>
+    <p>{home.eclipse.summary}</p>
+    <nav class="home-links" aria-label="从月食继续">
+      <a href={demoUrl(eclipse.data.demo.url)}>把月亮推入地影</a>
+      <a href="/projects/umbrelume/">沿着阳光读下去</a>
+    </nav>
+  </section>
+</div>
+
+<section class="home-trails site-shell" id="trails" aria-labelledby="trails-title">
+  <header class="home-copy"><span id="routes-title" aria-hidden="true"></span><h2 id="trails-title">沿着好奇心，再走远一点。</h2><p>这几件小事，还牵着四条可以慢慢追下去的线索。</p></header>
+  {trails.map(trail => <div class="home-trail" data-home-trail={trail.id}>
+    <h3>{trail.title}</h3>
+    <div>
+      <p>{trail.summary}</p>
+      <a class="home-trail-link" href={trail.href}>{trail.label}</a>
+    </div>
+  </div>)}
+  <nav class="home-links" aria-label="查看全部作品"><a href="/explore/">在探索页接着找</a><a href="/writing/">去书架读文章</a><a href="/projects/">看看所有项目</a></nav>
 </section>
+
+<section class="home-about site-shell" aria-labelledby="about-title">
+  <h2 id="about-title">也说说我自己。</h2>
+  <div><p>{home.about}</p><a class="cy-coda-link" href="/about/">认识我与这间小屋</a></div>
+</section>
+
+<style>
+  .home-copy h2, .home-about h2 { font: 600 var(--type-home-section)/var(--leading-content-section) var(--cy-song); text-wrap: balance; }
+  .home-copy > p, .home-about p { margin-top: 20px; font: var(--type-body)/var(--leading-story) var(--cy-song); }
+  .home-links { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px 22px; margin-top: 22px; font: var(--type-ui)/var(--leading-ui) var(--cy-sans); }
+  .home-links a, .home-trail-link { color: var(--cy-prussian-ink); text-underline-offset: .32em; text-decoration-color: var(--cy-line); }
+  .home-links a:hover, .home-trail-link:hover { color: var(--cy-vermilion); }
+  .cy-folds { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.5fr); align-items: center; gap: 48px; }
+  .home-meili, .home-crystal, .home-sky-pair, .home-trails, .home-about { margin-top: var(--cy-space); }
+  .home-meili-heading { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 40px; align-items: center; margin-bottom: 30px; }
+  .home-meili-heading > p { margin-top: 0; }
+  .home-crystal { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 64px; align-items: center; }
+  .home-figure { margin: 0; min-width: 0; }
+  .home-figure a, .home-figure img { display: block; width: 100%; }
+  .home-figure img { height: auto; object-fit: contain; }
+  .home-figure figcaption { margin-top: 10px; color: var(--cy-muted); font: var(--type-caption)/var(--leading-caption) var(--cy-sans); }
+  .home-sky-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 80px; }
+  .home-calendar .home-figure { max-width: 380px; margin: 28px auto 0; }
+  .home-eclipse .home-figure { max-width: 430px; margin: 0 auto 36px; }
+  .home-trails > header { margin-bottom: 32px; }
+  .home-trail { display: grid; grid-template-columns: minmax(0, .3fr) minmax(0, 1fr); gap: 20px 56px; padding: 24px 0; }
+  .home-trail h3 { font: 600 var(--type-question-heading)/var(--leading-item) var(--cy-song); }
+  .home-trail p { font: var(--type-story)/var(--leading-story) var(--cy-song); }
+  .home-trail-link { display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; padding-block: 6px; font: var(--type-ui)/var(--leading-ui) var(--cy-sans); }
+  .home-about { display: grid; grid-template-columns: minmax(0, .7fr) minmax(0, 1fr); gap: 48px; }
+  .home-about p { margin-top: 0; }
+  @media (max-width: 900px) {
+    .cy-folds, .home-meili-heading, .home-crystal { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+    .home-folds-copy { max-width: 36em; }
+    .home-crystal .home-figure { grid-row: 2; max-width: 640px; }
+    .home-sky-pair { gap: 40px; }
+  }
+  @media (max-width: 600px) {
+    .home-sky-pair, .home-about { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+    .home-eclipse { margin-top: 48px; }
+    .home-eclipse .home-figure { max-width: 280px; }
+    .home-trail { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    .home-calendar .home-figure { max-width: 280px; }
+  }
+</style>

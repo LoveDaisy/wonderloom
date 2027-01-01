@@ -96,8 +96,6 @@ test('legacy PNG assets and embedded raster declare their actual encoding', asyn
   const embedded = svg.match(/href="data:image\/([^;]+);base64,([^"]+)"/);
   assert.equal(embedded?.[1], 'png');
   assert.equal(imageSize(Buffer.from(embedded[2], 'base64')).type, 'png');
-  const home = await read('src/components/cyanotype/CyanHome.astro');
-  assert(home.includes('seriesIsHosted(entry, catalogue)'));
   assert((await read('src/data/media.ts')).includes('../assets/ice-crystal-ray-path.png'));
 });
 

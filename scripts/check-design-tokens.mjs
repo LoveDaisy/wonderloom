@@ -34,9 +34,9 @@ for (const [prefix, roles] of [
     'source', 'tiny', 'context', 'story', 'summary', 'lead', 'relationship', 'small-heading', 'step-heading',
     'panel-heading', 'subsection', 'wordmark', 'step-number', 'step-number-mobile', 'station-number',
     'chapter-heading', 'list-heading', 'closing-heading', 'question-heading', 'coda-heading',
-    'project-subtitle', 'content-section', 'home-section', 'home-title-mobile', 'hero-title',
-    'article-title', 'explore-title', 'content-title-mobile', 'content-title', 'project-title-mobile',
-    'project-title', 'section', 'entry', 'reading', 'math', 'body', 'ui', 'caption', 'note', 'brand', 'seal', 'seal-mobile',
+    'content-section', 'home-section', 'home-title-mobile', 'hero-title',
+    'article-title', 'explore-title', 'content-title-mobile', 'content-title',
+    'section', 'entry', 'reading', 'math', 'body', 'ui', 'caption', 'note', 'brand', 'seal', 'seal-mobile',
   ]],
   ['leading', [
     'mark', 'wordmark', 'step-number', 'brand', 'content-title', 'explore-title', 'hero-title',

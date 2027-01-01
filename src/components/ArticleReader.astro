@@ -1,0 +1,32 @@
+---
+import '../styles/article-reader.css';
+---
+<dialog class="article-image-reader" aria-labelledby="article-image-reader-title">
+  <header>
+    <h2 id="article-image-reader-title">放大读图</h2>
+    <button type="button" data-reader-close autofocus>关闭，回到正文</button>
+    <div class="article-reader-actions">
+      <button type="button" data-reader-fit>适合宽度</button>
+      <button type="button" data-reader-zoom-out aria-label="缩小图像">−</button>
+      <button type="button" data-reader-zoom-in aria-label="放大图像">＋</button>
+      <output data-reader-scale aria-live="polite"></output>
+    </div>
+    <div data-reader-paper></div>
+  </header>
+  <div class="article-reader-viewport" tabindex="0" role="region" aria-label="图像，可滚动查看"></div>
+  <footer class="article-reader-notes">
+    <details class="article-reader-information" name="article-reader-information">
+      <summary>图注、来源与说明</summary>
+      <div class="article-reader-notes-content" tabindex="0" role="region" aria-label="完整图注与操作说明，可滚动查看">
+        <div class="article-reader-caption"></div>
+        <div data-reader-paper-guidance></div>
+        <p>放大后可横向、纵向滑动，或用方向键滚动读图；“适合宽度”回到全图宽度。按 Esc 或关闭后回到正文刚才的位置。</p>
+      </div>
+    </details>
+    <a data-reader-original>查看原图</a>
+  </footer>
+</dialog>
+<script>
+  import { initArticleReader } from '../scripts/article-reader';
+  initArticleReader();
+</script>

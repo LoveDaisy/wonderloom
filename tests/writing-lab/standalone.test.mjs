@@ -57,8 +57,9 @@ test('standalone declarations and primary source fail closed, clearing stale out
 test('registered writing-notes requires every published directors-cut and clears stale snapshots on missing admission', async () => {
   const root = await mkdtemp(join(tmpdir(), 'wonderloom-required-manuscript-'));
   try {
-    // Exercise the real allowlist; all prose and Git histories are synthetic.
-    const source = manuscriptSources.find(source => source.id === 'writing-notes');
+    // Exercise the real admission allowlist with synthetic prose/Git histories.
+    // Image-bound editorial tools have their own real-byte publication tests.
+    const source = { ...manuscriptSources.find(source => source.id === 'writing-notes'), readerArticles: undefined };
     const directory = join(root, 'writing-notes'), haloDir = join(root, 'halo'), outputRoot = join(root, 'site');
     const haloSha = await createSource(haloDir, halo, [{}]);
     await createSource(directory, source, [{ status: 'draft' }]);

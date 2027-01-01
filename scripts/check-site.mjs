@@ -5,9 +5,9 @@ import { fileURLToPath } from 'node:url';
 import matter from 'gray-matter';
 import ts from 'typescript';
 import { readingPaths, relations, topics } from '../src/data/content-network.ts';
-import { home } from '../src/data/home.ts';
+import { readerTrails } from '../src/data/reader-trails.ts';
 import { projectOrder } from '../src/data/projects.ts';
-import { writingGroups } from '../src/data/writing.ts';
+import { writingGroups, writingSeriesOrder } from '../src/data/writing.ts';
 import { sourceById, withChapterSources } from '../src/data/content-sources.ts';
 import { compareChapters } from '../src/data/article-identities.ts';
 import { parseMarkdown } from './lib/writing-lab/convert.mjs';
@@ -15,6 +15,7 @@ import { visit } from 'unist-util-visit';
 import katex from 'katex';
 import { checkReadingImageTag } from '../src/lib/reading-images.mjs';
 import { mathOptions } from './lib/writing-lab/math-options.mjs';
+import { verifyHomeMarkup, verifyHomeAssets, verifyHomeDestinations } from './lib/check-home.mjs';
 
 // Read the independent build output against its source declarations. Editorial
 // text, catalogue membership and image bytes are not frozen engineering contracts.
@@ -138,6 +139,9 @@ for (const file of pages) {
   }
   // srcset candidates are assets too, not merely the fallback src.
   const targets = [...html.matchAll(/\b(?:href|src)="([^"]*)"/g)].map(([, value]) => decode(value));
+  const sharing = html.match(/<meta property="og:image" content="([^"]+)"/);
+  assert(sharing, `${name}: sharing image missing`);
+  targets.push(decode(sharing[1]));
   for (const [, srcset] of html.matchAll(/\bsrcset="([^"]*)"/g)) targets.push(...decode(srcset).split(',').map(candidate => candidate.trim().split(/\s+/)[0]));
   for (const href of targets) {
     assert(href && href !== '#', `${name}: empty or placeholder link`);
@@ -183,29 +187,13 @@ for (const path of readingPaths) {
 }
 
 const homepage = await page('/');
-const stations = [...homepage.matchAll(/<li class="cy-station">([\s\S]*?)<\/li>/g)];
-assert.equal(stations.length, home.lightPath.length, 'home: light path station coverage changed');
-for (const [index, step] of home.lightPath.entries()) {
-  assert(links(stations[index][1]).includes(workUrl(step.workId)), `home: station ${step.id} missing ${step.workId}`);
-  const row = stations[index][1];
-  const article = step.workId.startsWith('article:') ? guides.find(guide => `article:${guide.id}` === step.workId) : undefined;
-  const author = step.workId.startsWith('article:') ? authorsById.get(step.workId.slice('article:'.length)) : undefined;
-  const hosted = !!author || article?.data.fullText;
-  if (article || author) {
-    const actions = row.match(/<p class="cy-station-links">[\s\S]*?<\/p>/)?.[0] ?? '';
-    assert(htmlText(actions).includes(hosted ? '读本站全文' : '读本站导读'), `home: station ${step.id} reading action differs from availability`);
-  }
-  const expectedSources = step.sourceIds.length ? step.sourceIds.filter(id => {
-    const guide = guides.find(guide => guide.data.sourceId === id);
-    if (authors.some(author => author.contentSourceId === id)) return false;
-    return !guide || !(guide.data.fullText || authorsById.has(guide.id));
-  }).map(id => sources.get(id).url) : (projects.find(project => `project:${project.id}` === step.workId)?.data.links ?? []).map(link => link.url);
-  const sourceLine = row.match(/<p class="cy-station-source">[\s\S]*?<\/p>/)?.[0] ?? '';
-  assert.deepEqual(links(sourceLine), expectedSources, `home: station ${step.id} sources differ from availability`);
-  const demo = projects.find(project => `project:${project.id}` === step.workId)?.data.demo;
-  if (demo) assert.deepEqual(links(stations[index][1]).filter(href => new URL(href, productionOrigin).origin === new URL(demo.url).origin && new URL(href, productionOrigin).pathname === new URL(demo.url).pathname), [launchTarget(demo)], `home: station ${step.id} direct demo launch differs from content`);
-}
+verifyHomeMarkup(homepage);
+await verifyHomeAssets(root);
 const explore = await page('/explore/');
+for (const trail of readerTrails) {
+  const row = explore.match(new RegExp(`<article class="reader-trail" id="trail-${trail.id}"[\\s\\S]*?<\\/article>`))?.[0] ?? '';
+  assert.deepEqual(links(row), trail.entries.map(item => workUrl(item.workId)), `explore: ${trail.id} entrances differ`);
+}
 const workColumns = [...explore.matchAll(/<ol class="cx-column[^"]*">([\s\S]*?)<\/ol>/g)];
 assert.equal(workColumns.length, readingPaths.length, 'explore: each reading path needs a visible column');
 for (const [index, path] of readingPaths.entries()) {
@@ -252,10 +240,11 @@ for (const entry of projects) {
     assert(actions.includes('class="project-launch"'), `${id}: homepage needs a primary action`);
   }
   if (data.demo) assert(links(row).includes(launchTarget(data.demo)), `${id}: project index direct demo missing`);
-  assert.equal(htmlText(html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/)?.[1] ?? ''), data.title, `${id}: project heading missing`);
+  assert.equal(htmlText(html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/)?.[1] ?? ''), data.subtitle, `${id}: project heading missing`);
   for (const anchor of ['project-overview', 'project-resources']) assert(html.includes(`id="${anchor}"`), `${id}: former fragment target ${anchor} missing`);
   const resources = html.match(/<aside class="loom-project-resources"[\s\S]*?<\/aside>/)?.[0] ?? '';
-  const expectedResources = [...data.links.map(link => link.url), ...(data.relatedSeries ?? []).map(ref => `/writing/${typeof ref === 'string' ? ref : ref.id}/`)];
+  const contextualSeriesId = id === 'altiora' ? 'mountains' : id === 'folds' ? 'folds' : undefined;
+  const expectedResources = [...data.links.map(link => link.url), ...(data.relatedSeries ?? []).map(ref => typeof ref === 'string' ? ref : ref.id).filter(series => series !== contextualSeriesId).map(series => `/writing/${series}/`)];
   assert.deepEqual(links(resources), expectedResources, `${id}: project resources differ from content`);
   assertFigures(html, [...(data.media ? [data.media] : []), ...(data.ladder ?? []).map(step => step.media)], `${id}: project`);
   const ladder = html.match(/<section class="physics-ladder"[\s\S]*?<\/section>/)?.[0] ?? '';
@@ -263,12 +252,12 @@ for (const entry of projects) {
   const context = html.match(/<nav class="work-context"[\s\S]*?<\/nav>/)?.[0] ?? '';
   const contextTargets = [...topics.filter(topic => topic.workIds.includes(`project:${id}`)).map(topic => `/explore/topics/${topic.id}/`), ...readingPaths.filter(path => path.steps.some(step => step.workId === `project:${id}`) || path.companion?.workId === `project:${id}`).map(path => `/explore/paths/${path.id}/`)];
   assert.deepEqual(links(context).sort(), contextTargets.sort(), `${id}: work context differs from network`);
-  assertRelations(html, `project:${id}`);
+  assertRelations(html, `project:${id}`, new Set(contextualSeriesId ? [`series:${contextualSeriesId}`] : []));
   if (!data.demo) continue;
   assert(!/<iframe\b/.test(html), `${id}: demo must launch directly, not in an iframe`);
   const actions = html.match(/<nav class="project-actions"[\s\S]*?<\/nav>/)?.[0] ?? '';
   const source = data.links.find(link => new URL(link.url, productionOrigin).hostname === 'github.com');
-  assert.deepEqual(links(actions), [...(data.homepage ? [data.homepage.url] : []), launchTarget(data.demo), ...(source ? [source.url] : [])], `${id}: primary direct demo/source actions differ from content`);
+  assert.deepEqual(links(actions), [...(data.homepage ? [data.homepage.url] : []), launchTarget(data.demo), ...(data.relatedSeries ?? []).map(ref => `/writing/${typeof ref === 'string' ? ref : ref.id}/`), ...(source ? ['#project-resources'] : [])], `${id}: primary direct demo/reading actions differ from content`);
   assert(actions.includes('class="project-launch"'), `${id}: demo needs a primary launch action`);
   const experiments = html.match(/<section class="project-experiments"[\s\S]*?<\/section>/)?.[0] ?? '';
   assert.deepEqual(links(experiments), (data.demo.experiments ?? []).map(experiment => launchTarget(data.demo, experiment.params)), `${id}: experiment deep links differ from content`);
@@ -358,23 +347,19 @@ function assertSeriesState(row, entry, chapters, context) {
 for (const entry of series) {
   const html = await page(workUrl(`series:${entry.id}`));
   const chapters = chaptersFor(entry);
-  assertFigures(html, [entry.data.media], `${entry.id}: series`);
+  assertFigures(html, [entry.data.overviewMedia ?? entry.data.media], `${entry.id}: series`);
   const directory = section(html, 'chapters');
   assert(directory.includes('id="chapters-title"'), `${entry.id}: chapter heading missing`);
   assert.equal(htmlText(directory.match(/<p class="loom-chapter-count">([\s\S]*?)<\/p>/)?.[1] ?? ''), `${chapters.length} 篇文章`, `${entry.id}: chapter count differs from source`);
   const list = directory.match(/<ol class="loom-thread-list">([\s\S]*?)<\/ol>/)?.[1] ?? '';
-  assert.deepEqual(links(list), chapters.map(chapter => chapter.href), `${entry.id}: chapter coverage/order differs from source`);
+  assert.deepEqual(links(list.replace(/<a class="chapter-jump"[\s\S]*?<\/a>/g, '')), chapters.map(chapter => chapter.href), `${entry.id}: chapter coverage/order differs from source`);
   const labels = [...list.matchAll(/<span class="loom-thread-number">([\s\S]*?)<\/span>/g)].map(([, label]) => htmlText(label));
   assert.deepEqual(labels, chapters.map(({ label }) => `第 ${label} 篇${label.includes('.') ? ' · 番外' : ''}`), `${entry.id}: chapter/supplement labels differ from source`);
-  for (const [index, id] of home.reading.entries()) {
+  for (const [index, id] of writingSeriesOrder.entries()) {
     if (id !== entry.id) continue;
     const rows = [...writing.matchAll(/<article class="loom-series-row">[\s\S]*?<\/article>/g)];
     assert(links(rows[index]?.[0] ?? '').includes(workUrl(`series:${id}`)), `${id}: writing index series entry missing`);
     assertSeriesState(rows[index]?.[0] ?? '', entry, chapters, `${id}: writing index`);
-  }
-  if (home.featured.includes(entry.id)) {
-    const row = [...homepage.matchAll(/<article class="cy-question">[\s\S]*?<\/article>/g)].find(([html]) => links(html).includes(workUrl(`series:${entry.id}`)))?.[0] ?? '';
-    assertSeriesState(row, entry, chapters, `${entry.id}: home`);
   }
   const chapterIds = new Set(chapters.filter(({ href }) => href.startsWith('/writing/articles/')).map(({ href }) => `article:${href.split('/').at(-2)}`));
   assertRelations(html, `series:${entry.id}`, chapterIds);
@@ -397,12 +382,12 @@ for (const id of new Set([...guides.map(guide => guide.id), ...authors.map(autho
     if (siteFull || author?.revised) {
       const document = matter(await readFile(join(project, author ? 'src/generated/writing-lab/articles' : 'src/content/articles', `${id}.md`), 'utf8'));
       assert(prose.length > document.content.length / 2, `${id}: full article truncated`);
-      assert.equal((prose.match(/<figure>/g) ?? []).length, (document.content.match(/<figure>/g) ?? []).length, `${id}: article figure lost`);
+      assert.equal((prose.match(/<figure\b[^>]*>/g) ?? []).length, (document.content.match(/<figure\b[^>]*>/g) ?? []).length, `${id}: article figure lost`);
       if (author?.revised) {
         const captions = text => [...text.matchAll(/<figcaption>([\s\S]*?)<\/figcaption>/g)].map(([, caption]) => caption.trim());
         assert.deepEqual(captions(prose), captions(document.content), `${id}: rich figure caption changed`);
-        for (const [figure] of prose.matchAll(/<figure>[\s\S]*?<\/figure>/g)) {
-          const linked = figure.match(/<figure><a href="([^"]+)"><img src="([^"]+)"/);
+        for (const [figure] of prose.matchAll(/<figure\b[^>]*>[\s\S]*?<\/figure>/g)) {
+          const linked = figure.match(/<a href="([^"]+)"><img src="([^"]+)"/);
           assert(linked, `${id}: figure image must link to full size`);
           if (author) assert.equal(linked[1], author.resources.find(resource => resource.display === linked[2])?.original, `${id}: figure original differs from author resource`);
         }
@@ -473,4 +458,6 @@ for (const id of new Set([...guides.map(guide => guide.id), ...authors.map(autho
   if (relationId === `article:${id}`) assertArticleLoom(html, relationId);
   else assert(!section(html, 'related-works').includes('data-article-loom'), `${id}: borrowed series relations must not be plotted as article edges`);
 }
+// Run additive homepage compatibility checks after established page diagnostics.
+await verifyHomeDestinations(root);
 console.log(`Checked ${pages.length} pages and ${checked} local links/assets; data-driven catalogue, ${authors.length} author chapters, source boundaries and demos passed.`);

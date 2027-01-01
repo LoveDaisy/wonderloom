@@ -2,6 +2,7 @@ import type { ImageMetadata } from 'astro';
 
 import celestial from '../assets/celestial-sphere.png';
 import mountains from '../assets/mountain-view.png';
+import meili from '../../public/home/meili-0.webp';
 import pyramids from '../assets/pyramid-halos.png';
 import spectrum from '../assets/spectrum-blackbody-colours.jpg';
 import cameraResponse from '../assets/camera-corrected-response.jpg';
@@ -23,9 +24,18 @@ import foldsBrain from '../assets/folds-brain-top.webp';
 export type ResearchMedium = {
   alt: string; caption: string; credit: string;
   creditUrl?: string; license?: string; licenseUrl?: string;
+  sourceLinks?: readonly { label: string; url: string }[];
 } & ({ image: ImageMetadata } | { articleId: string; asset: string });
 
 export const media = {
+  meili: {
+    image: meili,
+    alt: '飞来寺附近固定眼位的梅里原貌网格山景，近坡在前，雪峰在后。',
+    caption: '去实验中填起眼前的峡谷。Altiora 原貌取样，固定机位；雪、雾与光照为示意。',
+    credit: '章佳杰 · Altiora；Copernicus GLO-30 数据署名与许可',
+    creditUrl: '/home/meili-notice.txt',
+    license: '取样条件', licenseUrl: '/home/meili-source.json',
+  },
   darjeeling: {
     articleId: 'mountains-1', asset: 'darjeeling-hills.jpg',
     alt: '从大吉岭圣保罗学校远望城镇和干城章嘉峰，近处是校舍与山坡上的屋舍。',
@@ -45,6 +55,16 @@ export const media = {
     alt: '大脑模型的俯视图，沟在两个半球上各自蜿蜒。',
     caption: '大脑 · 生长模拟',
     credit: 'Folds 生长模拟 · 章佳杰',
+  },
+  foldsCageCompare: {
+    articleId: 'folds-1', asset: 'walnut-cage-compare.webp',
+    alt: '左：无壳、无隔板的子叶向外铺展；右：有壳、有隔板的子叶遇壁折回。',
+    caption: '左：无壳、无隔板，子叶向外铺展。右：有壳、有隔板，子叶遇壁折回。这是生长模拟。两组采用相同的指定生长规则，但形变会改变拥挤反馈，两组最终增长量并不相同。',
+    credit: 'Folds 生长模拟 · 章佳杰',
+    sourceLinks: [
+      { label: '来源与版本', url: 'https://github.com/LoveDaisy/folds/blob/18280d9f057e239450b12b1c0c62951f952b0680/web/story/media/stage2/walnut-cage-compare.webp' },
+      { label: '展览对照原图', url: 'https://folds.wonderloom.space/web/story/media/stage2/walnut-cage-compare.webp' },
+    ],
   },
   celestial: {
     image: celestial,

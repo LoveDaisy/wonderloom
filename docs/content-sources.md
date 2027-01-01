@@ -122,3 +122,29 @@
 | `src/assets/folds-brain-top.webp` | `img/brain-top.webp` | `67c947426706d1de554b406e32ba74d68cd3d354c2fb9bab72e02112f27c6415` |
 
 [Folds 作品仓](https://github.com/LoveDaisy/folds)与其 Pages 由独立任务交付；项目导览依据授权的展览/玩具地址和只读作品文件，不将本地存在冒充公网已上线。后续公开与反链验收由 Owner 整合，具体边界见[褶皱接入说明](folds-publication.md)。
+
+## 首页梅里填谷取样（2027-01-01）
+
+`public/home/meili-{0,50,100}.webp` 来自 [Altiora 固定版本 87ba11d](https://github.com/LoveDaisy/Altiora/tree/87ba11d9774e523d14a84909efac552da90d3b11) 的 `overall` 整体填谷模式，调用原实验 `setFill(0/50/100)`，完整读取1200×500的WebGL画布。同机位、投影、光照、阴影、雪与雾；未取屏幕上的按钮、标签或其他页面区域。无损WebP与原始PNG统一为RGBA后逐像素一致，未裁切、滤色、插值或合成。三帧相机矩阵完全相同；原貌与目标的前263行像素完全相同，近坡范围有204967个像素发生改变。这是渲染画面对照，不是地形算法或感知研究的新验证。
+
+固定输入为 `public/data/meili.json` / `meili.u16`，地形SHA-256 `abcca8fe160cc0fa4bb6455fc8187c873dc433c047b96c76d8a0031637d467fe`。Copernicus GLO-30约60米抽稀、米取整的DSM；眼位28.44121°N / 98.87596°E、眼高3434.8米、朝向269.08°、俯仰+2°、垂直视场38°、画幅2.4:1、球半径6371008.8米、无折射。只把指定区域低于观察点地面的网格抬高，100%使用曲率网格变形，过渡带不强制填平；不冒充文章的同高平地比较。50%表示顶点变形一半，不是填方体积一半。首页只切换这三帧，完整实验继续在Altiora求解。
+
+| 文件 | bytes | SHA-256 |
+| --- | --- | --- |
+| `meili-0.webp` | 160798 | `2e41f4af04875863a18080e31c143bfec89982979344492a418d512b48903e14` |
+| `meili-50.webp` | 130118 | `ab0f8ea10d5ea82bce9b234ebb1adf5c94d1b78cacbb42f7e7f280faae3763a0` |
+| `meili-100.webp` | 105346 | `ba49f3ed426a218270c4639aca3cbaca8da9628e864cd71009777679ceca5ec2` |
+
+渲染作者章佳杰，底层数据沿用 [Altiora逐类来源与许可](https://github.com/LoveDaisy/Altiora/blob/87ba11d9774e523d14a84909efac552da90d3b11/THIRD_PARTY_NOTICES.md) 的Copernicus DEM条件，不套用软件MIT。`public/home/meili-notice.txt` 随图保留完整来源、改编、免责和不暗示背书声明，页面可展开查看；`meili-source.json` 保留相机、原始PNG指纹与编码后指纹。原始截图、执行脚本和浏览器记录留在本次外部台账。独立检查对固定取样身份做哈希核验，不能仅改素材与manifest一起让检查通过。
+
+核桃/脑继续使用既有作者模拟原件；冰晶、天球、月食也只复用已核验完整资产及原图入口，本次未新增第三方照片，未改作者正文或任何原有科学图。
+
+## 褶皱导读有壳与无壳对照（2027-01-01）
+
+`/writing/folds/` 在「若把壳拿掉」的问题后展示完整对照，替代原先段末的单枚核桃图。系列 `overviewMedia: foldsCageCompare` 显式选择导读图；`media: foldsWalnut` 继续作分享图。未声明 overviewMedia 的其他系列仍沿用 media；首页、项目题图和作者正文均不变。图后读、玩入口独立编排于系列的 afterFigureLinks，正文不包含样式类名。
+
+- 直接复用 `folds-1` 已同步的 `img/walnut-cage-compare.webp`，不增加第二份媒体或正文。原件 2200×960、243888 字节，SHA-256：`6e1485122018bd7752d1f31db520bf98ca8f88f47d56b96f9fe3b26c1d3c4c1a`。来源路径由 `src/data/media.ts` 解析至唯一作者稿资源，沿用既有完整原图与阅读图变体机制；点击图片可打开本站完整原件。
+- 署名为章佳杰的 Folds 生长模拟；图注另有[展览对照原图](https://folds.wonderloom.space/web/story/media/stage2/walnut-cage-compare.webp)和[公开固定版本](https://github.com/LoveDaisy/folds/blob/18280d9f057e239450b12b1c0c62951f952b0680/web/story/media/stage2/walnut-cage-compare.webp)。公开提交、本地当前展览及固定作者稿三者原图字节一致。未裁切、改色或重算。
+- 中文条件依据当前只读展览 `b64bf2a9eed3d746133c97b76849fa568b323de0` 的第二幕图注核实：左无壳、无隔板；右有壳、有隔板。指定生长规则相同，但形变改变拥挤反馈，两组最终增长量不同；不声称相同最终增长量。此图呈现模型，不等同自然核桃的定量复现。该本地提交尚未公开，因此只作核验记录，不写成可访问的来源链接。
+- `https://folds.wonderloom.space/web/story/?from=wonderloom#cage` 到第二幕核桃场景的开头，对照在这一幕中，链接不冒称精确图锚点。从头三幕展览仍不带 #cage，两个玩具保留 `?from=wonderloom#canvas`。当前本地展览真实导出及公开版均核验这些入口。
+- `tests/site/folds-comparison.test.mjs` 独立检查构建 HTML 的相邻顺序、原件身份、实际展示图与完整原图的像素对应、双侧中文与科学条件、来源/原图/第二幕/从头展览/玩具地址；内存负例验证单图替换、缺侧、错链接和替换字节会失败。本次未推送或部署；命令、前后截图和操作记录在本 Goal 本地台账。

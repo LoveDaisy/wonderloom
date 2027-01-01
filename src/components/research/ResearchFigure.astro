@@ -1,21 +1,16 @@
 ---
 import { readingImageAttributes } from '../../lib/reading-images.mjs';
-import { getCatalogue } from '../../lib/content';
+import { researchMedium } from '../../lib/research-media';
 import { Image } from 'astro:assets';
-import { media, type MediaId, type ResearchMedium } from '../../data/media';
+import type { MediaId } from '../../data/media';
 interface Props { id: MediaId; eager?: boolean; caption?: string; }
 const { id, eager = false, caption } = Astro.props;
-const item = media[id] as ResearchMedium;
-// Resolve generated originals through the same author catalogue as the article.
-const matches = 'articleId' in item ? (await getCatalogue()).authorArticlesById.get(item.articleId)?.data.resources.filter(resource => resource.sourcePath.endsWith('/' + item.asset)) : undefined;
-if ('articleId' in item && matches?.length !== 1) throw new Error(`Missing or ambiguous generated figure: ${id}`);
-const generated = matches?.[0];
-const original = 'image' in item ? item.image.src : generated!.original;
+const { item, generated, original } = await researchMedium(id);
 ---
 <figure class:list={['research-figure', `figure-${id}`]}>
   <a class="figure-image" href={original} aria-label={`查看完整图像：${item.alt}`}>
     {'image' in item ? <Image src={item.image} alt={item.alt} width={1200} loading={eager ? 'eager' : 'lazy'} /> : <img {...readingImageAttributes(generated!, { eager })} alt={item.alt} width={generated!.width} height={generated!.height} loading={eager ? 'eager' : 'lazy'} />}
     查看图像 ↗
   </a>
-  <figcaption><span>{caption ?? item.caption}</span><small>{item.creditUrl ? <><a href={item.creditUrl}>{item.credit}</a> · <a href={item.licenseUrl}>{item.license}</a></> : item.credit}</small></figcaption>
+  <figcaption><span>{caption ?? item.caption}</span><small>{item.creditUrl ? <><a href={item.creditUrl}>{item.credit}</a> · <a href={item.licenseUrl}>{item.license}</a></> : item.credit}{item.sourceLinks?.map((link) => <> · <a href={link.url}>{link.label}</a></>)}</small></figcaption>
 </figure>

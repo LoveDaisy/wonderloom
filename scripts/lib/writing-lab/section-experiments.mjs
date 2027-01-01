@@ -17,8 +17,10 @@ export function insertSectionExperiments(markdown, sections = []) {
       if (url.protocol !== 'https:' || url.username || url.password || !link.label.trim()) throw new Error('Experiment requires an HTTPS public link and label');
       return `<li><a href="${escapeHtml(link.url)}">${escapeHtml(link.label)}</a></li>`;
     }).join('');
+    if (section.kind !== undefined && section.kind !== 'methods') throw new Error('Invalid experiment kind');
+    const title = section.kind === 'methods' ? '比较前，先看方法与条件' : '到实验里试一试';
     const position = headings[headings.indexOf(matches[0]) + 1]?.position.start.offset ?? markdown.length;
-    return { start: position, end: position, value: `\n\n<aside class="article-site-note" aria-label="交互实验"><p><strong>到实验里试一试</strong></p><p>${escapeHtml(section.conditions)}</p><ul>${links}</ul></aside>\n\n` };
+    return { start: position, end: position, value: `\n\n<aside class="article-site-note" aria-label="${section.kind === 'methods' ? '方法与条件' : '交互实验'}"><p><strong>${title}</strong></p><p>${escapeHtml(section.conditions)}</p><ul>${links}</ul></aside>\n\n` };
   });
   return applyEdits(markdown, edits);
 }
