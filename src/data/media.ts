@@ -2,6 +2,7 @@ import type { ImageMetadata } from 'astro';
 
 import celestial from '../assets/celestial-sphere.png';
 import mountains from '../assets/mountain-view.png';
+import meili from '../../public/home/meili-0.webp';
 import pyramids from '../assets/pyramid-halos.png';
 import spectrum from '../assets/spectrum-blackbody-colours.jpg';
 import cameraResponse from '../assets/camera-corrected-response.jpg';
@@ -26,6 +27,14 @@ export type ResearchMedium = {
 } & ({ image: ImageMetadata } | { articleId: string; asset: string });
 
 export const media = {
+  meili: {
+    image: meili,
+    alt: '飞来寺附近固定眼位的梅里原貌网格山景，近坡在前，雪峰在后。',
+    caption: '去实验中填起眼前的峡谷。Altiora 原貌取样，固定机位；雪、雾与光照为示意。',
+    credit: '章佳杰 · Altiora；Copernicus GLO-30 数据署名与许可',
+    creditUrl: '/home/meili-notice.txt',
+    license: '取样条件', licenseUrl: '/home/meili-source.json',
+  },
   darjeeling: {
     articleId: 'mountains-1', asset: 'darjeeling-hills.jpg',
     alt: '从大吉岭圣保罗学校远望城镇和干城章嘉峰，近处是校舍与山坡上的屋舍。',

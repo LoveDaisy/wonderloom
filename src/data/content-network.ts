@@ -7,6 +7,11 @@ export type Relation = { from: WorkId; to: WorkId; explanation: string };
 
 export const topics: Topic[] = [
   {
+    id: 'time', title: '时间',
+    description: '从日影、日月的周期与地面观测出发，重新发明一套历法。',
+    workIds: ['series:calendar', 'article:measure-latitude'],
+  },
+  {
     id: 'mountains', title: '山川',
     description: '一堵山墙为什么让人觉得巍峨？从高差、峡谷和站位，走到家门口的雪山。',
     workIds: ['series:mountains', 'project:altiora', 'article:mountains-1', 'article:mountains-2', 'article:mountains-3', 'article:mountains-4'],

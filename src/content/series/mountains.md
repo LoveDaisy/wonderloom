@@ -1,6 +1,6 @@
 ---
 title: 寻找高山
-question: 海拔最高的山，就是看起来最巍峨的山吗？
+question: 如果让计算机寻找全世界最巍峨的山，它会找到哪里？
 summary: 从山尖露出的一点白，到家门口的一堵雪墙。沿着四个问题，把山峰、峡谷和看山的人放回同一幅画面。
 topic: 山川
 media: darjeeling
@@ -13,9 +13,7 @@ historicalNote:
 ---
 从大吉岭的学校望出去，屋舍在近处，几层山隐在蓝色里，雪山浮在远处。我们说一座山「巍峨」时，究竟在看什么？
 
-- [贡嘎高差六千多米，为什么只露出一点山尖？](/writing/articles/mountains-1/#gongga-window)
-- [把澜沧江大峡谷填平，梅里雪山会矮多少？](/writing/articles/mountains-2/#hidden-valley)
-- [如果推开家门就是一堵雪墙，人们住在哪里？](/writing/articles/mountains-3/)
-- [拍雪山的时候，为什么我越来越舍不得把山脚下的房子裁掉了？](/writing/articles/mountains-4/)
 
-想亲手改变地形和站位，可以从 [Altiora 山川实验](/projects/altiora/)进入梅里、贡嘎与南迦巴瓦。文章里的计算各有条件，实验页的方法说明会告诉你换了哪些条件。
+计算机需要一个能算的判据。先试高差，再问看得见多少、山墙有多宽，最后回到看山的人。四篇各问一件事；下面可以从篇首读，也可以跳到正在好奇的地方。
+
+想先动手，可以[在梅里填起峡谷](https://altiora.wonderloom.space/)、[改变山墙](https://altiora.wonderloom.space/?mode=wall)，或[去贡嘎挪动站位](https://altiora.wonderloom.space/gongga.html)。文章与实验各自保留计算条件；[项目页](/projects/altiora/#project-overview)说明它们的区别。

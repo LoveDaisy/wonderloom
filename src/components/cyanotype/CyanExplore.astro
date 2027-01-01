@@ -1,4 +1,5 @@
 ---
+import { readerTrails } from '../../data/reader-trails';
 import { readingPaths, relations, topics, type WorkId } from '../../data/content-network';
 import { getCatalogue, readingPathUrl, requireEntry, topicUrl } from '../../lib/content';
 
@@ -49,13 +50,20 @@ const details = workIds.map((id) => {
 ---
 <section class="cy-opening cx-opening site-shell" aria-labelledby="explore-title">
   <h1 id="explore-title"><span>问题之间，</span><span>自有经纬。</span></h1>
-  <p class="cy-opening-intro">从天空中的光环，到屏幕上的颜色，再到眼前的山川。可以顺着一条线读，也可以从一个问题转向另一个。</p>
+  <p class="cy-opening-intro">光、山川、万物成形与时间。先找一个想追问的问题，读下去，或去模型里换一组条件。</p>
 </section>
 
+<section class="reader-trails site-shell" id="trails" aria-labelledby="trails-title">
+  <h2 id="trails-title">四条线索，从这里出发。</h2>
+  {readerTrails.map(trail => <article class="reader-trail" id={`trail-${trail.id}`}>
+    <h3>{trail.title}</h3><div><p>{trail.question}</p><nav aria-label={`${trail.title}的入口`}>{trail.entries.map(item => <a href={requireEntry(worksById, item.workId, trail.id).href}>{item.label}</a>)}</nav></div>
+  </article>)}
+</section>
+<div class="site-shell explore-map-heading"><h2>沿光的两条路，慢慢读。</h2><p>下图只收录两条光学阅读路径，以及作品之间的联系。主题按钮只高亮图内作品，不筛选上面的四条线索或全站文章。</p></div>
 <section class="cx-loom site-shell" data-loom aria-label="两条阅读路径与作品之间的联系">
-  <div class="cx-wefts" role="group" aria-label="按主题看">
-    <span>按主题看</span>
-    <button type="button" data-topic="" aria-pressed="true">全部</button>
+  <div class="cx-wefts" role="group" aria-label="只高亮光学图中的主题">
+    <span>只看这张光学图</span>
+    <button type="button" data-topic="" aria-pressed="true">图内全部</button>
     {graphTopics.map((topic) => <button type="button" data-topic={topic.id} data-members={topic.workIds.join(' ')} aria-pressed="false">{topic.title}</button>)}
   </div>
   <div class="cx-body">
@@ -86,7 +94,7 @@ const details = workIds.map((id) => {
     <aside class="cx-panel" aria-live="polite">
       <div data-panel="">
         <p class="cx-panel-kind">怎么读这张图</p>
-        <p>两条阅读路径是两根经线，从上往下读。经线旁的弧，是作品之间另外记下的联系；横过中间的那一根，是两条路相遇的地方。</p>
+        <p>两列从上往下读；线条表示已记录的作品联系。山川、万物成形和时间在上面的四条线索里。</p>
         <p>把鼠标移到一件作品上，看它和谁相连；点一下把它钉住，这里会写出为什么相连；再点一次就打开它。也可以在上面选一个主题，看它横穿了哪些作品。</p>
       </div>
       {details.map(({ work, links, where }) => <div data-panel={work.id} hidden>
@@ -106,14 +114,12 @@ const details = workIds.map((id) => {
   </div>
 </section>
 
-<section class="cx-mountains cx-topics site-shell" aria-labelledby="mountains-entry-title">
-  <h2 id="mountains-entry-title">换一个方向，去山里看看。</h2>
-  <p>海拔最高的山，就是看起来最巍峨的山吗？</p>
-  <div><a href="/writing/mountains/"><strong>寻找高山 · 四篇文章</strong><span>从贡嘎的一点山尖，走到家门口的雪墙。</span></a><a href="/projects/altiora/"><strong>Altiora · 山川实验</strong><span>填起峡谷、改变山墙，再挪一挪看山的位置。</span></a></div>
-</section>
-
 <section class="cx-topics site-shell" aria-labelledby="topics-title">
-  <h2 id="topics-title">也可以，从一个主题进入。</h2>
-  <div>{topics.map((topic) => <a href={topicUrl(topic.id)}><strong>{topic.title}</strong><span>{topic.description}</span></a>)}</div>
+  <h2 id="topics-title">按主题查找。</h2>
+  <div>{readerTrails.map(trail => <div class="topic-group"><h3>{trail.title}</h3>{trail.topicIds.map(id => {
+    const topic = topics.find(topic => topic.id === id);
+    if (!topic) throw new Error(`Unknown trail topic: ${id}`);
+    return <a href={topicUrl(topic.id)}><strong>{topic.title}</strong><span>{topic.description}</span></a>;
+  })}</div>)}</div>
 </section>
 <script>import '../../scripts/explore-loom';</script>

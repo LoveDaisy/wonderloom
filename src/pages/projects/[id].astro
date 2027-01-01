@@ -1,6 +1,7 @@
 ---
 import { render, type CollectionEntry } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { shareImage } from '../../lib/research-media';
 import ResearchFigure from '../../components/research/ResearchFigure.astro';
 import WorkContext from '../../components/WorkContext.astro';
 import { getCatalogue, relatedRelations, requireEntry, seriesUrl } from '../../lib/content';
@@ -26,25 +27,26 @@ const spectralReturn = spectral
   ? articleSectionUrl(spectral.id, (await render(spectral)).headings, '3 蓝天的颜色')
   : '/writing/articles/spectral-rendering/';
 ---
-<BaseLayout title={`${entry.data.title} · Wonderloom`} description={entry.data.summary}>
+<BaseLayout title={`${entry.data.subtitle} · ${entry.data.title} · Wonderloom`} description={entry.data.summary} image={entry.data.media ? await shareImage(entry.data.media) : undefined}>
   <div class="loom-content site-shell project-page">
     <header class="loom-opening loom-project-opening">
       <div>
         <nav class="loom-parent" aria-label="面包屑"><a href="/projects/">项目</a><span aria-hidden="true"> / </span>{entry.data.title}</nav>
-        <h1>{entry.data.title}</h1>
-        <p class="loom-project-subtitle">{entry.data.subtitle}</p>
+        <h1>{entry.data.subtitle}</h1>
+        <p class="loom-project-subtitle">{entry.data.title} · {entry.data.kind}</p>
         {(homepage || demo) && <nav class="project-actions" aria-label={demo ? "开始实验" : "项目入口"}>
           {homepage && <a class="project-launch" href={homepage.url}>{homepage.label}</a>}
           {demo && <a class="project-launch" href={demoUrl(demo.url)}>{demo.label ?? '打开在线交互演示'}</a>}
-          {source && <a href={source.url}>GitHub 源码</a>}
+          {related.map(series => <a href={seriesUrl(series)}>读《{series.data.title}》</a>)}
+          {source && <a href="#project-resources">深究方法与代码</a>}
         </nav>}
       </div>
-      <p class="loom-opening-aside">{entry.data.summary}</p>
+      <div class="loom-opening-aside">{entry.data.media ? <ResearchFigure id={entry.data.media} eager /> : <p>{entry.data.summary}</p>}</div>
     </header>
     <div class="loom-project-body" id="project-overview">
       <div class="loom-project-main">
         <WorkContext workId={work.id} />
-        {entry.data.media && <ResearchFigure id={entry.data.media} eager />}
+        {entry.data.media && <p class="loom-prose project-summary">{entry.data.summary}</p>}
         <div class="loom-prose"><Content /></div>
         {demo?.experiments && demo.experiments.length > 0 && <section class="project-experiments" aria-labelledby="experiments-title">
           <h2 id="experiments-title">带着问题去试</h2>
@@ -74,6 +76,6 @@ const spectralReturn = spectral
         {related.length > 0 && <div><h3>背后的探索</h3><ul>{related.map((series) => <li><a href={seriesUrl(series)}>{series.data.title}</a></li>)}</ul></div>}
       </aside>
     </div>
-    {connections.length > 0 && <section id="related-works" class="loom-split loom-project-connections" aria-labelledby="connections-title"><div class="loom-section-heading"><h2 id="connections-title">这些问题，也通向这里</h2><p>只展示已经记录的直接联系。</p></div><div class="loom-connections-body" data-work-id={work.id}><div class="loom-connection-origin"><span class="loom-origin-node" aria-hidden="true"></span><strong>{entry.data.title}</strong><span>{entry.data.subtitle}</span></div><ul>{connections.map(({ relation, other }) => <li><span class="loom-connection-node" aria-hidden="true"></span><a href={other.href} data-work-id={other.id}>{other.title}</a><p>{relation.explanation}</p></li>)}</ul></div></section>}
+    {connections.length > 0 && <section id="related-works" class="loom-split loom-project-connections" aria-labelledby="connections-title"><div class="loom-section-heading"><h2 id="connections-title">这些问题，也通向这里</h2><p>从这里接着读。</p></div><div class="loom-connections-body" data-work-id={work.id}><div class="loom-connection-origin"><span class="loom-origin-node" aria-hidden="true"></span><strong>{entry.data.title}</strong><span>{entry.data.subtitle}</span></div><ul>{connections.map(({ relation, other }) => <li><span class="loom-connection-node" aria-hidden="true"></span><a href={other.href} data-work-id={other.id}>{other.title}</a><p>{relation.explanation}</p></li>)}</ul></div></section>}
   </div>
 </BaseLayout>
