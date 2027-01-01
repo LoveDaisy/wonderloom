@@ -15,7 +15,7 @@ import { visit } from 'unist-util-visit';
 import katex from 'katex';
 import { checkReadingImageTag } from '../src/lib/reading-images.mjs';
 import { mathOptions } from './lib/writing-lab/math-options.mjs';
-import { verifyHomeMarkup, verifyHomeAssets } from './lib/check-home.mjs';
+import { verifyHomeMarkup, verifyHomeAssets, verifyHomeDestinations } from './lib/check-home.mjs';
 
 // Read the independent build output against its source declarations. Editorial
 // text, catalogue membership and image bytes are not frozen engineering contracts.
@@ -457,4 +457,6 @@ for (const id of new Set([...guides.map(guide => guide.id), ...authors.map(autho
   if (relationId === `article:${id}`) assertArticleLoom(html, relationId);
   else assert(!section(html, 'related-works').includes('data-article-loom'), `${id}: borrowed series relations must not be plotted as article edges`);
 }
+// Run additive homepage compatibility checks after established page diagnostics.
+await verifyHomeDestinations(root);
 console.log(`Checked ${pages.length} pages and ${checked} local links/assets; data-driven catalogue, ${authors.length} author chapters, source boundaries and demos passed.`);

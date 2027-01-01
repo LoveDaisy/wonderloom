@@ -4,6 +4,12 @@ export const home = {
   description: '我喜欢从眼前的小事开始追问：核桃仁怎么起皱，峡谷怎样衬出雪山，日月的周期又怎样拼成日历。我会写下来，也造个模型试一试，想邀你一起琢磨。',
   reading: ['ice-halos', 'colour-space-spectral-rendering', 'calendar', 'mountains', 'folds'],
   paths: ['understand-halos', 'spectrum-to-colour'],
+  trails: [
+    { id: 'light', summary: '从一条光路，到光谱、天空与地影。', href: '/explore/#trail-light', label: '去探索页，沿光的两条路读' },
+    { id: 'mountains', summary: '比过填谷前后，再看看梅里脚下原本看不见的谷底。', href: '/writing/articles/mountains-2/#hidden-valley', label: '读第二篇：澜沧江大峡谷' },
+    { id: 'morphogenesis', summary: '从一颗核桃仁出发，看看生长怎样留下形状。', href: '/explore/topics/morphogenesis/', label: '沿着褶皱，继续看万物成形' },
+    { id: 'time', summary: '从地面观测日月，把不合拍的周期编进日历。', href: '/writing/calendar/', label: '从头读《重新发明农历》' },
+  ],
   about: '「光怪陆离的小屋」原来是我的微信公众号。搬到这里，文章和程序有了可以互相串门的地方。我把这些追问慢慢写下来，也想留个地方，认识有相似好奇心的人。',
   folds: {
     question: '核桃仁为什么长得那么像大脑？',

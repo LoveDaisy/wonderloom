@@ -3,6 +3,7 @@ import { Image } from 'astro:assets';
 import StitchBoard from './StitchBoard.astro';
 import MeiliFill from './MeiliFill.astro';
 import { home } from '../../data/home';
+import { readerTrails } from '../../data/reader-trails';
 import { media } from '../../data/media';
 import { getCatalogue, requireEntry } from '../../lib/content';
 import { demoUrl } from '../../lib/demo';
@@ -10,15 +11,12 @@ const catalogue = await getCatalogue();
 const project = (id: string) => requireEntry(catalogue.projectsById, id, 'Home selection');
 const folds = project(home.folds.projectId);
 const eclipse = project('umbrelume');
-const sky = project('cerulea');
-if (!folds.data.demo || !eclipse.data.demo || !sky.data.demo) throw new Error('Home: interactive destinations required');
-const lightLinks = [
-  { href: '/writing/ice-halos/', label: '冰晕的完整推导' },
-  { href: '/writing/articles/spectral-rendering/', label: '读本站全文：光谱渲染' },
-  { href: '/writing/colour-space-spectral-rendering/', label: '色彩空间与光谱' },
-  { href: '/projects/cerulea/', label: '搭出天空的颜色' },
-  { href: demoUrl(sky.data.demo.url), label: '亲手调节天空' },
-];
+if (!folds.data.demo || !eclipse.data.demo) throw new Error('Home: interactive destinations required');
+const trails = home.trails.map(entrance => {
+  const trail = readerTrails.find(trail => trail.id === entrance.id);
+  if (!trail) throw new Error(`Home: unknown reader trail ${entrance.id}`);
+  return { ...entrance, title: trail.title };
+});
 ---
 <section class="cy-hero site-shell" aria-labelledby="home-title">
   <div class="cy-hero-copy">
@@ -110,17 +108,13 @@ const lightLinks = [
 
 <section class="home-trails site-shell" id="trails" aria-labelledby="trails-title">
   <header class="home-copy"><span id="routes-title" aria-hidden="true"></span><h2 id="trails-title">沿着好奇心，再走远一点。</h2><p>这几件小事，还牵着四条可以慢慢追下去的线索。</p></header>
-  <div class="home-trail">
-    <h3>光</h3>
+  {trails.map(trail => <div class="home-trail" data-home-trail={trail.id}>
+    <h3>{trail.title}</h3>
     <div>
-      <p>从一条光路，到光谱、天空与地影。</p>
-      <nav class="home-links" aria-label="光的线索">{lightLinks.map(link => <a href={link.href}>{link.label}</a>)}</nav>
-      <nav class="home-links" aria-label="已有的两条阅读路径">{catalogue.homePaths.map(path => <a href={`/explore/paths/${path.id}/`}>{path.title}</a>)}</nav>
+      <p>{trail.summary}</p>
+      <a class="home-trail-link" href={trail.href}>{trail.label}</a>
     </div>
-  </div>
-  <div class="home-trail"><h3><a href="#meili">山川</a></h3><p>回到填谷的山景，再追问高差、山墙与站位。</p></div>
-  <div class="home-trail"><h3><a href="/explore/topics/morphogenesis/">万物成形</a></h3><p>从一颗核桃仁出发，看看生长怎样留下形状。</p></div>
-  <div class="home-trail"><h3><a href="/writing/calendar/">时间</a></h3><p>从地面观测日月，把不合拍的周期编进日历。</p></div>
+  </div>)}
   <nav class="home-links" aria-label="查看全部作品"><a href="/explore/">在探索页接着找</a><a href="/writing/">去书架读文章</a><a href="/projects/">看看所有项目</a></nav>
 </section>
 
@@ -133,8 +127,8 @@ const lightLinks = [
   .home-copy h2, .home-about h2 { font: 600 var(--type-home-section)/var(--leading-content-section) var(--cy-song); text-wrap: balance; }
   .home-copy > p, .home-about p { margin-top: 20px; font: var(--type-body)/var(--leading-story) var(--cy-song); }
   .home-links { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px 22px; margin-top: 22px; font: var(--type-ui)/var(--leading-ui) var(--cy-sans); }
-  .home-links a { color: var(--cy-prussian-ink); text-underline-offset: .32em; text-decoration-color: var(--cy-line); }
-  .home-links a:hover { color: var(--cy-vermilion); }
+  .home-links a, .home-trail-link { color: var(--cy-prussian-ink); text-underline-offset: .32em; text-decoration-color: var(--cy-line); }
+  .home-links a:hover, .home-trail-link:hover { color: var(--cy-vermilion); }
   .cy-folds { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.5fr); align-items: center; gap: 48px; }
   .home-meili, .home-crystal, .home-sky-pair, .home-trails, .home-about { margin-top: var(--cy-space); }
   .home-meili-heading { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 40px; align-items: center; margin-bottom: 30px; }
@@ -151,7 +145,7 @@ const lightLinks = [
   .home-trail { display: grid; grid-template-columns: minmax(0, .3fr) minmax(0, 1fr); gap: 20px 56px; padding: 24px 0; }
   .home-trail h3 { font: 600 var(--type-question-heading)/var(--leading-item) var(--cy-song); }
   .home-trail p { font: var(--type-story)/var(--leading-story) var(--cy-song); }
-  .home-trail .home-links { margin-top: 12px; }
+  .home-trail-link { display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; padding-block: 6px; font: var(--type-ui)/var(--leading-ui) var(--cy-sans); }
   .home-about { display: grid; grid-template-columns: minmax(0, .7fr) minmax(0, 1fr); gap: 48px; }
   .home-about p { margin-top: 0; }
   @media (max-width: 900px) {

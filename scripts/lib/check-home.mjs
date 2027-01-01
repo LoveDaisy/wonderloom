@@ -46,12 +46,39 @@ export function verifyHomeMarkup(html) {
   required(section(html, 'calendar'), ['/writing/calendar/'], 'calendar');
   required(section(html, 'eclipse'), ['/projects/umbrelume/', 'https://umbrelume.wonderloom.space/?from=wonderloom'], 'eclipse');
   const trails = section(html, 'trails');
-  for (const title of ['光', '山川', '万物成形', '时间']) assert(trails.includes(`>${title}</`), `home: missing trail ${title}`);
-  required(trails, ['/writing/ice-halos/', '/writing/articles/spectral-rendering/', '/writing/colour-space-spectral-rendering/', '/projects/cerulea/', 'https://cerulea.wonderloom.space/?from=wonderloom', '/explore/paths/understand-halos/', '/explore/paths/spectrum-to-colour/', '#meili', '/explore/topics/morphogenesis/', '/writing/calendar/', '/explore/', '/writing/', '/projects/'], 'preserved doorway');
-  assert(trails.includes('读本站全文：光谱渲染'), 'home: reading action differs from availability');
+  const rows = [...trails.matchAll(/<div\b[^>]*data-home-trail="([^"]+)"[^>]*>[\s\S]*?<\/div>\s*<\/div>/g)];
+  assert.deepEqual(rows.map(([, id]) => id), ['light', 'mountains', 'morphogenesis', 'time'], 'home: four parallel trails missing or reordered');
+  const entrances = [
+    ['光', '/explore/#trail-light'],
+    ['山川', '/writing/articles/mountains-2/#hidden-valley'],
+    ['万物成形', '/explore/topics/morphogenesis/'],
+    ['时间', '/writing/calendar/'],
+  ];
+  for (const [index, [title, href]] of entrances.entries()) {
+    const row = rows[index][0];
+    assert(new RegExp(`<h3\\b[^>]*>${title}</h3>`).test(row), `home: missing trail ${title}`);
+    assert.deepEqual(hrefs(row), [href], `home: ${title} needs one forward destination`);
+    assert(/<p\b[^>]*>[^<]+<\/p>/.test(row) && /<a\b[^>]*>[^<]+<\/a>/.test(row), `home: ${title} needs a description and explicit action`);
+  }
+  required(trails, ['/explore/', '/writing/', '/projects/'], 'complete catalogue');
   assert(!html.includes('cy-station-source'), 'home: sources differ from availability');
   required(html, ['/about/'], 'author');
   assert(!/<iframe\b/.test(html), 'home: full experiment embedded');
+}
+
+// Former homepage details remain reachable through exploration, rather than
+// requiring the homepage to repeat the entire optical catalogue.
+export async function verifyHomeDestinations(dist, readPage = route => readFile(join(dist, route, 'index.html'), 'utf8')) {
+  const oldRoutes = ['/writing/ice-halos/', '/writing/articles/spectral-rendering/', '/writing/colour-space-spectral-rendering/', '/projects/cerulea/', '/explore/paths/understand-halos/', '/explore/paths/spectrum-to-colour/'];
+  for (const target of [...oldRoutes, '/explore/#trail-light', '/writing/articles/mountains-2/#hidden-valley', '/explore/topics/morphogenesis/', '/writing/calendar/']) {
+    const [route, anchor] = target.split('#');
+    const html = await readPage(route);
+    assert(/<main\b/.test(html), `home: preserved address unavailable ${target}`);
+    if (anchor) assert(html.includes(`id="${anchor}"`), `home: destination anchor missing ${target}`);
+  }
+  const explore = await readPage('/explore/');
+  required(explore, oldRoutes, 'optical continuation through explore');
+  required(await readPage('/projects/cerulea/'), ['https://cerulea.wonderloom.space/?from=wonderloom'], 'preserved sky experiment');
 }
 
 // Independent capture identities, obtained from the fixed upstream canvas,

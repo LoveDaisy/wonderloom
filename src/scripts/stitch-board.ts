@@ -56,6 +56,8 @@ if (root) {
   function draw() {
     const ctx = context, { c, r } = geometry();
     ctx.clearRect(0, 0, size, size);
+    // ResizeObserver can report an empty canvas while the page is leaving.
+    if (r <= 0) return;
     ctx.lineWidth = .8;
     for (let i = 0; i < PEGS; i++) {
       const [from, to] = threadEnds(i, k);
