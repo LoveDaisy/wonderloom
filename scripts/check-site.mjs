@@ -397,12 +397,12 @@ for (const id of new Set([...guides.map(guide => guide.id), ...authors.map(autho
     if (siteFull || author?.revised) {
       const document = matter(await readFile(join(project, author ? 'src/generated/writing-lab/articles' : 'src/content/articles', `${id}.md`), 'utf8'));
       assert(prose.length > document.content.length / 2, `${id}: full article truncated`);
-      assert.equal((prose.match(/<figure>/g) ?? []).length, (document.content.match(/<figure>/g) ?? []).length, `${id}: article figure lost`);
+      assert.equal((prose.match(/<figure\b[^>]*>/g) ?? []).length, (document.content.match(/<figure\b[^>]*>/g) ?? []).length, `${id}: article figure lost`);
       if (author?.revised) {
         const captions = text => [...text.matchAll(/<figcaption>([\s\S]*?)<\/figcaption>/g)].map(([, caption]) => caption.trim());
         assert.deepEqual(captions(prose), captions(document.content), `${id}: rich figure caption changed`);
-        for (const [figure] of prose.matchAll(/<figure>[\s\S]*?<\/figure>/g)) {
-          const linked = figure.match(/<figure><a href="([^"]+)"><img src="([^"]+)"/);
+        for (const [figure] of prose.matchAll(/<figure\b[^>]*>[\s\S]*?<\/figure>/g)) {
+          const linked = figure.match(/<a href="([^"]+)"><img src="([^"]+)"/);
           assert(linked, `${id}: figure image must link to full size`);
           if (author) assert.equal(linked[1], author.resources.find(resource => resource.display === linked[2])?.original, `${id}: figure original differs from author resource`);
         }

@@ -1,0 +1,24 @@
+---
+import '../styles/article-reader.css';
+---
+<dialog class="article-image-reader" aria-labelledby="article-image-reader-title">
+  <header>
+    <h2 id="article-image-reader-title">放大读图</h2>
+    <button type="button" data-reader-close autofocus>关闭，回到正文</button>
+    <div class="article-reader-actions">
+      <button type="button" data-reader-fit>适合宽度</button>
+      <button type="button" data-reader-zoom-out aria-label="缩小图像">−</button>
+      <button type="button" data-reader-zoom-in aria-label="放大图像">＋</button>
+      <output data-reader-scale aria-live="polite"></output>
+      <a data-reader-original>查看原图</a>
+    </div>
+    <div data-reader-paper></div>
+    <p>可放大后横向、纵向滚动读图；关闭后回到刚才的位置。</p>
+  </header>
+  <div class="article-reader-viewport" tabindex="0" role="region" aria-label="图像，可滚动查看"></div>
+  <div class="article-reader-caption" tabindex="0" role="region" aria-label="图注，可滚动查看"></div>
+</dialog>
+<script>
+  import { initArticleReader } from '../scripts/article-reader';
+  initArticleReader();
+</script>

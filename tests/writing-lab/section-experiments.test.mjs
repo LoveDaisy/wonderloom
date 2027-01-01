@@ -54,3 +54,11 @@ test('an experiment heading mismatch invalidates the whole generated snapshot', 
     for (const path of ['src/generated/writing-lab', 'public/writing-lab-assets', 'public/writing-lab']) await assert.rejects(access(join(outputRoot, path)));
   } finally { await rm(root, { recursive: true, force: true }); }
 });
+
+test('method-only notes invite reading methods, not pretending to be an operation', () => {
+  const result = insertSectionExperiments(prose, [{ ...section, kind: 'methods' }]);
+  assert(result.includes('比较前，先看方法与条件'));
+  assert(!result.includes('到实验里试一试'));
+  assert(result.includes('aria-label="方法与条件"'));
+  assert.throws(() => insertSectionExperiments(prose, [{ ...section, kind: 'unknown' }]), /kind/);
+});

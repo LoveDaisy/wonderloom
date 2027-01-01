@@ -13,6 +13,7 @@ import { manuscriptSources } from '../src/data/manuscript-sources.ts';
 import { pinnedSourceSha } from './lib/manuscript-revision.mjs';
 import { contentSources } from '../src/data/content-sources.ts';
 import { insertSectionExperiments } from './lib/writing-lab/section-experiments.mjs';
+import { enhanceArticleReading } from './lib/writing-lab/article-reading.mjs';
 import { insertSectionNotes } from './lib/writing-lab/section-notes.mjs';
 import { isPublishedManuscript } from './lib/writing-lab/publication.mjs';
 import { applyEdits, escapeHtml, normalizeMathFences, parseMarkdown, rewriteLinks, selectManuscriptImages, richFigureCaption, stripPublicationScaffolding, tableImageEdits } from './lib/writing-lab/convert.mjs';
@@ -300,6 +301,7 @@ export async function syncWritingLab({ sourceDirectory, expectedSha, checkouts =
         const resource = resources.find(resource => resource.sourcePath === path);
         return resource ? resource.original + resolved.search + resolved.hash : undefined;
       });
+      if (config.readerArticles?.includes(article.id)) output = enhanceArticleReading(output, { id: article.id, resources });
       const textNode = parseMarkdown(stripPublicationScaffolding(article.raw)).children.find(node => node.type === 'paragraph');
       const getText = node => node.value ?? (node.children ?? []).map(getText).join('');
       const summary = article.data.summary ?? (textNode ? getText(textNode).slice(0, 180) : '作者稿全文。');
