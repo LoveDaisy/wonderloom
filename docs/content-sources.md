@@ -122,3 +122,19 @@
 | `src/assets/folds-brain-top.webp` | `img/brain-top.webp` | `67c947426706d1de554b406e32ba74d68cd3d354c2fb9bab72e02112f27c6415` |
 
 [Folds 作品仓](https://github.com/LoveDaisy/folds)与其 Pages 由独立任务交付；项目导览依据授权的展览/玩具地址和只读作品文件，不将本地存在冒充公网已上线。后续公开与反链验收由 Owner 整合，具体边界见[褶皱接入说明](folds-publication.md)。
+
+## 首页梅里填谷取样（2027-01-01）
+
+`public/home/meili-{0,50,100}.webp` 来自 [Altiora 固定版本 87ba11d](https://github.com/LoveDaisy/Altiora/tree/87ba11d9774e523d14a84909efac552da90d3b11) 的 `overall` 整体填谷模式，调用原实验 `setFill(0/50/100)`，完整读取1200×500的WebGL画布。同机位、投影、光照、阴影、雪与雾；未取屏幕上的按钮、标签或其他页面区域。无损WebP与原始PNG统一为RGBA后逐像素一致，未裁切、滤色、插值或合成。三帧相机矩阵完全相同；原貌与目标的前263行像素完全相同，近坡范围有204967个像素发生改变。这是渲染画面对照，不是地形算法或感知研究的新验证。
+
+固定输入为 `public/data/meili.json` / `meili.u16`，地形SHA-256 `abcca8fe160cc0fa4bb6455fc8187c873dc433c047b96c76d8a0031637d467fe`。Copernicus GLO-30约60米抽稀、米取整的DSM；眼位28.44121°N / 98.87596°E、眼高3434.8米、朝向269.08°、俯仰+2°、垂直视场38°、画幅2.4:1、球半径6371008.8米、无折射。只把指定区域低于观察点地面的网格抬高，100%使用曲率网格变形，过渡带不强制填平；不冒充文章的同高平地比较。50%表示顶点变形一半，不是填方体积一半。首页只切换这三帧，完整实验继续在Altiora求解。
+
+| 文件 | bytes | SHA-256 |
+| --- | --- | --- |
+| `meili-0.webp` | 160798 | `2e41f4af04875863a18080e31c143bfec89982979344492a418d512b48903e14` |
+| `meili-50.webp` | 130118 | `ab0f8ea10d5ea82bce9b234ebb1adf5c94d1b78cacbb42f7e7f280faae3763a0` |
+| `meili-100.webp` | 105346 | `ba49f3ed426a218270c4639aca3cbaca8da9628e864cd71009777679ceca5ec2` |
+
+渲染作者章佳杰，底层数据沿用 [Altiora逐类来源与许可](https://github.com/LoveDaisy/Altiora/blob/87ba11d9774e523d14a84909efac552da90d3b11/THIRD_PARTY_NOTICES.md) 的Copernicus DEM条件，不套用软件MIT。`public/home/meili-notice.txt` 随图保留完整来源、改编、免责和不暗示背书声明，页面可展开查看；`meili-source.json` 保留相机、原始PNG指纹与编码后指纹。原始截图、执行脚本和浏览器记录留在本次外部台账。独立检查对固定取样身份做哈希核验，不能仅改素材与manifest一起让检查通过。
+
+核桃/脑继续使用既有作者模拟原件；冰晶、天球、月食也只复用已核验完整资产及原图入口，本次未新增第三方照片，未改作者正文或任何原有科学图。

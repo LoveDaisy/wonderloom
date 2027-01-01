@@ -75,7 +75,7 @@ try {
   await mustReject('dist/writing/index.html', /本站全文/, /hosted series state missing/);
   await mustReject('dist/writing/index.html', /(<h3><a href="\/writing\/colour-space-spectral-rendering\/">[\s\S]*?<span class="loom-series-status">)[\s\S]*?<\/span>/, /hosted series state missing/, '$1已写 3 篇</span>');
   await mustReject('dist/index.html', /读本站全文/, /reading action differs from availability/, '读本站导读');
-  await mustReject('dist/index.html', /(<a href="\/writing\/articles\/spectral-rendering\/">读本站全文<\/a>[\s\S]*?<\/p>)/, /sources differ from availability/, '$1<p class="cy-station-source">出处：<a href="https://zhuanlan.zhihu.com/p/24312022">旧出处</a></p>');
+  await mustReject('dist/index.html', /(<a href="\/writing\/articles\/spectral-rendering\/"[^>]*>读本站全文：光谱渲染<\/a>)/, /sources differ from availability/, '$1<p class="cy-station-source">出处：<a href="https://zhuanlan.zhihu.com/p/24312022">旧出处</a></p>');
   await mustReject('dist/writing/articles/drawing-light/index.html', /原发于 <time[^>]*>[^<]+<\/time> · /, /publication timeline differs from content/);
   await mustReject('dist/writing/articles/drawing-light/index.html', /datetime="2018-07"/, /publication time semantics differ from content/, 'datetime="2026-12"');
   // All real series now contain multiple articles. Exercise the single-article
@@ -200,7 +200,7 @@ try {
   await mustReject(projectPage, /(<section id="related-works"[\s\S]*?<a\b[^>]*data-work-id=")[^"]+/, /direct relationships differ from data/, '$1project:wrong');
   await mustReject(projectPage, /(<section class="physics-ladder"[\s\S]*?<h3>[\s\S]*?<\/span>)[\s\S]*?<\/h3>/, /physics ladder order differs from content/, '$1Wrong layer</h3>');
   await mustReject(projectPage, /(<a class="project-launch" href=")[^"]+/, /stale demo wrapper link/, `$1/projects/${demoProject.id}/demo/`);
-  await mustReject('dist/index.html', /(<a href="https:\/\/[^"]+)\?from=wonderloom/, /direct demo launch differs from content/, '$1?from=other');
+  await mustReject('dist/index.html', /(<a href="https:\/\/[^"]+)\?from=wonderloom/, /home: folds missing/, '$1?from=other');
 
   // A missing hero and optional experiment list are valid; ladder remains intact.
   const sourcePath = local(`src/content/projects/${demoProject.id}.md`);

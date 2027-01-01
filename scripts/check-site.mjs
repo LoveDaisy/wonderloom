@@ -15,6 +15,7 @@ import { visit } from 'unist-util-visit';
 import katex from 'katex';
 import { checkReadingImageTag } from '../src/lib/reading-images.mjs';
 import { mathOptions } from './lib/writing-lab/math-options.mjs';
+import { verifyHomeMarkup, verifyHomeAssets } from './lib/check-home.mjs';
 
 // Read the independent build output against its source declarations. Editorial
 // text, catalogue membership and image bytes are not frozen engineering contracts.
@@ -183,28 +184,8 @@ for (const path of readingPaths) {
 }
 
 const homepage = await page('/');
-const stations = [...homepage.matchAll(/<li class="cy-station">([\s\S]*?)<\/li>/g)];
-assert.equal(stations.length, home.lightPath.length, 'home: light path station coverage changed');
-for (const [index, step] of home.lightPath.entries()) {
-  assert(links(stations[index][1]).includes(workUrl(step.workId)), `home: station ${step.id} missing ${step.workId}`);
-  const row = stations[index][1];
-  const article = step.workId.startsWith('article:') ? guides.find(guide => `article:${guide.id}` === step.workId) : undefined;
-  const author = step.workId.startsWith('article:') ? authorsById.get(step.workId.slice('article:'.length)) : undefined;
-  const hosted = !!author || article?.data.fullText;
-  if (article || author) {
-    const actions = row.match(/<p class="cy-station-links">[\s\S]*?<\/p>/)?.[0] ?? '';
-    assert(htmlText(actions).includes(hosted ? '读本站全文' : '读本站导读'), `home: station ${step.id} reading action differs from availability`);
-  }
-  const expectedSources = step.sourceIds.length ? step.sourceIds.filter(id => {
-    const guide = guides.find(guide => guide.data.sourceId === id);
-    if (authors.some(author => author.contentSourceId === id)) return false;
-    return !guide || !(guide.data.fullText || authorsById.has(guide.id));
-  }).map(id => sources.get(id).url) : (projects.find(project => `project:${project.id}` === step.workId)?.data.links ?? []).map(link => link.url);
-  const sourceLine = row.match(/<p class="cy-station-source">[\s\S]*?<\/p>/)?.[0] ?? '';
-  assert.deepEqual(links(sourceLine), expectedSources, `home: station ${step.id} sources differ from availability`);
-  const demo = projects.find(project => `project:${project.id}` === step.workId)?.data.demo;
-  if (demo) assert.deepEqual(links(stations[index][1]).filter(href => new URL(href, productionOrigin).origin === new URL(demo.url).origin && new URL(href, productionOrigin).pathname === new URL(demo.url).pathname), [launchTarget(demo)], `home: station ${step.id} direct demo launch differs from content`);
-}
+verifyHomeMarkup(homepage);
+await verifyHomeAssets(root);
 const explore = await page('/explore/');
 const workColumns = [...explore.matchAll(/<ol class="cx-column[^"]*">([\s\S]*?)<\/ol>/g)];
 assert.equal(workColumns.length, readingPaths.length, 'explore: each reading path needs a visible column');
@@ -371,10 +352,6 @@ for (const entry of series) {
     const rows = [...writing.matchAll(/<article class="loom-series-row">[\s\S]*?<\/article>/g)];
     assert(links(rows[index]?.[0] ?? '').includes(workUrl(`series:${id}`)), `${id}: writing index series entry missing`);
     assertSeriesState(rows[index]?.[0] ?? '', entry, chapters, `${id}: writing index`);
-  }
-  if (home.featured.includes(entry.id)) {
-    const row = [...homepage.matchAll(/<article class="cy-question">[\s\S]*?<\/article>/g)].find(([html]) => links(html).includes(workUrl(`series:${entry.id}`)))?.[0] ?? '';
-    assertSeriesState(row, entry, chapters, `${entry.id}: home`);
   }
   const chapterIds = new Set(chapters.filter(({ href }) => href.startsWith('/writing/articles/')).map(({ href }) => `article:${href.split('/').at(-2)}`));
   assertRelations(html, `series:${entry.id}`, chapterIds);

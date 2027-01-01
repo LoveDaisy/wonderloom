@@ -1,0 +1,80 @@
+{
+  "sourceRepository": "https://github.com/LoveDaisy/Altiora",
+  "sourceCommit": "87ba11d9774e523d14a84909efac552da90d3b11",
+  "mode": "overall",
+  "sampling": "Exact WebGL canvas readback at 0, 50, 100; lossless WebP, identical decoded RGBA pixels; no crop, tint, interpolation or synthesis.",
+  "camera": {
+    "type": "PerspectiveCamera",
+    "layers": 1,
+    "matrix": [
+      -0.01607861781660036,
+      3.469446951953614e-18,
+      -0.9998707306692738,
+      0,
+      0.03489498526791954,
+      0.9993908270190958,
+      -0.0005611356694712188,
+      0,
+      0.9992616364357532,
+      -0.03489949670250095,
+      -0.016068823157056267,
+      0,
+      0,
+      3434.7920000000904,
+      0,
+      1
+    ],
+    "up": [
+      0,
+      1,
+      0
+    ],
+    "fov": 38,
+    "zoom": 1,
+    "near": 0.5,
+    "far": 90000,
+    "focus": 10,
+    "aspect": 2.4,
+    "filmGauge": 35,
+    "filmOffset": 0
+  },
+  "conditions": "眼高 3,434.8 米 · 方位 269.08° · 俯仰 +2°。均不随滑杆变化。",
+  "mask": "仅整体填谷：沿观察点到峰顶方向，距观察点 0.7–15.17 千米内，中心线两侧各 7 千米。边缘以 0.9 千米平滑过渡；只把低于 3,433.1 米的地面抬高到该高度。100% 表示到达这一假想填谷目标，过渡带不强行填平。",
+  "terrainSha256": "abcca8fe160cc0fa4bb6455fc8187c873dc433c047b96c76d8a0031637d467fe",
+  "frames": [
+    {
+      "fill": 0,
+      "file": "meili-0.webp",
+      "width": 1200,
+      "height": 500,
+      "bytes": 160798,
+      "sha256": "2e41f4af04875863a18080e31c143bfec89982979344492a418d512b48903e14",
+      "capturePngSha256": "d8315fa46a08fa60c00d26ddc0bae899aec74dbe6d992dc144503d31a0a595a9"
+    },
+    {
+      "fill": 50,
+      "file": "meili-50.webp",
+      "width": 1200,
+      "height": 500,
+      "bytes": 130118,
+      "sha256": "ab0f8ea10d5ea82bce9b234ebb1adf5c94d1b78cacbb42f7e7f280faae3763a0",
+      "capturePngSha256": "5e0dcae784e6cfb3cf7e25dd76bab3911098429cba5b1645aa012962d715eb13"
+    },
+    {
+      "fill": 100,
+      "file": "meili-100.webp",
+      "width": 1200,
+      "height": 500,
+      "bytes": 105346,
+      "sha256": "ba49f3ed426a218270c4639aca3cbaca8da9628e864cd71009777679ceca5ec2",
+      "capturePngSha256": "ddb3de8c18e88d826318cb51bcd495891ec33d1226ec3d5a998474da9ed179b1"
+    }
+  ],
+  "captureEnvironment": {
+    "browser": "Google Chrome 159.0.8154.113",
+    "renderer": "ANGLE SwiftShader",
+    "deviceScaleFactor": 1,
+    "canvas": "1200 × 500; preserveDrawingBuffer; DPR 1",
+    "three": "0.182.0"
+  }
+}

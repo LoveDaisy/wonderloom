@@ -1,0 +1,99 @@
+---
+// Exact canvas samples of Altiora 87ba11d, not an interpolated simulation.
+const samples = [
+  { amount: 0, label: '原貌', alt: '飞来寺附近望向梅里雪山的原始网格山景，近坡横在雪峰之前。' },
+  { amount: 50, label: '半填 · 50%', alt: '同机位整体填谷至目标的一半，近处坡面抬升，远处雪峰仍在原位。' },
+  { amount: 100, label: '填至目标 · 100%', alt: '同机位整体填谷至假想目标，前方出现平缓台面，远处雪峰仍在原位。' },
+];
+---
+<div class="meili-fill" data-meili-fill>
+  <p class="meili-invitation">先猜一猜：站在飞来寺附近，填起眼前的峡谷，画面里哪些地方会变，哪些不会？</p>
+  <div class="meili-controls" data-ui role="group" aria-label="切换梅里填谷取样画面" hidden>
+    {samples.map(sample => <button type="button" data-fill={sample.amount} aria-pressed={sample.amount === 0 ? 'true' : 'false'} aria-controls="meili-samples">{sample.label}</button>)}
+    <button type="button" data-fill-reset>复位</button>
+    <span data-fill-status role="status">当前：原貌</span>
+  </div>
+  <div class="meili-samples" id="meili-samples">
+    {samples.map(sample => <figure data-fill-frame={sample.amount}>
+      <a href={`/home/meili-${sample.amount}.webp`} aria-label={`查看完整取样：${sample.label}`}>
+        {sample.amount === 0
+          ? <img src="/home/meili-0.webp" width="1200" height="500" loading="lazy" decoding="async" alt={sample.alt} />
+          : <>
+            <template><img src={`/home/meili-${sample.amount}.webp`} width="1200" height="500" loading="lazy" decoding="async" alt={sample.alt} /></template>
+            <noscript><img src={`/home/meili-${sample.amount}.webp`} width="1200" height="500" loading="lazy" decoding="async" alt={sample.alt} /></noscript>
+          </>}
+      </a>
+      <figcaption>{sample.label} · 同一机位、画幅与光照；整体填谷的离散取样。</figcaption>
+    </figure>)}
+  </div>
+  <p class="meili-observe">来回切换，看看近坡、雪峰和它们之间的空隙。再想一想：我们原本也看不见谷底，它怎样参与了眼前的山景？</p>
+  <details>
+    <summary>这三幅画面的条件与来源</summary>
+    <p>章佳杰 · Altiora 地形实验。Copernicus GLO-30 地表高程约 60 米抽稀网格；飞来寺附近固定眼位，眼高 3434.8 米，朝向 269.08°，俯仰 +2°，垂直视场 38°，球半径 6371008.8 米，无折射。雪、雾与光照为示意。</p>
+    <p>只抬升指定区域内低于观察点地面的网格，边缘平滑过渡。50% 是该变形的一半；100% 是曲率网格上的填谷目标，与文章的同高平地对照不同。这里切换预先计算的三幅画面，不作连续求解。</p>
+    <p><a href="https://altiora.wonderloom.space/method.html#meili">实验的完整条件</a> · <a href="/home/meili-source.json">取样版本与文件指纹</a> · <a href="/home/meili-notice.txt">数据署名与许可说明</a></p>
+    <p>produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.</p>
+  </details>
+  <noscript><p class="meili-fallback">三幅同机位画面已依次列出；可打开完整取样比较，也可前往梅里实验亲手填谷。</p></noscript>
+</div>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-meili-fill]');
+  if (root) {
+    const controls = root.querySelector<HTMLElement>('.meili-controls')!;
+    const frames = [...root.querySelectorAll<HTMLElement>('[data-fill-frame]')];
+    const buttons = [...root.querySelectorAll<HTMLButtonElement>('[data-fill]')];
+    const status = root.querySelector<HTMLElement>('[data-fill-status]')!;
+    let request = 0;
+    const display = (amount: string) => {
+      for (const frame of frames) frame.hidden = frame.dataset.fillFrame !== amount;
+      for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.fill === amount));
+      status.textContent = `当前：${buttons.find(button => button.dataset.fill === amount)!.textContent}`;
+    };
+    const select = async (amount: string) => {
+      const currentRequest = ++request;
+      const frame = frames.find(frame => frame.dataset.fillFrame === amount)!;
+      let image = frame.querySelector<HTMLImageElement>('a > img');
+      if (!image) {
+        image = frame.querySelector('template')!.content.querySelector('img')!.cloneNode(true) as HTMLImageElement;
+        frame.querySelector('a')!.append(image);
+      }
+      status.textContent = `正在载入：${buttons.find(button => button.dataset.fill === amount)!.textContent}`;
+      try {
+        image.loading = 'eager';
+        await image.decode();
+        if (currentRequest === request) display(amount);
+      } catch {
+        if (currentRequest === request) status.textContent = '画面未能载入，可打开完整取样或前往梅里实验。';
+      }
+    };
+    for (const button of buttons) button.addEventListener('click', () => select(button.dataset.fill!));
+    root.querySelector('[data-fill-reset]')!.addEventListener('click', () => select('0'));
+    display('0');
+    controls.hidden = false;
+  }
+</script>
+
+<style>
+  .meili-invitation, .meili-observe { max-width: 44em; font: var(--type-body)/var(--leading-story) var(--cy-song); }
+  .meili-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 20px 0 16px; font: var(--type-ui)/var(--leading-ui) var(--cy-sans); }
+  .meili-controls[hidden], figure[hidden] { display: none; }
+  button { min-height: 44px; padding: 8px 16px; border: 1px solid var(--cy-line); color: var(--cy-ink); background: transparent; cursor: pointer; font: inherit; }
+  button[aria-pressed='true'] { color: var(--cy-paper); background: var(--cy-prussian); border-color: var(--cy-prussian); }
+  button:hover { border-color: var(--cy-vermilion); }
+  [data-fill-status] { margin-left: auto; }
+  figure { margin: 18px 0 0; }
+  figure a, img { display: block; width: 100%; }
+  img { height: auto; }
+  figcaption, details, .meili-fallback { font: var(--type-caption)/var(--leading-caption) var(--cy-sans); color: var(--cy-muted); }
+  figcaption { margin-top: 10px; }
+  .meili-observe { margin-top: 24px; }
+  details { max-width: 75ch; margin-top: 16px; }
+  summary { cursor: pointer; width: fit-content; min-height: 44px; display: list-item; padding-block: 10px; color: var(--cy-prussian-ink); }
+  details p { margin-top: 12px; overflow-wrap: anywhere; }
+  @media (max-width: 760px) {
+    button { padding-inline: 12px; }
+    [data-fill-status] { margin-left: 0; width: 100%; }
+  }
+  @media (forced-colors: active) { button[aria-pressed='true'] { outline: 3px solid ButtonText; } }
+</style>
