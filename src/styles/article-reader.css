@@ -41,7 +41,6 @@
 .article-reader-viewport img { display: block; width: 100%; max-width: none; height: auto; }
 .article-image-reader .article-paper-controls { display: flex; flex-wrap: wrap; align-items: start; gap: 4px 8px; margin: 0; padding: 0; border: 0; background: transparent; }
 .article-image-reader .article-paper-controls label { margin-top: 4px; }
-.article-image-reader .article-paper-controls p { font: var(--type-caption)/var(--leading-caption) var(--sans); }
 .article-image-reader summary { min-height: 44px; padding: 10px 4px; color: var(--link); cursor: pointer; }
 .article-reader-paper-options { flex: 1; min-width: 0; }
 .article-reader-paper-options[open] { flex-basis: 100%; }
@@ -53,18 +52,37 @@
 .article-reader-notes-content > p { margin-top: 8px; color: var(--muted); }
 @media (max-width: 500px) { .article-image-reader { padding: 10px; } }
 @media (forced-colors: active) { .article-paper-sheet { background: Canvas; border: 1px solid CanvasText; } }
-/* One tool row on a rotated phone leaves room for the photograph. */
-@media (max-height: 500px) and (min-width: 600px) {
-  .article-image-reader { padding: 8px; }
-  .article-image-reader header { grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 12px; }
+/* Short landscapes need the range and its moving paper edge on screen together. */
+@media (max-height: 500px) and (min-width: 540px) {
+  .article-image-reader { padding: 6px; }
+  .article-image-reader[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+  .article-image-reader header { grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 8px; }
   .article-image-reader h2 { grid-column: 1; grid-row: 1; }
   .article-image-reader [data-reader-close] { grid-column: 3; grid-row: 1; }
   .article-image-reader header > .article-reader-actions { grid-column: 2; grid-row: 1; justify-content: center; }
-  .article-reader-viewport { margin-block: 6px; }
+  .article-image-reader [data-reader-paper] { grid-column: 1 / -1; grid-row: 2; }
+  .article-image-reader .article-paper-controls { align-items: center; }
+  .article-image-reader .article-reader-paper-options[open] { flex: 1; min-width: 0; }
+  .article-reader-paper-options[open] summary { float: left; margin-right: 6px; }
+  .article-reader-paper-options > div { display: flex; align-items: center; gap: 5px; padding: 0 3px; min-height: 44px; }
+  .article-image-reader .article-paper-controls label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .article-image-reader .article-paper-controls input { flex: 1; width: 0; min-width: 80px; margin: 0; }
+  .article-image-reader .article-paper-controls output { flex: none; font: var(--type-caption)/var(--leading-caption) var(--sans); }
+  .article-reader-viewport { margin-block: 4px; min-width: 0; }
+  /* Notes use a scrollable side column instead of taking the picture's height.
+     Summary, original link and close button stay outside that scrollport. */
+  .article-image-reader:has(.article-reader-information[open]) { grid-template-columns: minmax(0, 1fr) minmax(240px, 42%); grid-template-rows: auto minmax(0, 1fr); column-gap: 8px; }
+  .article-image-reader:has(.article-reader-information[open]) header { grid-column: 1 / -1; }
+  .article-image-reader:has(.article-reader-information[open]) .article-reader-viewport { grid-column: 1; grid-row: 2; }
+  .article-image-reader:has(.article-reader-information[open]) .article-reader-notes { grid-column: 2; grid-row: 2; display: flex; flex-direction: column; min-height: 0; }
+  .article-reader-information[open] { min-height: 0; flex: 1; }
+  .article-reader-information[open] summary { max-width: 100%; }
+  .article-reader-information[open] ~ [data-reader-original] { position: static; flex: none; }
 }
 @media (max-height: 500px) and (min-width: 800px) {
   .article-image-reader header { grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 4px 8px; }
   .article-image-reader [data-reader-close] { grid-column: 4; }
   .article-image-reader [data-reader-paper] { grid-column: 3; grid-row: 1; }
+  .article-image-reader header:has(.article-reader-paper-options[open]) [data-reader-paper] { grid-column: 1 / -1; grid-row: 2; }
 }
 .article-image-reader [data-reader-paper]:empty { display: none; }

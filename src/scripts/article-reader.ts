@@ -37,6 +37,7 @@ export function initArticleReader() {
   const viewport = dialog.querySelector<HTMLElement>('.article-reader-viewport')!;
   const caption = dialog.querySelector<HTMLElement>('.article-reader-caption')!;
   const paperPanel = dialog.querySelector<HTMLElement>('[data-reader-paper]')!;
+  const paperGuidance = dialog.querySelector<HTMLElement>('[data-reader-paper-guidance]')!;
   const original = dialog.querySelector<HTMLAnchorElement>('[data-reader-original]')!;
   const output = dialog.querySelector<HTMLOutputElement>('[data-reader-scale]')!;
   let opener: HTMLButtonElement | undefined, image: HTMLImageElement | undefined, scale = 1;
@@ -60,6 +61,7 @@ export function initArticleReader() {
     canvas.append(image);
     viewport.replaceChildren(canvas);
     paperPanel.replaceChildren();
+    paperGuidance.replaceChildren();
     const key = source.closest<HTMLElement>('[data-paper-figure]')?.dataset.paperFigure;
     const paper = key ? papers.get(key) : undefined;
     if (paper && key) {
@@ -72,8 +74,8 @@ export function initArticleReader() {
       canvas.id = 'reader-paper-canvas';
       controls.querySelector('label')!.htmlFor = range.id;
       controls.querySelector('output')!.setAttribute('for', range.id);
-      // Keep the comparison one tap away; the original explanation and native
-      // range remain intact in a disclosure, using the same update mechanism.
+      // Keep the full explanation in the notes, leaving only the native range
+      // and its label/value in the fine controls. Both views share one update.
       const cover = controls.querySelector<HTMLButtonElement>('[data-paper-cover]')!;
       cover.setAttribute('aria-label', `遮纸：${cover.textContent}`);
       cover.textContent = '遮纸';
@@ -85,9 +87,10 @@ export function initArticleReader() {
       const body = document.createElement('div');
       body.tabIndex = 0;
       body.setAttribute('role', 'region');
-      body.setAttribute('aria-label', '遮纸说明与滑杆，可滚动查看');
+      body.setAttribute('aria-label', '遮纸滑杆，可滚动查看');
       for (const child of [...controls.children]) {
-        if (!child.classList.contains('article-reader-actions')) body.append(child);
+        if (child.tagName === 'P') paperGuidance.append(child);
+        else if (!child.classList.contains('article-reader-actions')) body.append(child);
       }
       options.append(summary, body);
       controls.append(options);
@@ -130,6 +133,7 @@ export function initArticleReader() {
     viewport.replaceChildren();
     caption.replaceChildren();
     paperPanel.replaceChildren();
+    paperGuidance.replaceChildren();
     dialog.querySelectorAll('details').forEach(detail => { detail.open = false; });
     image = undefined;
   });
