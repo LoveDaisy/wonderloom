@@ -1,0 +1,61 @@
+/* Local long-form tools: the site's paper, ink and type roles stay authoritative. */
+.article-reader-actions { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.article-paper-controls button, .article-image-enlarge, .article-image-reader button {
+  min-height: 44px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 0;
+  background: var(--paper); color: var(--link); cursor: pointer;
+  font: var(--type-ui)/var(--leading-ui) var(--sans);
+}
+.article-paper-controls :focus-visible, .article-image-enlarge:focus-visible, .article-image-reader :focus-visible,
+.article-reading-jump:target, .article-prose .katex-display:focus-visible { outline: 2px solid var(--link); outline-offset: 3px; }
+.article-paper-controls label { display: block; margin-top: 12px; }
+.article-paper-controls input { width: 100%; min-height: 44px; accent-color: var(--link); }
+.article-paper-controls output { display: block; }
+.article-paper-scene { position: relative; }
+.article-prose .article-paper-scene img { display: block; border: 0; padding: 0; }
+.article-paper-window { position: absolute; overflow: hidden; pointer-events: none; }
+.article-paper-sheet { display: block; height: 100%; width: 100%; background: var(--paper); border-top: 1px solid var(--ink); transform: translateY(calc(var(--paper-open, 1) * 100%)); }
+.article-prose .article-reading-original { display: inline-block; margin: 8px 12px 0 0; font: var(--type-caption)/var(--leading-caption) var(--sans); }
+.article-prose .article-image-enlarge { display: inline-block; margin: 8px 8px 0 0; }
+.article-prose .article-formula-hint[hidden] { display: none; }
+.article-paper-return, .article-reading-jump, .article-formula-hint, .article-reader-guidance {
+  color: var(--muted); font: var(--type-caption)/var(--leading-caption) var(--sans);
+}
+.article-reading-jump { padding-block: 8px; scroll-margin-top: 24px; }
+.article-formula-hint { display: block; margin-block: 4px; }
+.article-image-reader {
+  width: min(1200px, 96vw); max-width: 96vw; max-height: 94dvh; padding: 16px;
+  border: 1px solid var(--line); color: var(--ink); background: var(--paper);
+  font: var(--type-ui)/var(--leading-ui) var(--sans); overscroll-behavior: contain;
+}
+.article-image-reader[open] { display: flex; flex-direction: column; }
+.article-image-reader::backdrop { background: rgba(26, 34, 48, .75); }
+.article-image-reader header { flex-shrink: 0; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; align-items: center; }
+.article-image-reader h2 { font: 600 var(--type-entry)/var(--leading-heading) var(--serif); }
+.article-image-reader header p, .article-image-reader .article-reader-actions { flex-basis: 100%; }
+.article-image-reader header p { color: var(--muted); font: var(--type-caption)/var(--leading-caption) var(--sans); }
+.article-reader-viewport { margin-top: 12px; max-height: 55dvh; min-height: 100px; overflow: auto; overscroll-behavior: contain; background: #fff; }
+.article-reader-canvas { position: relative; width: 100%; }
+.article-reader-viewport img { display: block; width: 100%; max-width: none; height: auto; }
+.article-image-reader [data-reader-paper] { flex-basis: 100%; }
+.article-image-reader .article-paper-controls { margin: 0; padding: 8px 0; border: 0; }
+.article-image-reader .article-paper-controls p { display: none; }
+.article-image-reader .article-paper-controls label { margin-top: 0; }
+.article-image-reader .article-paper-controls output { display: inline; }
+.article-reader-caption { flex-shrink: 0; max-height: 18dvh; overflow: auto; padding-top: 12px; overflow-wrap: anywhere; font: var(--type-caption)/var(--leading-caption) var(--sans); }
+@media (max-width: 500px) { .article-image-reader { padding: 10px; } }
+@media (forced-colors: active) { .article-paper-sheet { background: Canvas; border: 1px solid CanvasText; } }
+/* On a rotated phone, keep controls in two short rows so the photograph remains usable. */
+@media (max-height: 500px) and (min-width: 600px) {
+  .article-image-reader { padding: 8px; }
+  .article-image-reader header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 12px; }
+  .article-image-reader h2 { grid-column: 1; grid-row: 1; }
+  .article-image-reader [data-reader-close] { grid-column: 3; grid-row: 1; }
+  .article-image-reader header > .article-reader-actions { grid-column: 2; grid-row: 1; justify-content: center; }
+  .article-image-reader header > p { display: none; }
+  .article-image-reader [data-reader-paper] { grid-column: 1 / -1; }
+  .article-image-reader .article-paper-controls { display: grid; grid-template-columns: auto auto minmax(100px, 1fr) auto; gap: 4px 8px; align-items: center; padding: 0; }
+  .article-image-reader .article-paper-controls input { margin: 0; }
+  .article-reader-viewport { max-height: 65dvh; margin-top: 8px; }
+  .article-reader-caption { max-height: 15dvh; padding-top: 4px; }
+}
+.article-image-reader [data-reader-paper]:empty { display: none; }

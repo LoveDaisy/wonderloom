@@ -147,6 +147,11 @@ try {
     await writeFile(local('src/data/writing.ts'), writingData);
     await writeFile(local('dist/writing/index.html'), writingHtml);
   }
+  // Attributed, wrapped paper figures retain the same independent image gate.
+  const paperPage = 'dist/writing/articles/mountains-2/index.html';
+  const paperArticle = manifest.articles.find(article => article.id === 'mountains-2');
+  await mustReject(paperPage, /<figure\b[^>]*data-paper-figure[^>]*>[\s\S]*?<\/figure>/, /article figure lost/);
+  await mustReject(paperPage, /(<figure\b[^>]*data-paper-figure[^>]*>[\s\S]*?<a href=")[^"]+/, /figure original differs from author resource/, `$1${paperArticle.resources[0].original}`);
   const author = manifest.articles.find(article => !articleFiles.includes(`${article.id}.md`));
   const authorPage = `dist/writing/articles/${author.id}/index.html`;
   const fallbackAuthor = manifest.articles.find(article => !relations.some(edge => edge.from === `article:${article.id}` || edge.to === `article:${article.id}`));

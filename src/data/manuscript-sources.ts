@@ -16,7 +16,8 @@ export type ManuscriptSource = {
   frontmatterIdentity?: true;
   // Frozen public snapshots are machine-derived, never directors' cuts.
   publicationKind?: 'historical-publication';
-  sectionExperiments?: Record<string, { heading: string; id: string; conditions: string; links: { label: string; url: string }[] }[]>;
+  sectionExperiments?: Record<string, { heading: string; id: string; kind?: 'methods'; conditions: string; links: { label: string; url: string }[] }[]>;
+  readerArticles?: string[];
   sectionNotes?: Record<string, { afterSection: string; paragraphs: string[]; href: string; label: string }[]>;
   routePrefix: string;
   routeOverrides?: Record<string, string>;
@@ -35,6 +36,7 @@ export const manuscriptSources: ManuscriptSource[] = [{
 }, {
   id: 'folds', repository: 'https://github.com/LoveDaisy/folds-notes',
   seriesId: 'folds', routePrefix: 'folds',
+  readerArticles: ['folds-1', 'folds-2', 'folds-3', 'folds-4'],
   aliases: ['万物成形 · 褶皱'],
 }, {
   id: 'calendar', repository: 'https://github.com/LoveDaisy/reinvent-nongli',
@@ -65,6 +67,7 @@ export const manuscriptSources: ManuscriptSource[] = [{
   id: 'writing-notes', frontmatterIdentity: true, repository: 'https://github.com/LoveDaisy/writing-notes',
   routePrefix: 'writing-notes',
   sectionExperiments: mountainSections,
+  readerArticles: ['mountains-1', 'mountains-2', 'mountains-3', 'mountains-4'],
   standalone: {
   "articles/camera-colour/相机拍到的颜色，是怎么和人眼吻合的？.md": {
     "routeId": "camera-colour",
