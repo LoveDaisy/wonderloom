@@ -12,5 +12,5 @@ const { item, generated, original } = await researchMedium(id);
     {'image' in item ? <Image src={item.image} alt={item.alt} width={1200} loading={eager ? 'eager' : 'lazy'} /> : <img {...readingImageAttributes(generated!, { eager })} alt={item.alt} width={generated!.width} height={generated!.height} loading={eager ? 'eager' : 'lazy'} />}
     查看图像 ↗
   </a>
-  <figcaption><span>{caption ?? item.caption}</span><small>{item.creditUrl ? <><a href={item.creditUrl}>{item.credit}</a> · <a href={item.licenseUrl}>{item.license}</a></> : item.credit}</small></figcaption>
+  <figcaption><span>{caption ?? item.caption}</span><small>{item.creditUrl ? <><a href={item.creditUrl}>{item.credit}</a> · <a href={item.licenseUrl}>{item.license}</a></> : item.credit}{item.sourceLinks?.map((link) => <> · <a href={link.url}>{link.label}</a></>)}</small></figcaption>
 </figure>
