@@ -3,6 +3,7 @@ title: Folds · 褶皱
 subtitle: 核桃仁、大脑和木耳的褶皱，怎样长出来？
 kind: 研究代码
 summary: 从局部生长差异出发，用模型观察菌类、核桃仁与大脑的褶皱。三幕展览先看形状，两个小玩具再让你改变生长与皮层厚度。
+media: foldsWalnut
 relatedSeries: [folds]
 demo:
   url: https://folds.wonderloom.space/web/story/

@@ -5,9 +5,9 @@ import { fileURLToPath } from 'node:url';
 import matter from 'gray-matter';
 import ts from 'typescript';
 import { readingPaths, relations, topics } from '../src/data/content-network.ts';
-import { home } from '../src/data/home.ts';
+import { readerTrails } from '../src/data/reader-trails.ts';
 import { projectOrder } from '../src/data/projects.ts';
-import { writingGroups } from '../src/data/writing.ts';
+import { writingGroups, writingSeriesOrder } from '../src/data/writing.ts';
 import { sourceById, withChapterSources } from '../src/data/content-sources.ts';
 import { compareChapters } from '../src/data/article-identities.ts';
 import { parseMarkdown } from './lib/writing-lab/convert.mjs';
@@ -139,6 +139,9 @@ for (const file of pages) {
   }
   // srcset candidates are assets too, not merely the fallback src.
   const targets = [...html.matchAll(/\b(?:href|src)="([^"]*)"/g)].map(([, value]) => decode(value));
+  const sharing = html.match(/<meta property="og:image" content="([^"]+)"/);
+  assert(sharing, `${name}: sharing image missing`);
+  targets.push(decode(sharing[1]));
   for (const [, srcset] of html.matchAll(/\bsrcset="([^"]*)"/g)) targets.push(...decode(srcset).split(',').map(candidate => candidate.trim().split(/\s+/)[0]));
   for (const href of targets) {
     assert(href && href !== '#', `${name}: empty or placeholder link`);
@@ -187,6 +190,10 @@ const homepage = await page('/');
 verifyHomeMarkup(homepage);
 await verifyHomeAssets(root);
 const explore = await page('/explore/');
+for (const trail of readerTrails) {
+  const row = explore.match(new RegExp(`<article class="reader-trail" id="trail-${trail.id}"[\\s\\S]*?<\\/article>`))?.[0] ?? '';
+  assert.deepEqual(links(row), trail.entries.map(item => workUrl(item.workId)), `explore: ${trail.id} entrances differ`);
+}
 const workColumns = [...explore.matchAll(/<ol class="cx-column[^"]*">([\s\S]*?)<\/ol>/g)];
 assert.equal(workColumns.length, readingPaths.length, 'explore: each reading path needs a visible column');
 for (const [index, path] of readingPaths.entries()) {
@@ -233,7 +240,7 @@ for (const entry of projects) {
     assert(actions.includes('class="project-launch"'), `${id}: homepage needs a primary action`);
   }
   if (data.demo) assert(links(row).includes(launchTarget(data.demo)), `${id}: project index direct demo missing`);
-  assert.equal(htmlText(html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/)?.[1] ?? ''), data.title, `${id}: project heading missing`);
+  assert.equal(htmlText(html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/)?.[1] ?? ''), data.subtitle, `${id}: project heading missing`);
   for (const anchor of ['project-overview', 'project-resources']) assert(html.includes(`id="${anchor}"`), `${id}: former fragment target ${anchor} missing`);
   const resources = html.match(/<aside class="loom-project-resources"[\s\S]*?<\/aside>/)?.[0] ?? '';
   const expectedResources = [...data.links.map(link => link.url), ...(data.relatedSeries ?? []).map(ref => `/writing/${typeof ref === 'string' ? ref : ref.id}/`)];
@@ -249,7 +256,7 @@ for (const entry of projects) {
   assert(!/<iframe\b/.test(html), `${id}: demo must launch directly, not in an iframe`);
   const actions = html.match(/<nav class="project-actions"[\s\S]*?<\/nav>/)?.[0] ?? '';
   const source = data.links.find(link => new URL(link.url, productionOrigin).hostname === 'github.com');
-  assert.deepEqual(links(actions), [...(data.homepage ? [data.homepage.url] : []), launchTarget(data.demo), ...(source ? [source.url] : [])], `${id}: primary direct demo/source actions differ from content`);
+  assert.deepEqual(links(actions), [...(data.homepage ? [data.homepage.url] : []), launchTarget(data.demo), ...(data.relatedSeries ?? []).map(ref => `/writing/${typeof ref === 'string' ? ref : ref.id}/`), ...(source ? ['#project-resources'] : [])], `${id}: primary direct demo/reading actions differ from content`);
   assert(actions.includes('class="project-launch"'), `${id}: demo needs a primary launch action`);
   const experiments = html.match(/<section class="project-experiments"[\s\S]*?<\/section>/)?.[0] ?? '';
   assert.deepEqual(links(experiments), (data.demo.experiments ?? []).map(experiment => launchTarget(data.demo, experiment.params)), `${id}: experiment deep links differ from content`);
@@ -344,10 +351,10 @@ for (const entry of series) {
   assert(directory.includes('id="chapters-title"'), `${entry.id}: chapter heading missing`);
   assert.equal(htmlText(directory.match(/<p class="loom-chapter-count">([\s\S]*?)<\/p>/)?.[1] ?? ''), `${chapters.length} 篇文章`, `${entry.id}: chapter count differs from source`);
   const list = directory.match(/<ol class="loom-thread-list">([\s\S]*?)<\/ol>/)?.[1] ?? '';
-  assert.deepEqual(links(list), chapters.map(chapter => chapter.href), `${entry.id}: chapter coverage/order differs from source`);
+  assert.deepEqual(links(list.replace(/<a class="chapter-jump"[\s\S]*?<\/a>/g, '')), chapters.map(chapter => chapter.href), `${entry.id}: chapter coverage/order differs from source`);
   const labels = [...list.matchAll(/<span class="loom-thread-number">([\s\S]*?)<\/span>/g)].map(([, label]) => htmlText(label));
   assert.deepEqual(labels, chapters.map(({ label }) => `第 ${label} 篇${label.includes('.') ? ' · 番外' : ''}`), `${entry.id}: chapter/supplement labels differ from source`);
-  for (const [index, id] of home.reading.entries()) {
+  for (const [index, id] of writingSeriesOrder.entries()) {
     if (id !== entry.id) continue;
     const rows = [...writing.matchAll(/<article class="loom-series-row">[\s\S]*?<\/article>/g)];
     assert(links(rows[index]?.[0] ?? '').includes(workUrl(`series:${id}`)), `${id}: writing index series entry missing`);

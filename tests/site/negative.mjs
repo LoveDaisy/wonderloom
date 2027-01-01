@@ -56,6 +56,9 @@ try {
   await mustReject('dist/index.html', /<img\b[^>]*>/, /image needs dimensions/, '<img src="/favicon.svg" alt="Probe" width="0" height="10">');
   await mustReject('dist/index.html', /<img\b[^>]*>/, /image needs dimensions/, '<img src="/favicon.svg" alt="K>0 与 K<0" width="0" height="10">');
   await mustReject('dist/index.html', /(<img\b)/, /missing target/, '$1 srcset="/missing-image.webp 2x"');
+  await mustReject('dist/about/index.html', /<meta property="og:image"[^>]+>/, /sharing image missing/);
+  await mustReject('dist/about/index.html', /(<meta property="og:image" content=")[^"]+/, /missing target/, '$1https://wonderloom.space/missing-share-image.png');
+  await mustReject('dist/explore/index.html', /<article class="reader-trail" id="trail-time"[\s\S]*?<\/article>/, /explore: time entrances differ/);
   const firstPath = readingPaths[0];
   await mustReject('dist/explore/index.html', /<li><a\b[^>]*data-work="[^"]+"[^>]*>[\s\S]*?<\/a><\/li>/, new RegExp(`explore: ${firstPath.id} stations changed`));
   await mustReject('dist/explore/index.html', /<header class="cx-path[^>]*>[\s\S]*?<\/header>/, /visible reading path links changed/);
@@ -191,8 +194,8 @@ try {
     await mustReject(mediaPage, /(<a class="figure-image" href=")[^"]+/, /original figure differs from declared media/, `$1${wrongAsset}`);
   }
   await mustReject(projectPage, /(<aside class="loom-project-resources"[\s\S]*?href=")[^"]+/, /project resources differ from content/, '$1https://example.invalid/repository');
-  await mustReject(projectPage, /<nav class="project-actions"[\s\S]*?<\/nav>/, /primary direct demo\/source actions differ from content/);
-  await mustReject(projectPage, /(<a class="project-launch" href="[^"]+)\?from=wonderloom/, /primary direct demo\/source actions differ from content/, '$1?from=other');
+  await mustReject(projectPage, /<nav class="project-actions"[\s\S]*?<\/nav>/, /primary direct demo\/reading actions differ from content/);
+  await mustReject(projectPage, /(<a class="project-launch" href="[^"]+)\?from=wonderloom/, /primary direct demo\/reading actions differ from content/, '$1?from=other');
   await mustReject(projectPage, /(<section class="project-experiments"[\s\S]*?<a href=")[^"]+/, /experiment deep links differ from content/, '$1https://example.invalid/?from=wonderloom');
   await mustReject(projectPage, /(<section class="project-experiments"[\s\S]*?<li>)[\s\S]*?<\/li>/, /experiment deep links differ from content/, '$1</li>');
   await mustReject(projectPage, /(<section class="project-experiments"[\s\S]*?<a\b[^>]*>)[\s\S]*?<\/a>/, /experiment questions differ from content/, '$1Different question</a>');

@@ -3,6 +3,7 @@ import 'katex/dist/katex.min.css';
 import { manuscriptSources } from '../../../data/manuscript-sources';
 import { render } from 'astro:content';
 import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { shareImage } from '../../../lib/research-media';
 import NotebookRelations from '../../../components/NotebookRelations.astro';
 import ArticleRelations from '../../../components/ArticleRelations.astro';
 import WorkContext from '../../../components/WorkContext.astro';
@@ -40,7 +41,7 @@ const seriesContinuation = !!full && index >= 0 && localRelations.length === 0;
 const relationId = seriesContinuation ? `series:${parentSeries!.id}` as const : work.id;
 const continuationRelations = seriesContinuation ? relatedRelations(relationId) : localRelations;
 ---
-<BaseLayout title={`${title} · Wonderloom`} description={description}>
+<BaseLayout title={`${title} · Wonderloom`} description={description} image={parentSeries ? await shareImage(parentSeries.data.media) : author?.data.resources[0] ? { src: author.data.resources[0].original, width: author.data.resources[0].width, height: author.data.resources[0].height, alt: title } : undefined}>
   <div class="loom-content site-shell article-page">
     <header class="loom-reading-opening"><nav class="loom-parent" aria-label="面包屑"><a href={parent.href}>{parent.title}</a><span aria-hidden="true"> / </span>{index >= 0 ? chapters[index].chapterLabel : title}</nav><h1>{title}</h1>{(entry || author?.data.revised) && <p>{description}</p>}</header>
     {guide && <section class="loom-reading-guide" id="article-guide" aria-labelledby="article-guide-title"><h2 id="article-guide-title">{full ? '读前几句话' : '导读'}</h2><div><WorkContext workId={work.id} /><div class="loom-prose">{GuideContent && <GuideContent />}</div></div></section>}
