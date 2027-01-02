@@ -42,7 +42,7 @@ function assertComparison(html) {
   assert.equal(destinations.get('去第二幕看核桃场景'), story + '#cage', 'section anchor must be described as the second act');
   assert.equal(destinations.get('走进三幕展览（从头看）'), story);
   for (const [label, toy] of [['薄片生长玩具', 'growth'], ['皮层玩具', 'cortex']]) assert.equal(destinations.get(label), `https://folds.wonderloom.space/web/toys/${toy}.html?from=wonderloom#canvas`);
-  assert.equal(destinations.get('这里有两个起手动作'), '/projects/folds/#project-overview');
+  assert.equal(destinations.get('项目页：实验导引与起手问题'), '/projects/folds/#project-overview');
   const displayed = [image.match(/\bsrc="([^"]+)"/)?.[1], ...(image.match(/\bsrcset="([^"]+)"/)?.[1] ?? '').split(',').filter(Boolean).map(value => value.trim().split(/\s+/)[0])];
   for (const url of displayed) assert(url?.startsWith(`/writing-lab-assets/reading/${sha256}-`) || url === original, 'display must reference the actual two-panel resource');
   return [...new Set(displayed)];

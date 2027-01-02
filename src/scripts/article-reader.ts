@@ -183,4 +183,106 @@ export function initArticleReader() {
     new ResizeObserver(update).observe(math);
     update();
   }
+
+  // Progressive inline video player for direct .mp4 links inside articles (e.g. folds growth clips).
+  for (const link of article.querySelectorAll<HTMLAnchorElement>('a[href$=".mp4"]')) {
+    link.classList.add('article-video-link');
+    const host = link.closest('figure, p, blockquote, li');
+    if (!host) continue;
+    let panel: HTMLElement | undefined;
+    link.addEventListener('click', (event) => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+      event.preventDefault();
+      if (panel) {
+        panel.querySelector('video')?.pause();
+        panel.remove();
+        panel = undefined;
+        link.removeAttribute('aria-expanded');
+        return;
+      }
+      panel = document.createElement('figure');
+      panel.className = 'article-inline-video';
+      const video = document.createElement('video');
+      video.src = link.href;
+      video.controls = true;
+      video.muted = true;
+      video.playsInline = true;
+      video.loop = true;
+      video.preload = 'metadata';
+      const bar = document.createElement('figcaption');
+      bar.className = 'article-inline-video-bar';
+      const title = document.createElement('span');
+      title.textContent = link.textContent?.trim() || '生长短片';
+      const actions = document.createElement('span');
+      actions.className = 'article-inline-video-actions';
+      const openRaw = document.createElement('a');
+      openRaw.href = link.href;
+      openRaw.target = '_blank';
+      openRaw.rel = 'noopener';
+      openRaw.textContent = '新窗口打开';
+      const closeBtn = document.createElement('button');
+      closeBtn.type = 'button';
+      closeBtn.textContent = '收起短片';
+      closeBtn.addEventListener('click', () => {
+        video.pause();
+        panel?.remove();
+        panel = undefined;
+        link.removeAttribute('aria-expanded');
+        link.focus();
+      });
+      actions.append(openRaw, closeBtn);
+      bar.append(title, actions);
+      panel.append(video, bar);
+      host.after(panel);
+      link.setAttribute('aria-expanded', 'true');
+      video.play().catch(() => {});
+    });
+  }
+
+  // Progressive inline split slider for walnut-vs-brain pair in folds-1.
+  const splitLink = article.querySelector<HTMLAnchorElement>('a[href*="folds.wonderloom.space/web/story/"][href*="#top"]');
+  const secondFig = splitLink?.closest('figure');
+  const firstFig = secondFig?.previousElementSibling?.tagName === 'FIGURE' ? secondFig.previousElementSibling as HTMLElement : undefined;
+  const imgA = firstFig?.querySelector<HTMLImageElement>('img');
+  const imgB = secondFig?.querySelector<HTMLImageElement>('img');
+  if (splitLink && secondFig && imgA && imgB) {
+    const note = document.createElement('aside');
+    note.className = 'article-site-note article-split-compare';
+    note.innerHTML = `<p><strong>本站旁注 · 就地左右对比</strong>：拖动中间分界线，把核桃仁与大脑叠在一起看；也可以去<a href="${splitLink.href}">三幕展览</a>看完整大屏版。</p>`;
+    const stage = document.createElement('div');
+    stage.className = 'article-split-stage';
+    const base = document.createElement('img');
+    base.src = imgB.currentSrc || imgB.src;
+    base.alt = imgB.alt;
+    const overlay = document.createElement('div');
+    overlay.className = 'article-split-overlay';
+    const topImg = document.createElement('img');
+    topImg.src = imgA.currentSrc || imgA.src;
+    topImg.alt = imgA.alt;
+    overlay.append(topImg);
+    const divider = document.createElement('div');
+    divider.className = 'article-split-divider';
+    divider.setAttribute('aria-hidden', 'true');
+    stage.append(base, overlay, divider);
+    const controls = document.createElement('div');
+    controls.className = 'article-split-controls';
+    const label = document.createElement('label');
+    label.htmlFor = 'article-split-range';
+    label.textContent = '左：核桃仁 · 右：大脑皮层';
+    const range = document.createElement('input');
+    range.id = 'article-split-range';
+    range.type = 'range';
+    range.min = '0';
+    range.max = '100';
+    range.value = '50';
+    const applySplit = (pct: number) => {
+      stage.style.setProperty('--split', `${pct}%`);
+      range.setAttribute('aria-valuetext', `核桃仁占 ${pct}%，大脑占 ${100 - pct}%`);
+    };
+    range.addEventListener('input', () => applySplit(Number(range.value)));
+    applySplit(50);
+    controls.append(label, range);
+    note.append(stage, controls);
+    secondFig.after(note);
+  }
 }

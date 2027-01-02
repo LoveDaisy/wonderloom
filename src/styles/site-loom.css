@@ -5,16 +5,16 @@
 .site-nav a[aria-current='page'] { border-bottom-color: var(--cy-prussian); }
 
 /* ---------- 首屏 ---------- */
-.cy-opening { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 23em); align-items: end; gap: 16px 64px; padding: clamp(28px, 3.5vw, 52px) 0 32px; }
+.cy-opening { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 23em); align-items: end; gap: 16px 64px; padding: clamp(32px, 4.5vw, 60px) 0 clamp(32px, 4vw, 48px); }
 .cy-greeting { grid-column: 1 / -1; color: var(--cy-muted); font: var(--type-ui)/var(--leading-ui) var(--cy-sans); }
-.cy-opening h1 { font: 600 var(--type-explore-title)/var(--leading-explore-title) var(--cy-song); letter-spacing: -.01em; }
+.cy-opening h1 { font: 600 var(--type-explore-title)/var(--leading-explore-title) var(--cy-song); letter-spacing: -.015em; text-wrap: balance; }
 .cy-opening h1 span { display: block; }
-.cy-opening-intro { padding-bottom: .5em; color: var(--cy-muted); font: var(--type-body)/var(--leading-story) var(--cy-song); }
+.cy-opening-intro { padding-bottom: .4em; color: var(--cy-muted); font: var(--type-body)/var(--leading-story) var(--cy-song); }
 
 /* ---------- 首屏：绕线板 ---------- */
-.cy-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 500px); align-items: center; gap: 32px 56px; padding: clamp(24px, 3vw, 44px) 0 0; }
+.cy-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 500px); align-items: center; gap: 32px 56px; padding: clamp(24px, 3vw, 44px) 0 clamp(40px, 5vw, 64px); }
 .cy-hero-copy { display: grid; gap: 22px; align-content: center; }
-.cy-hero h1 { font: 600 var(--type-hero-title)/var(--leading-hero-title) var(--cy-song); letter-spacing: -.01em; }
+.cy-hero h1 { font: 600 var(--type-hero-title)/var(--leading-hero-title) var(--cy-song); letter-spacing: -.015em; text-wrap: balance; }
 .cy-hero h1 span { display: block; }
 .cy-hero .cy-opening-intro { max-width: 26em; padding: 0; }
 .cy-hero .cy-coda-link { justify-self: start; margin-top: 6px; }
@@ -75,7 +75,7 @@
 .cy-thread-closing { margin-top: 56px; padding: 26px 0 0; border-top: 2px solid var(--cy-prussian); font: 400 var(--type-closing-heading)/var(--leading-summary) var(--cy-song); }
 
 /* ---------- 褶皱：完整俯视对照，不把并列图伪装成阅读顺序 ---------- */
-.cy-folds { padding-top: var(--cy-space); }
+.cy-folds { padding-top: clamp(44px, 5.5vw, 68px); border-top: 2px solid var(--cy-prussian); }
 .cy-folds-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 24px; }
 .cy-folds-pair figure { min-width: 0; margin: 0; }
 .cy-folds-pair a { display: block; }

@@ -68,10 +68,6 @@ const trails = home.trails.map(entrance => {
 </section>
 
 <section class="home-crystal site-shell" id="light-path" aria-labelledby="light-path-title">
-  <figure class="home-figure">
-    <a href={media.crystalPath.image.src} aria-label="查看完整冰晶光路图"><Image src={media.crystalPath.image} alt={media.crystalPath.alt} width={700} loading="lazy" /></a>
-    <figcaption>{media.crystalPath.credit}</figcaption>
-  </figure>
   <div class="home-copy">
     <h2 id="light-path-title">{home.crystal.question}</h2>
     <p>{home.crystal.summary}</p>
@@ -80,25 +76,29 @@ const trails = home.trails.map(entrance => {
       <a href="/projects/lumice/">看看怎样追踪光路</a>
     </nav>
   </div>
+  <figure class="home-figure">
+    <a href={media.crystalPath.image.src} aria-label="查看完整冰晶光路图"><Image src={media.crystalPath.image} alt={media.crystalPath.alt} width={700} loading="lazy" /></a>
+    <figcaption>{media.crystalPath.credit}</figcaption>
+  </figure>
 </section>
 
 <div class="home-sky-pair site-shell">
   <section class="home-calendar home-copy" id="calendar" aria-labelledby="calendar-title">
     <h2 id="calendar-title">{home.calendar.question}</h2>
     <p>{home.calendar.summary}</p>
-    <figure class="home-figure">
+    <figure class="home-figure home-sky-figure">
       <a href={media.celestial.image.src} aria-label="查看完整天球示意图"><Image src={media.celestial.image} alt={media.celestial.alt} width={500} loading="lazy" /></a>
       <figcaption>{media.celestial.credit}</figcaption>
     </figure>
     <nav class="home-links" aria-label="从日历继续"><a href="/writing/calendar/">从头读《重新发明农历》</a></nav>
   </section>
   <section class="home-eclipse home-copy" id="eclipse" aria-labelledby="eclipse-title">
-    <figure class="home-figure">
+    <h2 id="eclipse-title">{home.eclipse.question}</h2>
+    <p>{home.eclipse.summary}</p>
+    <figure class="home-figure home-sky-figure">
       <a href={media.umbrelumeEclipse.image.src} aria-label="查看完整月食模拟图"><Image src={media.umbrelumeEclipse.image} alt={media.umbrelumeEclipse.alt} width={560} loading="lazy" /></a>
       <figcaption>{media.umbrelumeEclipse.credit}</figcaption>
     </figure>
-    <h2 id="eclipse-title">{home.eclipse.question}</h2>
-    <p>{home.eclipse.summary}</p>
     <nav class="home-links" aria-label="从月食继续">
       <a href={demoUrl(eclipse.data.demo.url)}>把月亮推入地影</a>
       <a href="/projects/umbrelume/">沿着阳光读下去</a>
@@ -107,15 +107,21 @@ const trails = home.trails.map(entrance => {
 </div>
 
 <section class="home-trails site-shell" id="trails" aria-labelledby="trails-title">
-  <header class="home-copy"><span id="routes-title" aria-hidden="true"></span><h2 id="trails-title">沿着好奇心，再走远一点。</h2><p>这几件小事，还牵着四条可以慢慢追下去的线索。</p></header>
-  {trails.map(trail => <div class="home-trail" data-home-trail={trail.id}>
-    <h3>{trail.title}</h3>
-    <div>
-      <p>{trail.summary}</p>
-      <a class="home-trail-link" href={trail.href}>{trail.label}</a>
-    </div>
-  </div>)}
-  <nav class="home-links" aria-label="查看全部作品"><a href="/explore/">在探索页接着找</a><a href="/writing/">去书架读文章</a><a href="/projects/">看看所有项目</a></nav>
+  <span id="routes-title" aria-hidden="true"></span>
+  <header class="home-trails-heading home-copy">
+    <h2 id="trails-title">沿着好奇心，再走远一点。</h2>
+    <p>上面五个问题只是入口；每条线索往深处走，还有更多文章与可运行的模型。</p>
+  </header>
+  <div class="home-trails-list">
+    {trails.map(trail => <div class="home-trail" data-home-trail={trail.id}>
+      <h3>{trail.title}</h3>
+      <div>
+        <p>{trail.summary}</p>
+        <a class="home-trail-link" href={trail.href}>{trail.label}</a>
+      </div>
+    </div>)}
+  </div>
+  <nav class="home-links home-catalogue-links" aria-label="查看全部作品"><a href="/explore/">在探索页接着找</a><a href="/writing/">去书架读文章</a><a href="/projects/">看看所有项目</a></nav>
 </section>
 
 <section class="home-about site-shell" aria-labelledby="about-title">
@@ -125,40 +131,45 @@ const trails = home.trails.map(entrance => {
 
 <style>
   .home-copy h2, .home-about h2 { font: 600 var(--type-home-section)/var(--leading-content-section) var(--cy-song); text-wrap: balance; }
-  .home-copy > p, .home-about p { margin-top: 20px; font: var(--type-body)/var(--leading-story) var(--cy-song); }
+  .home-copy > p, .home-about p { margin-top: 18px; color: var(--cy-muted); font: var(--type-body)/var(--leading-story) var(--cy-song); }
   .home-links { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px 22px; margin-top: 22px; font: var(--type-ui)/var(--leading-ui) var(--cy-sans); }
   .home-links a, .home-trail-link { color: var(--cy-prussian-ink); text-underline-offset: .32em; text-decoration-color: var(--cy-line); }
   .home-links a:hover, .home-trail-link:hover { color: var(--cy-vermilion); }
-  .cy-folds { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.5fr); align-items: center; gap: 48px; }
-  .home-meili, .home-crystal, .home-sky-pair, .home-trails, .home-about { margin-top: var(--cy-space); }
-  .home-meili-heading { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 40px; align-items: center; margin-bottom: 30px; }
-  .home-meili-heading > p { margin-top: 0; }
-  .home-crystal { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 64px; align-items: center; }
+  /* 统一常规图文条目的网格比例与左右秩序（左文右图） */
+  .cy-folds, .home-crystal { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); align-items: center; gap: 40px 56px; }
+  .home-meili, .home-crystal, .home-sky-pair { margin-top: clamp(48px, 6vw, 76px); padding-top: clamp(44px, 5.5vw, 68px); border-top: 1px solid var(--cy-line-soft); }
+  .home-meili-heading, .home-trails-heading { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 23em); gap: 16px 64px; align-items: baseline; margin-bottom: 30px; }
+  .home-meili-heading > p, .home-trails-heading > p { margin-top: 0; font: var(--type-ui)/var(--leading-context) var(--cy-sans); }
   .home-figure { margin: 0; min-width: 0; }
   .home-figure a, .home-figure img { display: block; width: 100%; }
   .home-figure img { height: auto; object-fit: contain; }
   .home-figure figcaption { margin-top: 10px; color: var(--cy-muted); font: var(--type-caption)/var(--leading-caption) var(--cy-sans); }
-  .home-sky-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 80px; }
-  .home-calendar .home-figure { max-width: 380px; margin: 28px auto 0; }
-  .home-eclipse .home-figure { max-width: 430px; margin: 0 auto 36px; }
-  .home-trails > header { margin-bottom: 32px; }
-  .home-trail { display: grid; grid-template-columns: minmax(0, .3fr) minmax(0, 1fr); gap: 20px 56px; padding: 24px 0; }
+  /* 日历与月食并排双栏：统一“文→图→链接”顺序与等高图幅 */
+  .home-sky-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 56px; }
+  .home-calendar, .home-eclipse { display: flex; flex-direction: column; min-width: 0; }
+  .home-eclipse { padding-left: 56px; border-left: 1px solid var(--cy-line-soft); }
+  .home-sky-figure { margin-top: 28px; }
+  .home-sky-figure a { display: grid; place-items: center; aspect-ratio: 4 / 3; padding: 12px; border: 1px solid var(--cy-line-soft); background: var(--surface); }
+  .home-sky-figure img { width: 100%; height: 100%; object-fit: contain; }
+  .home-calendar .home-links, .home-eclipse .home-links { margin-top: auto; padding-top: 20px; }
+  /* 下半区：用靛蓝主线把“五个问题”与“再走远一点”明确分开 */
+  .home-trails { margin-top: clamp(56px, 7vw, 88px); padding-top: clamp(44px, 5.5vw, 68px); border-top: 2px solid var(--cy-prussian); }
+  .home-trails-list { border-top: 1px solid var(--cy-line); }
+  .home-trail { display: grid; grid-template-columns: minmax(0, 10em) minmax(0, 1fr); gap: 16px 56px; padding: 24px 0; border-bottom: 1px solid var(--cy-line-soft); }
   .home-trail h3 { font: 600 var(--type-question-heading)/var(--leading-item) var(--cy-song); }
-  .home-trail p { font: var(--type-story)/var(--leading-story) var(--cy-song); }
-  .home-trail-link { display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; padding-block: 6px; font: var(--type-ui)/var(--leading-ui) var(--cy-sans); }
-  .home-about { display: grid; grid-template-columns: minmax(0, .7fr) minmax(0, 1fr); gap: 48px; }
-  .home-about p { margin-top: 0; }
+  .home-trail p { color: var(--cy-muted); font: var(--type-story)/var(--leading-story) var(--cy-song); }
+  .home-trail-link { display: inline-flex; align-items: center; min-height: 44px; margin-top: 4px; padding-block: 6px; font: var(--type-ui)/var(--leading-ui) var(--cy-sans); }
+  .home-catalogue-links { margin-top: 28px; }
+  .home-about { display: grid; grid-template-columns: minmax(0, 10em) minmax(0, 1fr); gap: 24px 56px; margin-top: clamp(48px, 6vw, 72px); padding-top: clamp(36px, 4.5vw, 52px); border-top: 1px solid var(--cy-line); }
+  .home-about p { margin-top: 0; color: var(--cy-ink); }
   @media (max-width: 900px) {
-    .cy-folds, .home-meili-heading, .home-crystal { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+    .cy-folds, .home-meili-heading, .home-trails-heading, .home-crystal { grid-template-columns: minmax(0, 1fr); gap: 24px; }
     .home-folds-copy { max-width: 36em; }
-    .home-crystal .home-figure { grid-row: 2; max-width: 640px; }
-    .home-sky-pair { gap: 40px; }
+    .home-sky-pair { gap: 0 36px; }
+    .home-eclipse { padding-left: 36px; }
   }
-  @media (max-width: 600px) {
-    .home-sky-pair, .home-about { grid-template-columns: minmax(0, 1fr); gap: 28px; }
-    .home-eclipse { margin-top: 48px; }
-    .home-eclipse .home-figure { max-width: 280px; }
-    .home-trail { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-    .home-calendar .home-figure { max-width: 280px; }
+  @media (max-width: 720px) {
+    .home-sky-pair, .home-about, .home-trail { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    .home-eclipse { margin-top: 40px; padding-top: 40px; padding-left: 0; border-left: 0; border-top: 1px solid var(--cy-line-soft); }
   }
 </style>

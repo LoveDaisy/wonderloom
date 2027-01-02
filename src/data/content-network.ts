@@ -34,7 +34,7 @@ export const topics: Topic[] = [
   {
     id: 'morphogenesis', title: '万物成形',
     description: '形状怎样从生长中出现？从核桃仁、大脑与菌类的褶皱开始，把局部规则放进模型，看看它们怎样长成眼前的样子。',
-    workIds: ['series:folds', 'project:folds'],
+    workIds: ['series:folds', 'project:folds', 'article:folds-1', 'article:folds-2', 'article:folds-3', 'article:folds-4'],
   },
 ];
 

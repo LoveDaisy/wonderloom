@@ -17,7 +17,7 @@ afterFigureLinks:
   - label: 皮层玩具
     url: https://folds.wonderloom.space/web/toys/cortex.html?from=wonderloom#canvas
     note: 改变厚度，看沟回怎样变化。
-  - label: 这里有两个起手动作
+  - label: 项目页：实验导引与起手问题
     url: /projects/folds/#project-overview
 readingNote: 从第一篇的核桃仁和大脑开始，接着追问尺度、自接触与生长的几何。也可以直接看展览，或去玩具里换一组条件。
 authorFeed: true

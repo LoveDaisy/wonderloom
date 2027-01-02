@@ -50,9 +50,9 @@ export function verifyHomeMarkup(html) {
   assert.deepEqual(rows.map(([, id]) => id), ['light', 'mountains', 'morphogenesis', 'time'], 'home: four parallel trails missing or reordered');
   const entrances = [
     ['光', '/explore/#trail-light'],
-    ['山川', '/writing/articles/mountains-2/#hidden-valley'],
+    ['山川', '/writing/articles/mountains-3/'],
     ['万物成形', '/explore/topics/morphogenesis/'],
-    ['时间', '/writing/calendar/'],
+    ['时间', '/writing/articles/measure-latitude/'],
   ];
   for (const [index, [title, href]] of entrances.entries()) {
     const row = rows[index][0];
@@ -70,7 +70,7 @@ export function verifyHomeMarkup(html) {
 // requiring the homepage to repeat the entire optical catalogue.
 export async function verifyHomeDestinations(dist, readPage = route => readFile(join(dist, route, 'index.html'), 'utf8')) {
   const oldRoutes = ['/writing/ice-halos/', '/writing/articles/spectral-rendering/', '/writing/colour-space-spectral-rendering/', '/projects/cerulea/', '/explore/paths/understand-halos/', '/explore/paths/spectrum-to-colour/'];
-  for (const target of [...oldRoutes, '/explore/#trail-light', '/writing/articles/mountains-2/#hidden-valley', '/explore/topics/morphogenesis/', '/writing/calendar/']) {
+  for (const target of [...oldRoutes, '/explore/#trail-light', '/writing/articles/mountains-2/#hidden-valley', '/writing/articles/mountains-3/', '/explore/topics/morphogenesis/', '/writing/articles/measure-latitude/']) {
     const [route, anchor] = target.split('#');
     const html = await readPage(route);
     assert(/<main\b/.test(html), `home: preserved address unavailable ${target}`);
