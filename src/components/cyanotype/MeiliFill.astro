@@ -9,8 +9,7 @@ const samples = [
 <div class="meili-fill" data-meili-fill>
   <p class="meili-invitation">先猜一猜：站在飞来寺附近，填起眼前的峡谷，画面里哪些地方会变，哪些不会？</p>
   <div class="meili-controls" data-ui role="group" aria-label="切换梅里填谷取样画面" hidden>
-    {samples.map(sample => <button type="button" data-fill={sample.amount} aria-pressed={sample.amount === 0 ? 'true' : 'false'} aria-controls="meili-samples">{sample.label}</button>)}
-    <button type="button" data-fill-reset>复位</button>
+    {samples.map(sample => <button type="button" data-fill={sample.amount} data-fill-reset={sample.amount === 0 ? '' : undefined} aria-pressed={sample.amount === 0 ? 'true' : 'false'} aria-controls="meili-samples">{sample.label}</button>)}
     <span data-fill-status role="status">当前：原貌</span>
   </div>
   <div class="meili-samples" id="meili-samples">
@@ -68,7 +67,6 @@ const samples = [
       }
     };
     for (const button of buttons) button.addEventListener('click', () => select(button.dataset.fill!));
-    root.querySelector('[data-fill-reset]')!.addEventListener('click', () => select('0'));
     display('0');
     controls.hidden = false;
   }

@@ -14,7 +14,7 @@ const paths = readingPaths.filter((path) => path.steps.some(({ workId }) => topi
   <div class="loom-content site-shell topic-page">
     <header class="loom-opening"><div><nav class="loom-parent" aria-label="面包屑"><a href="/explore/">探索</a><span aria-hidden="true"> / </span>主题</nav><h1>{topic.title}</h1></div><p class="loom-opening-aside">{topic.description}</p></header>
     {paths.length > 0 && <section class="loom-split" id="topic-paths" aria-labelledby="topic-paths-title"><div class="loom-section-heading"><h2 id="topic-paths-title">沿着一条线读</h2></div><ul class="loom-entry-list">{paths.map((path) => <li><h3><a href={readingPathUrl(path.id)}>{path.title}</a></h3><a class="loom-entry-action" href={readingPathUrl(path.id)}>打开阅读路径</a></li>)}</ul></section>}
-    <section class="loom-split" id="topic-works" aria-labelledby="topic-works-title"><div class="loom-section-heading"><h2 id="topic-works-title">文章与项目索引</h2><p>按题名直达；需要阅读顺序时，再沿路径往下读。</p></div><ul class="loom-entry-list">{works.map((work) => <li><div><span class="loom-path-kind">{work.kind}</span><h3><a href={work.href}>{work.title}</a></h3><p>{work.summary}</p></div><a class="loom-entry-action" href={work.href}>打开作品</a></li>)}</ul></section>
+    <section class="loom-split" id="topic-works" aria-labelledby="topic-works-title"><div class="loom-section-heading"><h2 id="topic-works-title">文章与项目索引</h2><p>{paths.length > 0 ? '按题名直达；需要阅读顺序时，再沿路径往下读。' : '按题名直达；系列内按章节顺序阅读。'}</p></div><ul class="loom-entry-list">{works.map((work) => <li><div><span class="loom-path-kind">{work.kind}</span><h3><a href={work.href}>{work.title}</a></h3><p>{work.summary}</p></div><a class="loom-entry-action" href={work.href}>打开作品</a></li>)}</ul></section>
 
   </div>
 </BaseLayout>

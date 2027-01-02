@@ -23,9 +23,18 @@ export const readerTrails: { id: string; title: string; question: string; entrie
 ];
 
 // One question per chapter. Section links are optional, distinct from the opening.
-export const mountainQuestions = [
+export type ChapterQuestion = { articleId: string; question: string; section?: string; label?: string };
+
+export const mountainQuestions: ChapterQuestion[] = [
   { articleId: 'mountains-1', question: '贡嘎高差六千多米，为什么只露出一点山尖？', section: 'gongga-window', label: '跳到「看得见多少」' },
   { articleId: 'mountains-2', question: '把澜沧江大峡谷填平，梅里雪山会矮多少？', section: 'hidden-valley', label: '跳到「澜沧江大峡谷」' },
   { articleId: 'mountains-3', question: '如果推开家门就是一堵雪墙，人们住在哪里？' },
   { articleId: 'mountains-4', question: '拍雪山的时候，为什么我越来越舍不得把山脚下的房子裁掉了？' },
+];
+
+export const foldsQuestions: ChapterQuestion[] = [
+  { articleId: 'folds-1', question: '如果把核桃壳剥早一点，褶皱还会长出来吗？' },
+  { articleId: 'folds-2', question: '3 道大波浪还是 16 道细褶，谁在替木耳和大脑选尺度？' },
+  { articleId: 'folds-3', question: '褶皱长到撞上自己时，怎么绕开，又怎么认出同一条折痕？' },
+  { articleId: 'folds-4', question: '如果把生长写成一把非欧尺子，一张纸什么时候怎么也铺不平？' },
 ];

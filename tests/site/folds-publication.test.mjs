@@ -73,7 +73,7 @@ test('article continuations preserve chapter destinations', async () => {
 test('home comparison, project and topic provide distinct entrances without a redundant path', async () => {
   assert.deepEqual(readingPaths.map(path => path.id), ['understand-halos', 'spectrum-to-colour']);
   const topic = topics.find(topic => topic.id === 'morphogenesis');
-  assert.deepEqual(topic.workIds, ['series:folds', 'project:folds']);
+  assert.deepEqual(topic.workIds, ['series:folds', 'project:folds', 'article:folds-1', 'article:folds-2', 'article:folds-3', 'article:folds-4']);
   assert(relations.some(edge => edge.from === 'series:folds' && edge.to === 'project:folds'));
   const html = await read('dist/index.html');
   const feature = html.match(/<section class="cy-folds[^>]*>[\s\S]*?<\/section>/)?.[0] ?? '';

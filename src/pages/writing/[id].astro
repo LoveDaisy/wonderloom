@@ -5,7 +5,7 @@ import { shareImage } from '../../lib/research-media';
 import ResearchFigure from '../../components/research/ResearchFigure.astro';
 import NotebookRelations from '../../components/NotebookRelations.astro';
 import WorkContext from '../../components/WorkContext.astro';
-import { mountainQuestions } from '../../data/reader-trails';
+import { foldsQuestions, mountainQuestions } from '../../data/reader-trails';
 import { getCatalogue, relatedRelations, requireEntry, seriesChapters } from '../../lib/content';
 
 export async function getStaticPaths() {
@@ -34,9 +34,9 @@ const continuations = relatedRelations(work.id).filter((relation) => !chapterWor
     <section class="loom-split loom-series-chapters" id="chapters" aria-labelledby="chapters-title">
       <div class="loom-section-heading"><h2 id="chapters-title">顺着问题往下读</h2><p>{entry.data.readingNote}</p></div>
       <div><p class="loom-chapter-count">{chapters.length} 篇文章</p><ol class="loom-thread-list">{chapters.map((chapter, index) => {
-        const prompt = entry.id === 'mountains' ? mountainQuestions[index] : undefined;
+        const prompt = entry.id === 'mountains' ? mountainQuestions[index] : entry.id === 'folds' ? foldsQuestions[index] : undefined;
         return <li><a href={chapter.href}><span class="loom-thread-node" aria-hidden="true"></span><span class="loom-thread-number">{chapter.chapterLabel}</span><span class="loom-thread-title">{prompt?.question ?? chapter.title}</span><span class="loom-thread-action">{prompt ? '从篇首读' : chapter.internal ? '读本站全文' : '阅读原出处'}</span></a>{prompt?.section && <a class="chapter-jump" href={`${chapter.href}#${prompt.section}`}>{prompt.label}</a>}</li>;
-      })}</ol>{entry.id === 'mountains' && <p class="loom-prose series-coda">读到最后，再回头看看大吉岭的这所学校。眼前这幅山景，还是最初的样子吗？</p>}</div>
+      })}</ol>{entry.id === 'mountains' && <p class="loom-prose series-coda">读到最后，再回头看看大吉岭的这所学校。眼前这幅山景，还是最初的样子吗？</p>}{entry.id === 'folds' && <p class="loom-prose series-coda">读到最后，雨停时不妨把一片树叶翻过来对着亮处看——那里的叶脉，留给「万物成形」下一回。</p>}</div>
     </section>
     <NotebookRelations relations={continuations} currentId={work.id} title="把理解放进程序" />
     {entry.data.historicalNote && <p class="loom-prose">{entry.data.historicalNote.text} <a href={entry.data.historicalNote.url}>{entry.data.historicalNote.label}</a>。</p>}

@@ -86,3 +86,18 @@
   .article-image-reader header:has(.article-reader-paper-options[open]) [data-reader-paper] { grid-column: 1 / -1; grid-row: 2; }
 }
 .article-image-reader [data-reader-paper]:empty { display: none; }
+
+/* Progressive inline video playback & split comparison inside long-form articles. */
+.article-prose .article-video-link::before { content: '▶ '; font-size: .82em; color: var(--accent); }
+.article-prose .article-inline-video { margin: 20px 0 28px; padding: 14px; border: 1px solid var(--line); background: var(--surface); }
+.article-prose .article-inline-video video { display: block; width: 100%; max-height: 70vh; background: #0b0d10; }
+.article-prose .article-inline-video-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line-light); }
+.article-prose .article-inline-video-actions { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.article-prose .article-inline-video-actions button { min-height: 36px; padding: 4px 12px; border: 1px solid var(--line); background: var(--paper); color: var(--link); cursor: pointer; font: var(--type-caption)/var(--leading-caption) var(--sans); }
+.article-prose .article-split-stage { position: relative; margin-top: 14px; overflow: hidden; background: #000; aspect-ratio: 1; max-width: 520px; }
+.article-prose .article-split-stage img { display: block; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; background: #000; object-fit: contain; }
+.article-prose .article-split-overlay { position: absolute; inset: 0; clip-path: inset(0 calc(100% - var(--split, 50%)) 0 0); pointer-events: none; }
+.article-prose .article-split-divider { position: absolute; top: 0; bottom: 0; left: var(--split, 50%); width: 2px; background: var(--paper); transform: translateX(-1px); pointer-events: none; }
+.article-prose .article-split-controls { margin-top: 12px; max-width: 520px; }
+.article-prose .article-split-controls label { display: block; color: var(--muted); font: var(--type-caption)/var(--leading-caption) var(--sans); }
+.article-prose .article-split-controls input { width: 100%; min-height: 44px; accent-color: var(--link); }
